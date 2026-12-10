@@ -1804,10 +1804,10 @@
     if (MODE !== 'stage') return;
     paintGoalChips();
     if (state === 'play' && !finishing && allGoalsDone()) {
-      /* 마지막 미션을 순간에 화면이 바뀌지 않도록, 0.7초 동안 보드를 멈추고
+      /* 마지막 미션을 순간에 화면이 바뀌지 않도록, 2초 동안 보드를 멈추고
          '무엇을 채워서 깼는지' 배너를 먼저 보여 준 뒤 클리어 창을 연다. */
       finishing = true;
-      finishDelay = 0.7;
+      finishDelay = 2.0;
       dragging = false;
       chain = [];
       chainType = -1;
@@ -2466,7 +2466,7 @@
   function update(dt) {
     var i;
 
-    /* 클리어 직전 0.7초는 보드를 멈춘다 — 콤보 도중 화면이 튀지 않고 '왜 깼는지' 배너를 읽게 */
+    /* 클리어 직전 2초는 보드를 멈춘다 — 콤보 도중 화면이 튀지 않고 '왜 깼는지' 배너를 읽게 */
     if (!paused && !finishing) {
       acc += dt;
       var fixed = 1 / 120, guard = 0;
