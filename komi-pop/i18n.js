@@ -766,9 +766,171 @@ window.KOMI_POP_I18N_V3 = {
   }
 };
 
+/* ------------------------------------------------------------------
+   부스터 아이템 · 목표 이름 · 클리어 이유 문구 (4차 추가분, 12개 언어)
+   ------------------------------------------------------------------ */
+window.KOMI_POP_I18N_V4 = {
+  ko: {
+    itemHammer: '망치', itemBomb: '폭탄', itemShuffle: '섞기',
+    goalIce: '얼음 깨기', goalPop: '구슬 터뜨리기', goalSpecial: '특수 블록 터뜨리기',
+    goalBomb: '황금 폭탄 터뜨리기', goalCombo: '콤보 달성', goalScore: '점수 달성',
+    beadName0: '보라 구슬', beadName1: '주황 구슬', beadName2: '파랑 구슬',
+    beadName3: '노랑 구슬', beadName4: '핑크 구슬',
+    clearReasonTitle: '클리어 이유', goalDoneBanner: '🎉 목표 달성!', rewardGet: '획득 보상',
+    armedHammer: '깰 구슬을 탭하세요', armedBomb: '폭탄을 놓을 곳을 탭하세요',
+    tapBead: '구슬을 정확히 탭해 주세요',
+    noItem: '부스터가 없어요 — 라운드를 깨면 받을 수 있어요',
+    movesBonusLine: '남은 이동 {n}수 보너스 +{p}점', timeBonusLine: '남은 시간 {n}초 보너스 +{p}점',
+    movesRule: '이동 {n}회 · 목표를 다 채우면 클리어!'
+  },
+  en: {
+    itemHammer: 'Hammer', itemBomb: 'Bomb', itemShuffle: 'Shuffle',
+    goalIce: 'Break ice', goalPop: 'Pop beads', goalSpecial: 'Fire specials',
+    goalBomb: 'Set off gold bombs', goalCombo: 'Reach a combo', goalScore: 'Reach the score',
+    beadName0: 'Purple bead', beadName1: 'Orange bead', beadName2: 'Blue bead',
+    beadName3: 'Yellow bead', beadName4: 'Pink bead',
+    clearReasonTitle: 'Why you cleared', goalDoneBanner: '🎉 Goals complete!', rewardGet: 'Rewards',
+    armedHammer: 'Tap a bead to break', armedBomb: 'Tap where the bomb goes',
+    tapBead: 'Tap right on a bead',
+    noItem: 'No boosters left — clear a round to earn more',
+    movesBonusLine: '{n} moves left · +{p} bonus', timeBonusLine: '{n} sec left · +{p} bonus',
+    movesRule: '{n} moves · meet every goal to clear!'
+  },
+  ja: {
+    itemHammer: 'ハンマー', itemBomb: 'ボム', itemShuffle: 'シャッフル',
+    goalIce: '氷を割る', goalPop: '玉を弾けさせる', goalSpecial: '特殊ブロックを発動',
+    goalBomb: '黄金ボムを爆発', goalCombo: 'コンボ達成', goalScore: 'スコア達成',
+    beadName0: '紫の玉', beadName1: 'オレンジの玉', beadName2: '青の玉',
+    beadName3: '黄色の玉', beadName4: 'ピンクの玉',
+    clearReasonTitle: 'クリア理由', goalDoneBanner: '🎉 目標達成！', rewardGet: '獲得報酬',
+    armedHammer: '割る玉をタップ', armedBomb: 'ボムを置く場所をタップ',
+    tapBead: '玉を正確にタップしてください',
+    noItem: 'ブースターがありません — ラウンドクリアでもらえます',
+    movesBonusLine: '残り{n}手ボーナス +{p}点', timeBonusLine: '残り{n}秒ボーナス +{p}点',
+    movesRule: '{n}手 · 目標を全部満たすとクリア！'
+  },
+  zh: {
+    itemHammer: '锤子', itemBomb: '炸弹', itemShuffle: '换一换',
+    goalIce: '破冰', goalPop: '消除珠子', goalSpecial: '引爆特殊块',
+    goalBomb: '引爆黄金炸弹', goalCombo: '达成连击', goalScore: '达成分数',
+    beadName0: '紫珠', beadName1: '橙珠', beadName2: '蓝珠',
+    beadName3: '黄珠', beadName4: '粉珠',
+    clearReasonTitle: '通关原因', goalDoneBanner: '🎉 目标达成！', rewardGet: '获得奖励',
+    armedHammer: '点击要敲碎的珠子', armedBomb: '点击要放炸弹的位置',
+    tapBead: '请准确点击珠子',
+    noItem: '没有道具了 — 通关可以获得',
+    movesBonusLine: '剩余{n}步奖励 +{p}分', timeBonusLine: '剩余{n}秒奖励 +{p}分',
+    movesRule: '{n}步 · 达成全部目标即通关！'
+  },
+  'zh-tw': {
+    itemHammer: '錘子', itemBomb: '炸彈', itemShuffle: '換一換',
+    goalIce: '破冰', goalPop: '消除珠子', goalSpecial: '引爆特殊塊',
+    goalBomb: '引爆黃金炸彈', goalCombo: '達成連擊', goalScore: '達成分數',
+    beadName0: '紫珠', beadName1: '橙珠', beadName2: '藍珠',
+    beadName3: '黃珠', beadName4: '粉珠',
+    clearReasonTitle: '通關原因', goalDoneBanner: '🎉 目標達成！', rewardGet: '獲得獎勵',
+    armedHammer: '點擊要敲碎的珠子', armedBomb: '點擊要放炸彈的位置',
+    tapBead: '請準確點擊珠子',
+    noItem: '沒有道具了 — 通關可以獲得',
+    movesBonusLine: '剩餘{n}步獎勵 +{p}分', timeBonusLine: '剩餘{n}秒獎勵 +{p}分',
+    movesRule: '{n}步 · 達成全部目標即通關！'
+  },
+  es: {
+    itemHammer: 'Martillo', itemBomb: 'Bomba', itemShuffle: 'Mezclar',
+    goalIce: 'Romper hielo', goalPop: 'Reventar cuentas', goalSpecial: 'Activar especiales',
+    goalBomb: 'Explotar bombas doradas', goalCombo: 'Lograr un combo', goalScore: 'Lograr los puntos',
+    beadName0: 'Cuenta morada', beadName1: 'Cuenta naranja', beadName2: 'Cuenta azul',
+    beadName3: 'Cuenta amarilla', beadName4: 'Cuenta rosa',
+    clearReasonTitle: 'Por qué superaste', goalDoneBanner: '🎉 ¡Objetivos cumplidos!', rewardGet: 'Recompensas',
+    armedHammer: 'Toca una cuenta para romperla', armedBomb: 'Toca dónde poner la bomba',
+    tapBead: 'Toca justo una cuenta',
+    noItem: 'Sin mejoras — supera una ronda para ganar más',
+    movesBonusLine: 'Bonus por {n} movimientos +{p}', timeBonusLine: 'Bonus por {n} s +{p}',
+    movesRule: '{n} movimientos · ¡cumple todos los objetivos!'
+  },
+  fr: {
+    itemHammer: 'Marteau', itemBomb: 'Bombe', itemShuffle: 'Mélanger',
+    goalIce: 'Briser la glace', goalPop: 'Éclater des billes', goalSpecial: 'Activer les spéciaux',
+    goalBomb: 'Faire exploser les bombes dorées', goalCombo: 'Atteindre un combo', goalScore: 'Atteindre le score',
+    beadName0: 'Bille violette', beadName1: 'Bille orange', beadName2: 'Bille bleue',
+    beadName3: 'Bille jaune', beadName4: 'Bille rose',
+    clearReasonTitle: 'Pourquoi c’est réussi', goalDoneBanner: '🎉 Objectifs atteints !', rewardGet: 'Récompenses',
+    armedHammer: 'Touchez une bille à briser', armedBomb: 'Touchez où poser la bombe',
+    tapBead: 'Touchez précisément une bille',
+    noItem: 'Plus de bonus — réussissez une manche pour en gagner',
+    movesBonusLine: 'Bonus de {n} coups +{p}', timeBonusLine: 'Bonus de {n} s +{p}',
+    movesRule: '{n} coups · réussissez tous les objectifs !'
+  },
+  de: {
+    itemHammer: 'Hammer', itemBomb: 'Bombe', itemShuffle: 'Mischen',
+    goalIce: 'Eis brechen', goalPop: 'Kugeln platzen', goalSpecial: 'Spezialsteine zünden',
+    goalBomb: 'Goldbomben zünden', goalCombo: 'Combo erreichen', goalScore: 'Punkte erreichen',
+    beadName0: 'Lila Kugel', beadName1: 'Orange Kugel', beadName2: 'Blaue Kugel',
+    beadName3: 'Gelbe Kugel', beadName4: 'Rosa Kugel',
+    clearReasonTitle: 'Warum geschafft', goalDoneBanner: '🎉 Ziele erfüllt!', rewardGet: 'Belohnungen',
+    armedHammer: 'Kugel antippen, die bricht', armedBomb: 'Antippen, wo die Bombe hin soll',
+    tapBead: 'Bitte genau eine Kugel antippen',
+    noItem: 'Keine Booster — Runde schaffen bringt neue',
+    movesBonusLine: '{n} Züge übrig · +{p} Bonus', timeBonusLine: '{n} Sek. übrig · +{p} Bonus',
+    movesRule: '{n} Züge · alle Ziele erfüllen = geschafft!'
+  },
+  pt: {
+    itemHammer: 'Martelo', itemBomb: 'Bomba', itemShuffle: 'Misturar',
+    goalIce: 'Quebrar gelo', goalPop: 'Estourar contas', goalSpecial: 'Acionar especiais',
+    goalBomb: 'Explodir bombas douradas', goalCombo: 'Alcançar um combo', goalScore: 'Alcançar os pontos',
+    beadName0: 'Conta roxa', beadName1: 'Conta laranja', beadName2: 'Conta azul',
+    beadName3: 'Conta amarela', beadName4: 'Conta rosa',
+    clearReasonTitle: 'Por que concluiu', goalDoneBanner: '🎉 Objetivos cumpridos!', rewardGet: 'Recompensas',
+    armedHammer: 'Toque numa conta para quebrar', armedBomb: 'Toque onde colocar a bomba',
+    tapBead: 'Toque bem numa conta',
+    noItem: 'Sem bônus — conclua uma rodada para ganhar',
+    movesBonusLine: 'Bônus de {n} jogadas +{p}', timeBonusLine: 'Bônus de {n} s +{p}',
+    movesRule: '{n} jogadas · cumpra todos os objetivos!'
+  },
+  ru: {
+    itemHammer: 'Молот', itemBomb: 'Бомба', itemShuffle: 'Смешать',
+    goalIce: 'Разбить лёд', goalPop: 'Лопнуть шарики', goalSpecial: 'Запустить особые',
+    goalBomb: 'Взорвать золотые бомбы', goalCombo: 'Набрать комбо', goalScore: 'Набрать очки',
+    beadName0: 'Фиолетовый шарик', beadName1: 'Оранжевый шарик', beadName2: 'Синий шарик',
+    beadName3: 'Жёлтый шарик', beadName4: 'Розовый шарик',
+    clearReasonTitle: 'Почему пройдено', goalDoneBanner: '🎉 Цели выполнены!', rewardGet: 'Награды',
+    armedHammer: 'Нажмите шарик, чтобы разбить', armedBomb: 'Нажмите, куда поставить бомбу',
+    tapBead: 'Нажмите точно на шарик',
+    noItem: 'Бонусов нет — пройдите раунд и получите',
+    movesBonusLine: 'Бонус за {n} ходов +{p}', timeBonusLine: 'Бонус за {n} с +{p}',
+    movesRule: '{n} ходов · выполните все цели!'
+  },
+  id: {
+    itemHammer: 'Palu', itemBomb: 'Bom', itemShuffle: 'Acak',
+    goalIce: 'Pecahkan es', goalPop: 'Letuskan kelereng', goalSpecial: 'Ledakkan blok spesial',
+    goalBomb: 'Ledakkan bom emas', goalCombo: 'Capai kombo', goalScore: 'Capai skor',
+    beadName0: 'Kelereng ungu', beadName1: 'Kelereng oranye', beadName2: 'Kelereng biru',
+    beadName3: 'Kelereng kuning', beadName4: 'Kelereng merah muda',
+    clearReasonTitle: 'Alasan selesai', goalDoneBanner: '🎉 Target tercapai!', rewardGet: 'Hadiah',
+    armedHammer: 'Ketuk kelereng yang mau dipecah', armedBomb: 'Ketuk tempat menaruh bom',
+    tapBead: 'Ketuk tepat pada kelereng',
+    noItem: 'Bonus habis — selesaikan ronde untuk dapat lagi',
+    movesBonusLine: 'Bonus {n} langkah +{p}', timeBonusLine: 'Bonus {n} detik +{p}',
+    movesRule: '{n} langkah · penuhi semua target!'
+  },
+  vi: {
+    itemHammer: 'Búa', itemBomb: 'Bom', itemShuffle: 'Xáo',
+    goalIce: 'Phá băng', goalPop: 'Làm nổ viên', goalSpecial: 'Kích nổ khối đặc biệt',
+    goalBomb: 'Kích nổ bom vàng', goalCombo: 'Đạt combo', goalScore: 'Đạt điểm',
+    beadName0: 'Viên tím', beadName1: 'Viên cam', beadName2: 'Viên xanh dương',
+    beadName3: 'Viên vàng', beadName4: 'Viên hồng',
+    clearReasonTitle: 'Vì sao hoàn thành', goalDoneBanner: '🎉 Đạt mục tiêu!', rewardGet: 'Phần thưởng',
+    armedHammer: 'Chạm viên muốn đập', armedBomb: 'Chạm nơi đặt bom',
+    tapBead: 'Hãy chạm đúng vào viên',
+    noItem: 'Hết trợ giúp — hoàn thành vòng để nhận thêm',
+    movesBonusLine: 'Thưởng {n} lượt +{p}', timeBonusLine: 'Thưởng {n} giây +{p}',
+    movesRule: '{n} lượt · đạt đủ mục tiêu là qua!'
+  }
+};
+
 (function () {
   var base = window.KOMI_POP_I18N || {};
-  var bags = [window.KOMI_POP_I18N_EXTRA || {}, window.KOMI_POP_I18N_V2 || {}, window.KOMI_POP_I18N_V3 || {}];
+  var bags = [window.KOMI_POP_I18N_EXTRA || {}, window.KOMI_POP_I18N_V2 || {}, window.KOMI_POP_I18N_V3 || {}, window.KOMI_POP_I18N_V4 || {}];
   for (var s = 0; s < bags.length; s++) {
     var X = bags[s];
     for (var code in X) {

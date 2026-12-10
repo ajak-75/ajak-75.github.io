@@ -422,6 +422,19 @@
   var albumClearedEl = $('albumCleared');
   var badgeGrid = $('badgeGrid');
   var stageGrid = $('stageGrid');
+  var goalBanner = $('goalBanner');
+  var goalBannerTitle = $('goalBannerTitle');
+  var goalBannerList = $('goalBannerList');
+  var clearReasons = $('clearReasons');
+  var clearItemReward = $('clearItemReward');
+  var itemHammerBtn = $('itemHammer');
+  var itemBombBtn = $('itemBomb');
+  var itemHammerN = $('itemHammerN');
+  var itemBombN = $('itemBombN');
+  var itemShuffleN = $('itemShuffleN');
+  var introItems = $('introItems');
+  var clearItemN = $('clearItemN');
+  var clearItemIco = $('clearItemIco');
   var clearStageEl = $('clearStage');
   var clearScoreEl = $('clearScore');
   var clearStarsEl = $('clearStars');
@@ -520,6 +533,7 @@
   var S_STARS = 'komi_pop_stars_v1';
   var S_COINS = 'komi_pop_coins_v1';
   var S_BADGE = 'komi_pop_badge_v1';
+  var S_ITEMS = 'komi_pop_items_v1';
   var TOTAL_ROUNDS = 20;        /* 1라운드 ~ 20라운드(최종 라운드) */
 
   var starsOf = recallJSON(S_STARS, {});
@@ -529,6 +543,20 @@
   var coinBalance = parseInt(recall(S_COINS) || '', 10);
   var coinsNew = false;
   if (isNaN(coinBalance) || coinBalance < 0) { coinBalance = 100; coinsNew = true; }
+
+  /* 실전 부스터 아이템 — 망치·폭탄·섞기. 클리어 보상으로 실제로 쌓이고 localStorage에 남는다. */
+  var ITEM_KEYS = ['hammer', 'bomb', 'shuffle'];
+  var items = recallJSON(S_ITEMS, null);
+  var itemsNew = false;
+  if (!items || typeof items !== 'object' ||
+      typeof items.hammer !== 'number' || typeof items.bomb !== 'number' || typeof items.shuffle !== 'number') {
+    /* 처음 노는 사람이 바로 써 볼 수 있도록 기본 2·1·2개에서 시작한다 */
+    items = { hammer: 2, bomb: 1, shuffle: 2 };
+    itemsNew = true;
+  }
+  function saveItems() { store(S_ITEMS, JSON.stringify(items)); }
+  if (itemsNew) saveItems();
+
   var maxStage = Math.max(1, parseInt(recall(S_CUR) || '1', 10) || 1);
   /* 앱을 다시 열면 20라운드(최종 라운드)까지는 그 지점에서, 그 뒤 자유 도전은 20라운드에서 시작한다 */
   var stageNo = Math.min(maxStage, TOTAL_ROUNDS);
@@ -549,59 +577,69 @@
      time(초) 또는 moves(이동 횟수) 중 하나로 제한한다.
      ------------------------------------------------------------------ */
 
-  /* 손으로 설계한 20개 라운드 */
+  /* 손으로 설계한 20개 라운드 — 모두 '이동 횟수' 제한이다(생각할 시간은 무제한).
+     목표 개수 = 각 미션 need의 합. 1라운드 25수·40개에서 최종 라운드 40수·120개까지 올라간다. */
   var ROUNDS = [
-    /* 1~5: 기본기 — 구슬 이어 터뜨리기 */
-    { time: 45, goals: [{ kind: 'bead', type: 1, need: 10 }] },
-    { time: 50, goals: [{ kind: 'bead', type: 4, need: 12 }, { kind: 'combo', need: 2 }] },
-    { time: 45, goals: [{ kind: 'bead', type: 0, need: 14 }] },
-    { time: 50, goals: [{ kind: 'special', need: 2 }] },
-    { time: 55, goals: [{ kind: 'ice', need: 6 }, { kind: 'bead', type: 2, need: 8 }] },
-    /* 6~10: 얼음·콤보·이동 제한, 가운데 점수 라운드 */
-    { time: 50, goals: [{ kind: 'bead', type: 3, need: 15 }] },
-    { time: 55, goals: [{ kind: 'combo', need: 4 }] },
-    { time: 60, goals: [{ kind: 'ice', need: 10 }, { kind: 'bead', type: 1, need: 10 }] },
-    { moves: 24, goals: [{ kind: 'bead', type: 0, need: 10 }, { kind: 'special', need: 1 }] },
-    { time: 50, goals: [{ kind: 'score', need: 700 }] },
-    /* 11~15: 얼음이 늘고 폭탄이 등장 */
-    { time: 60, goals: [{ kind: 'ice', need: 12 }, { kind: 'combo', need: 4 }] },
-    { time: 60, goals: [{ kind: 'bead', type: 3, need: 18 }, { kind: 'bomb', need: 2 }] },
-    { moves: 26, goals: [{ kind: 'ice', need: 8 }] },
-    { time: 65, goals: [{ kind: 'ice', need: 14 }, { kind: 'special', need: 2 }] },
-    { time: 65, goals: [{ kind: 'bomb', need: 3 }, { kind: 'bead', type: 4, need: 14 }] },
-    /* 16~19: 후반 — 점수 라운드 하나, 그 뒤로는 미션만 */
-    { time: 60, goals: [{ kind: 'score', need: 1000 }] },
-    { time: 70, goals: [{ kind: 'ice', need: 16 }, { kind: 'bead', type: 0, need: 12 }] },
-    { time: 70, goals: [{ kind: 'special', need: 3 }, { kind: 'combo', need: 5 }] },
-    { time: 75, goals: [{ kind: 'ice', need: 16 }, { kind: 'bead', type: 2, need: 12 }] },
-    /* 20: 최종 라운드 — 얼음과 특수 블록을 모두 써야 하는 피날레 */
-    { time: 85, goals: [{ kind: 'ice', need: 14 }, { kind: 'special', need: 3 }], final: true }
+    /* 1~4 : 손맛 익히기 — 구슬을 세는 미션만 */
+    { moves: 25, goals: [{ kind: 'pop', need: 40 }] },
+    { moves: 26, goals: [{ kind: 'pop', need: 42 }, { kind: 'combo', need: 3 }] },
+    { moves: 26, goals: [{ kind: 'bead', type: 0, need: 20 }, { kind: 'pop', need: 30 }] },
+    { moves: 27, goals: [{ kind: 'special', need: 2 }, { kind: 'pop', need: 46 }] },
+    /* 5~9 : 얼음 등장, 미션이 두 가지로 겹친다 */
+    { moves: 27, goals: [{ kind: 'ice', need: 12 }, { kind: 'pop', need: 40 }] },
+    { moves: 28, goals: [{ kind: 'ice', need: 14 }, { kind: 'bead', type: 3, need: 22 }, { kind: 'pop', need: 20 }] },
+    { moves: 28, goals: [{ kind: 'combo', need: 4 }, { kind: 'pop', need: 55 }] },
+    { moves: 29, goals: [{ kind: 'ice', need: 18 }, { kind: 'bead', type: 1, need: 24 }, { kind: 'pop', need: 20 }] },
+    { moves: 29, goals: [{ kind: 'special', need: 3 }, { kind: 'bead', type: 0, need: 25 }, { kind: 'pop', need: 35 }] },
+    /* 10~14 : 목표 60~85개, 황금 폭탄 미션 시작 */
+    { moves: 30, goals: [{ kind: 'ice', need: 20 }, { kind: 'special', need: 3 }, { kind: 'pop', need: 42 }] },
+    { moves: 30, goals: [{ kind: 'ice', need: 22 }, { kind: 'bead', type: 2, need: 26 }, { kind: 'pop', need: 25 }] },
+    { moves: 31, goals: [{ kind: 'ice', need: 18 }, { kind: 'bomb', need: 3 }, { kind: 'pop', need: 55 }] },
+    { moves: 32, goals: [{ kind: 'ice', need: 26 }, { kind: 'special', need: 4 }, { kind: 'pop', need: 40 }] },
+    { moves: 32, goals: [{ kind: 'pop', need: 60 }, { kind: 'bead', type: 1, need: 24 }] },
+    /* 15~19 : 후반 — 세 가지 미션이 함께, 목표 80~90개 */
+    { moves: 33, goals: [{ kind: 'ice', need: 24 }, { kind: 'bomb', need: 3 }, { kind: 'pop', need: 55 }] },
+    { moves: 34, goals: [{ kind: 'special', need: 5 }, { kind: 'pop', need: 75 }] },
+    { moves: 34, goals: [{ kind: 'ice', need: 28 }, { kind: 'bead', type: 3, need: 28 }, { kind: 'pop', need: 30 }] },
+    { moves: 35, goals: [{ kind: 'ice', need: 26 }, { kind: 'special', need: 4 }, { kind: 'pop', need: 55 }] },
+    { moves: 36, goals: [{ kind: 'bead', type: 2, need: 34 }, { kind: 'ice', need: 28 }, { kind: 'pop', need: 30 }] },
+    /* 20 : 최종 라운드 — 목표 120개 피날레 */
+    { moves: 40, goals: [{ kind: 'ice', need: 30 }, { kind: 'special', need: 5 }, { kind: 'pop', need: 85 }], final: true }
   ];
 
-  /* 21라운드부터는 자동 생성 — 라운드 클리어 이후의 자유 도전(점수 목표 없음) */
+  /* 21라운드부터는 자동 생성 — 라운드 클리어 이후의 자유 도전(역시 이동 횟수 제한) */
   function autoStage(n) {
     var k = n - TOTAL_ROUNDS;
-    var bump = Math.floor((k - 1) / 5);
-    var time = Math.max(55, 75 - Math.floor(k / 3));
-    var p = (n - 21) % 5;
+    var bump = Math.floor((k - 1) / 4);
+    var moves = Math.min(44, 36 + Math.min(6, bump));
+    var p = (n - 21) % 4;
     var goals;
     if (p === 0) {
-      goals = [{ kind: 'bead', type: (n * 2) % 5, need: Math.min(30, 16 + bump * 2) }, { kind: 'combo', need: 4 + Math.min(4, bump) }];
+      goals = [
+        { kind: 'ice', need: Math.min(34, 26 + bump * 2) },
+        { kind: 'special', need: 4 + Math.min(3, bump) },
+        { kind: 'pop', need: Math.min(110, 80 + bump * 4) }
+      ];
     } else if (p === 1) {
-      goals = [{ kind: 'ice', need: Math.min(26, 12 + bump * 2) }, { kind: 'combo', need: 4 + Math.min(4, bump) }];
+      goals = [
+        { kind: 'bead', type: n % 5, need: Math.min(34, 28 + bump * 2) },
+        { kind: 'ice', need: Math.min(30, 22 + bump * 2) },
+        { kind: 'pop', need: Math.min(100, 60 + bump * 4) }
+      ];
     } else if (p === 2) {
-      goals = [{ kind: 'special', need: 2 + Math.min(3, bump) }, { kind: 'bomb', need: 1 + Math.min(2, bump) }];
-    } else if (p === 3) {
-      goals = [{ kind: 'ice', need: Math.min(26, 14 + bump * 2) }, { kind: 'bead', type: (n + 1) % 5, need: Math.min(26, 14 + bump * 2) }];
+      goals = [
+        { kind: 'special', need: 5 + Math.min(3, bump) },
+        { kind: 'bomb', need: 2 + Math.min(2, bump) },
+        { kind: 'pop', need: Math.min(110, 85 + bump * 4) }
+      ];
     } else {
       goals = [
-        { kind: 'bead', type: n % 5, need: Math.min(30, 20 + bump * 2) },
-        { kind: 'bead', type: (n + 2) % 5, need: Math.min(26, 14 + bump * 2) }
+        { kind: 'ice', need: Math.min(32, 24 + bump * 2) },
+        { kind: 'bead', type: (n + 2) % 5, need: Math.min(34, 26 + bump * 2) },
+        { kind: 'combo', need: 5 }
       ];
     }
-    /* 5판마다 한 번은 이동 횟수로 제한한다 */
-    if (p === 4) return { moves: 26 + Math.min(8, bump * 2), goals: goals, auto: true };
-    return { time: time, goals: goals, auto: true };
+    return { moves: moves, goals: goals, auto: true };
   }
 
   function stageDef(n) {
@@ -805,6 +843,7 @@
   var finishing = false, finishDelay = 0;
   var boostBomb = false, boostTime = false;
   var starsWon = 0, coinsWon = 0, bonusWon = 0, appearedBadge = null;
+  var itemWonKey = '', itemWonN = 0;
   var movesMode = false, moveLimit = 0, movesLeft = 0, lastMoves = -1, endTimer = 0;
   var specialsPopped = 0, lineClears = 0, fxChain = 0, fxTimer = 0, tipped = {};
   var beams = [];
@@ -1052,6 +1091,7 @@
     if (locked()) return;
     ev.preventDefault();
     var p = localPoint(ev);
+    if (armedItem) { useItemAt(armedItem, p); return; }
     var b = beadAt(p.x, p.y, 1.06);
     qaEv.down++;
     if (b) qaEv.hits++;
@@ -1181,18 +1221,15 @@
 
     if (np > 0) {
       texts.push({
-        x: cx, y: cy - R * 0.45, text: '+' + fmt(gain), t: 0, dur: 0.9,
-        color: tp.color, size: 16 + Math.min(9, np)
+        x: cx, y: cy - R * 0.45, text: '+' + fmt(gain), t: 0, dur: 0.85,
+        color: tp.color, size: 15 + Math.min(5, np)
       });
-      var word = np >= 7 ? t('popAmazing') : np >= 5 ? t('popGreat') : np >= 4 ? t('popGood') : '';
-      if (word) pushPop(word, cx, cy - R * 1.9, '#E22F76', np >= 7 ? 27 : 30);
-      if (combo >= 2) {
-        pushPop(tf('comboWord', { n: combo }), cx, cy - R * (word ? 3.5 : 2.7), '#C2185B', 20 + Math.min(8, combo * 2));
-      }
+      /* 화면 정리 — 큰 연결(7개+)에만 한 번 크게 띄우고, 잔글자는 겹치지 않게 걷어냈다 */
+      if (np >= 7) pushPop(t('popAmazing'), cx, cy - R * 2.0, '#E22F76', 26);
       sfxPop(np);
-      shake(0.16 + Math.min(0.26, np * 0.014), 3 + Math.min(7, np));
+      shake(0.1 + Math.min(0.1, np * 0.006), 1.5 + Math.min(2.2, np * 0.28));
     } else if (iced.length) {
-      shake(0.18, 4);
+      shake(0.12, 2.2);
     }
 
     if (combo >= 2) pulseCombo();
@@ -1240,8 +1277,8 @@
   function bumpFxChain(x, y) {
     if (fxTimer > 0) fxChain++; else fxChain = 1;
     fxTimer = 1.15;
-    if (fxChain >= 2) {
-      pushPop(tf('chainWord', { n: fxChain }), x, y - R * (1.05 + Math.min(1.2, fxChain * 0.12)), '#6D3BBF', 18 + Math.min(10, fxChain * 2));
+    if (fxChain >= 3) {
+      pushPop(tf('chainWord', { n: fxChain }), x, y - R * (1.05 + Math.min(1.2, fxChain * 0.12)), '#6D3BBF', 17 + Math.min(8, fxChain * 2));
       tone(520 + fxChain * 80, 0.12, 'triangle', 0.08);
       addFever(4 + fxChain * 2);
     }
@@ -1290,8 +1327,8 @@
     var gain = Math.round((20 + killed * 18) * (feverLeft > 0 ? 2 : 1));
     score += gain;
     poppedTotal += killed;
-    pushPop(t('popBoom'), b.x, b.y - R * 1.1, '#E08A00', 34);
-    texts.push({ x: b.x, y: b.y + R * 0.6, text: '+' + fmt(gain), t: 0, dur: 1, color: '#D98A00', size: 22 });
+    pushPop(t('popBoom'), b.x, b.y - R * 1.1, '#E08A00', 26);
+    texts.push({ x: b.x, y: b.y + R * 0.6, text: '+' + fmt(gain), t: 0, dur: 1, color: '#D98A00', size: 20 });
     waves.push({ x: b.x, y: b.y, r: R, r1: rad * 1.2, t: 0, dur: 0.6, color: '#FFC246' });
     waves.push({ x: b.x, y: b.y, r: R * 0.4, r1: rad * 1.6, t: 0, dur: 0.85, color: '#FFF0B8' });
     for (var c = 0; c < 34; c++) {
@@ -1299,8 +1336,8 @@
       burst(b.x, b.y, col, 1, c % 4 === 0);
     }
 
-    flash = Math.max(flash, 0.9);
-    shake(0.62, 17);
+    flash = Math.max(flash, 0.38);
+    shake(0.4, 7);
     sfxBomb();
 
     pending = Math.min(22, pending + killed);
@@ -1331,13 +1368,13 @@
     var gain = Math.round((30 + killed * 16) * (feverLeft > 0 ? 2 : 1));
     score += gain;
     poppedTotal += killed;
-    pushPop(t('popBoom'), b.x, b.y - R * 1.15, '#E87400', 27);
-    texts.push({ x: b.x, y: b.y + R * 0.55, text: '+' + fmt(gain), t: 0, dur: 0.95, color: '#D97706', size: 20 });
+    pushPop(t('popBoom'), b.x, b.y - R * 1.15, '#E87400', 22);
+    texts.push({ x: b.x, y: b.y + R * 0.55, text: '+' + fmt(gain), t: 0, dur: 0.95, color: '#D97706', size: 19 });
     waves.push({ x: b.x, y: b.y, r: R * 0.5, r1: R * 2.6, t: 0, dur: 0.5, color: '#FFA23D' });
     waves.push({ x: b.x, y: b.y, r: R * 0.2, r1: R * 3.2, t: 0, dur: 0.72, color: '#FFE0A8' });
     for (var c = 0; c < 24; c++) burst(b.x, b.y, c % 3 ? '#FFC46B' : '#FFF0C9', 1, c % 4 === 0);
-    flash = Math.max(flash, 0.5);
-    shake(0.42, 11);
+    flash = Math.max(flash, 0.2);
+    shake(0.28, 5);
     sfxBlast();
     pending = Math.min(20, pending + killed);
     spawnTimer = Math.min(spawnTimer, 0.05);
@@ -1369,8 +1406,8 @@
     var gain = Math.round((25 + killed * 14) * (feverLeft > 0 ? 2 : 1));
     score += gain;
     poppedTotal += killed;
-    pushPop(t('popLine'), b.x, b.y - R * 1.2, '#B0468F', 26);
-    texts.push({ x: b.x, y: b.y + R * 0.6, text: '+' + fmt(gain), t: 0, dur: 0.95, color: col, size: 20 });
+    pushPop(t('popLine'), b.x, b.y - R * 1.2, '#B0468F', 21);
+    texts.push({ x: b.x, y: b.y + R * 0.6, text: '+' + fmt(gain), t: 0, dur: 0.95, color: col, size: 19 });
     if (dir === 'row') beams.push({ x0: 0, y0: b.y, x1: W, y1: b.y, t: 0, dur: 0.44, color: col });
     else beams.push({ x0: b.x, y0: 0, x1: b.x, y1: H, t: 0, dur: 0.44, color: col });
     for (var s = 0; s < 18; s++) {
@@ -1378,7 +1415,7 @@
       var py = dir === 'row' ? b.y : rnd(0, H);
       burst(px, py, s % 2 ? col : '#FFFFFF', 1, s % 5 === 0);
     }
-    shake(0.3, 8);
+    shake(0.2, 4);
     sfxLine();
     pending = Math.min(20, pending + killed);
     spawnTimer = Math.min(spawnTimer, 0.05);
@@ -1397,7 +1434,13 @@
   function startFever() {
     feverLeft = FEVER_DUR;
     feverGauge = 100;
-    timeLeft = Math.min(timeLimit + 10, timeLeft + 5);
+    if (movesMode) {
+      moveLimit += 2;
+      movesLeft += 2;
+      lastMoves = -1;
+    } else {
+      timeLeft = Math.min(timeLimit + 10, timeLeft + 5);
+    }
     feverBar.classList.add('on');
     pushPop(t('popFever'), W / 2, H * 0.3, '#FF7B00', 28);
     flash = Math.max(flash, 0.55);
@@ -1418,7 +1461,7 @@
     b.vy -= rnd(60, 150);
     iceBroken++;
     score += 10;
-    for (var k = 0; k < 9; k++) {
+    for (var k = 0; k < 6; k++) {
       var a = Math.random() * TAU, sp = rnd(90, 300);
       parts.push({
         x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
@@ -1426,11 +1469,11 @@
       });
     }
     waves.push({ x: b.x, y: b.y, r: b.r * 0.55, r1: b.r * 2, t: 0, dur: 0.4, color: '#9BD9FF' });
-    if (texts.length < 7) {
-      texts.push({ x: b.x, y: b.y - b.r * 1.15, text: t('iceCrack'), t: 0, dur: 0.62, color: '#1E86C9', size: 14 });
+    if (texts.length < 3) {
+      texts.push({ x: b.x, y: b.y - b.r * 1.15, text: t('iceCrack'), t: 0, dur: 0.55, color: '#1E86C9', size: 13 });
     }
     sfxIce();
-    if (direct) shake(0.14, 3);
+    if (direct) shake(0.1, 2);
     updateScoreUI();
     refreshGoals();
   }
@@ -1447,7 +1490,7 @@
   function seedIce() {
     var need = iceNeed();
     if (!need) return;
-    var want = Math.min(need, 10);
+    var want = Math.min(need, 12);
     var pool = beads.slice(0);
     for (var i = pool.length - 1; i > 0; i--) {
       var j = (Math.random() * (i + 1)) | 0;
@@ -1478,8 +1521,8 @@
     });
   }
   function pushPop(text, x, y, color, size) {
-    texts.push({ x: x, y: y, text: text, t: 0, dur: 1.15, color: color, size: size || 28, pop: true });
-    if (texts.length > 16) texts.splice(0, texts.length - 16);
+    texts.push({ x: x, y: y, text: text, t: 0, dur: 1.1, color: color, size: size || 26, pop: true });
+    if (texts.length > 9) texts.splice(0, texts.length - 9);
   }
   function shake(tm, mag) { shakeT = Math.max(shakeT, tm); shakeMag = Math.max(shakeMag, mag); }
   function bumpEl(el) {
@@ -1519,7 +1562,7 @@
     b.vx = rnd(-30, 30);
     b.scale = 0.45;
     var need = iceNeed();
-    if (need && iceBroken < need && iceOnBoard() < Math.min(8, need - iceBroken + 2) && Math.random() < 0.34) {
+    if (need && iceBroken < need && iceOnBoard() < Math.min(14, need - iceBroken + 3) && Math.random() < 0.42) {
       b.ice = true;
     }
     beads.push(b);
@@ -1553,7 +1596,94 @@
     shuffleBtn.classList.add('spin');
     shake(0.28, 3);
   }
-  if (shuffleBtn) shuffleBtn.addEventListener('click', shuffle);
+  if (shuffleBtn) shuffleBtn.addEventListener('click', function () { armItem('shuffle'); });
+
+  /* =========================================================
+     12-1. 부스터 아이템 — 망치 · 폭탄 · 섞기 (클리어 보상으로 쌓인다)
+     ========================================================= */
+  function itemIconHTML(kind) {
+    if (kind === 'bomb') return '<img class="item-ico" src="./chars/bomb.webp" alt="">';
+    if (kind === 'shuffle') {
+      return '<svg class="item-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c1.3 0 2.2.5 3 1.6l3.6 4.8c.8 1.1 1.7 1.6 3 1.6H20"/><path d="M4 17h3.2c1.3 0 2.2-.5 3-1.6l1.4-1.9"/><path d="M13 9.4l1.8-1.8c.8-1.1 1.7-1.6 3-1.6H20"/><path d="M17.6 3.6 20 6l-2.4 2.4M17.6 13.6 20 16l-2.4 2.4"/></svg>';
+    }
+    return '<svg class="item-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 19.4 10.4 13.6"/><path d="M9.4 10.2l4.4 4.4"/><path d="M11.4 4.4 19.6 12.6c.7.7.7 1.7 0 2.4l-.6.6c-.7.7-1.7.7-2.4 0L8.4 7.4c-.7-.7-.7-1.7 0-2.4l.6-.6c.7-.7 1.7-.7 2.4 0z"/></svg>';
+  }
+
+  var armedItem = null;      /* 'hammer' | 'bomb' — 다음 탭을 기다리는 아이템 */
+
+  function paintItemUI() {
+    if (itemHammerN) itemHammerN.textContent = items.hammer;
+    if (itemBombN) itemBombN.textContent = items.bomb;
+    if (itemShuffleN) itemShuffleN.textContent = items.shuffle;
+    var playing = state === 'play' && !finishing;
+    var pair = [[itemHammerBtn, 'hammer'], [itemBombBtn, 'bomb'], [shuffleBtn, 'shuffle']];
+    for (var i = 0; i < pair.length; i++) {
+      var btn = pair[i][0], kind = pair[i][1];
+      if (!btn) continue;
+      btn.classList.toggle('off', items[kind] <= 0);
+      btn.classList.toggle('idle', !playing);
+      btn.setAttribute('aria-pressed', armedItem === kind ? 'true' : 'false');
+    }
+    if (introItems) {
+      introItems.innerHTML =
+        '<span class="stock">' + itemIconHTML('hammer') + '<b>' + items.hammer + '</b></span>' +
+        '<span class="stock">' + itemIconHTML('bomb') + '<b>' + items.bomb + '</b></span>' +
+        '<span class="stock">' + itemIconHTML('shuffle') + '<b>' + items.shuffle + '</b></span>';
+    }
+  }
+  function toastNoItem() { pushPop(t('noItem'), W / 2, H * 0.2, '#B0446E', 15); sfxNo(); }
+
+  function armItem(kind) {
+    if (state !== 'play' || paused || finishing || albumOpen) return;
+    if (items[kind] <= 0) { toastNoItem(); return; }
+    if (kind === 'shuffle') { useItemAt('shuffle', null); return; }
+    armedItem = (armedItem === kind ? null : kind);
+    paintItemUI();
+    sfxClick();
+    if (armedItem) pushPop(t(kind === 'hammer' ? 'armedHammer' : 'armedBomb'), W / 2, H * 0.2, '#6D3BBF', 15);
+  }
+
+  function useItemAt(kind, p) {
+    if (state !== 'play' || paused || finishing || albumOpen) return false;
+    if (items[kind] <= 0) { toastNoItem(); return false; }
+
+    if (kind === 'shuffle') {
+      items.shuffle--; saveItems(); armedItem = null; paintItemUI();
+      shuffle();
+      return true;
+    }
+    if (!p) return false;
+
+    if (kind === 'bomb') {
+      items.bomb--; saveItems(); armedItem = null; paintItemUI();
+      dropBomb(p.x, p.y);
+      refreshGoals();
+      return true;
+    }
+
+    /* 망치 — 탭한 구슬 한 칸을 깨다(특수·폭탄은 바로 터뜨린다) */
+    var b = beadAt(p.x, p.y, 1.35);
+    if (!b) { pushPop(t('tapBead'), W / 2, H * 0.2, '#B0446E', 15); return false; }
+    items.hammer--; saveItems(); armedItem = null; paintItemUI();
+    if (b.bomb || b.sp) {
+      fireSpecial(b);
+    } else {
+      var wasIce = b.ice;
+      if (wasIce) crackIce(b, true);
+      removeBead(b, wasIce ? '#BFEBFF' : TYPES[Math.max(0, b.type)].color);
+      poppedTotal++;
+      score += 30;
+      updateScoreUI();
+      bumpEl(scoreEl);
+      shake(0.14, 2.5);
+      sfxPop(3);
+    }
+    refreshGoals();
+    return true;
+  }
+
+  if (itemHammerBtn) itemHammerBtn.addEventListener('click', function () { armItem('hammer'); });
+  if (itemBombBtn) itemBombBtn.addEventListener('click', function () { armItem('bomb'); });
 
   /* =========================================================
      13. 목표 · 보상
@@ -1567,6 +1697,7 @@
   function goalGot(g) {
     switch (g.kind) {
       case 'bead': return poppedByType[g.type] || 0;
+      case 'pop': return poppedTotal;
       case 'score': return score;
       case 'combo': return comboPeak;
       case 'bomb': return bombsPopped;
@@ -1575,29 +1706,47 @@
     }
     return 0;
   }
-  function goalText(g) {
-    if (g.kind === 'score') return fmt(Math.min(g.got, g.need)) + '/' + fmt(g.need);
-    return Math.min(g.got, g.need) + '/' + g.need;
+  function goalNeedText(g) { return g.kind === 'score' ? fmt(g.need) : String(g.need); }
+  function goalNowText(g) {
+    var got = Math.min(g.got == null ? goalGot(g) : g.got, g.need);
+    return g.kind === 'score' ? fmt(got) : String(got);
+  }
+  /* 미션 이름 — 클리어 이유·목표 달성 배너에 쓴다 */
+  function goalLabel(g) {
+    switch (g.kind) {
+      case 'bead': return t('beadName' + (g.type >= 0 && g.type < 5 ? g.type : 0));
+      case 'pop': return t('goalPop');
+      case 'ice': return t('goalIce');
+      case 'special': return t('goalSpecial');
+      case 'bomb': return t('goalBomb');
+      case 'combo': return t('goalCombo');
+      case 'score': return t('goalScore');
+    }
+    return '';
   }
   function goalIcon(g) {
-    if (g.kind === 'bead') return '<img class="goal-ico" src="./chars/bead-' + g.type + '.webp" alt="" width="16" height="16">';
-    if (g.kind === 'bomb') return '<img class="goal-ico" src="./chars/bomb.webp" alt="" width="16" height="16">';
+    if (g.kind === 'bead') return '<img class="goal-ico" src="./chars/bead-' + g.type + '.webp" alt="" width="18" height="18">';
+    if (g.kind === 'bomb') return '<img class="goal-ico" src="./chars/bomb.webp" alt="" width="18" height="18">';
     if (g.kind === 'ice') return '<i class="goal-glyph ice">❄</i>';
     if (g.kind === 'score') return '<i class="goal-glyph star">★</i>';
     if (g.kind === 'special') return '<i class="goal-glyph special">✦</i>';
+    if (g.kind === 'pop') return '<i class="goal-glyph pop">◍</i>';
     return '<i class="goal-glyph combo">×</i>';
   }
-  function buildGoalChips(container, list) {
+  function buildGoalChips(container, list, readonly) {
     if (!container) return;
     container.innerHTML = '';
     for (var i = 0; i < list.length; i++) {
       var g = list[i];
       var el = document.createElement('span');
       el.className = 'goal';
-      el.innerHTML = goalIcon(g) + '<b>0/' + g.need + '</b>';
+      el.innerHTML = goalIcon(g) +
+        '<b class="goal-num"><em class="gn-now">0</em><em class="gn-need">/' + goalNeedText(g) + '</em></b>';
+      if (readonly) el.classList.add('readonly');
       container.appendChild(el);
       g.el = el;
-      g.valEl = el.querySelector('b');
+      g.nowEl = el.querySelector('.gn-now');
+      g.needEl = el.querySelector('.gn-need');
       g._shown = -1;
     }
   }
@@ -1606,7 +1755,7 @@
       var g = goals[i];
       if (!g.el) continue;
       g.got = goalGot(g);
-      if (g.valEl) g.valEl.textContent = goalText(g);
+      if (g.nowEl) g.nowEl.textContent = goalNowText(g);
       var done = g.got >= g.need;
       if (done) g.el.classList.add('done');
       if (g._shown >= 0 && g.got > g._shown && !done) {
@@ -1625,13 +1774,43 @@
     }
     return true;
   }
+  /* '얼음 깨기 30/30 · 구슬 터뜨리기 85/85' — 클리어 이유를 한 줄로 */
+  function goalsSummary() {
+    var parts = [];
+    for (var i = 0; i < goals.length && parts.length < 3; i++) {
+      var g = goals[i];
+      var got = Math.min(goalGot(g), g.need);
+      parts.push(goalLabel(g) + ' ' + (g.kind === 'score' ? fmt(got) : got) + '/' + goalNeedText(g));
+    }
+    return parts.join(' · ');
+  }
+  function showGoalBanner() {
+    if (!goalBanner) return;
+    if (goalBannerTitle) goalBannerTitle.textContent = t('goalDoneBanner');
+    if (goalBannerList) goalBannerList.textContent = goalsSummary();
+    goalBanner.hidden = false;
+    goalBanner.classList.remove('in');
+    void goalBanner.offsetWidth;
+    goalBanner.classList.add('in');
+  }
+  function hideGoalBanner() {
+    if (!goalBanner) return;
+    goalBanner.hidden = true;
+    goalBanner.classList.remove('in');
+  }
   function refreshGoals() {
     if (MODE !== 'stage') return;
     paintGoalChips();
     if (state === 'play' && !finishing && allGoalsDone()) {
+      /* 마지막 미션을 순간에 화면이 바뀌지 않도록, 0.7초 동안 보드를 멈추고
+         '무엇을 채워서 깼는지' 배너를 먼저 보여 준 뒤 클리어 창을 연다. */
       finishing = true;
-      finishDelay = 0.55;
-      for (var i = 0; i < 26; i++) confetti();
+      finishDelay = 0.7;
+      dragging = false;
+      chain = [];
+      chainType = -1;
+      showGoalBanner();
+      for (var i = 0; i < 18; i++) confetti();
     }
   }
 
@@ -1673,6 +1852,7 @@
     if (coinValEl) coinValEl.textContent = v;
     if (introCoin) introCoin.textContent = v;
     paintBoosters();
+    paintItemUI();
   }
 
   function updateTimerUI() {
@@ -1730,7 +1910,7 @@
     }
     /* 이동 제한 스테이지에서는 +10초가 +3이동으로 바뀐다 */
     if (boostTimeBtn) boostTimeBtn.classList.toggle('moves-mode', movesMode);
-    if (boostTimeName) boostTimeName.textContent = movesMode ? tf('boostMoves', { n: 3 }) : t('boostTime');
+    if (boostTimeName) boostTimeName.textContent = movesMode ? tf('boostMoves', { n: 5 }) : t('boostTime');
   }
 
   function paintModeTabs() {
@@ -1757,11 +1937,7 @@
     movesMode = MODE === 'stage' && !!def.moves;
     if (introGoals) {
       var tmp = def.goals.map(function (g) { return { kind: g.kind, type: g.type, need: g.need }; });
-      buildGoalChips(introGoals, tmp);
-      for (var i = 0; i < tmp.length; i++) {
-        tmp[i].el.classList.add('readonly');
-        tmp[i].valEl.textContent = '0/' + (tmp[i].kind === 'score' ? fmt(tmp[i].need) : tmp[i].need);
-      }
+      buildGoalChips(introGoals, tmp, true);
     }
     if (introStars) {
       var s = starsOf[stageNo] || 0;
@@ -1775,7 +1951,7 @@
     if (MODE === 'stage') {
       /* 시작 화면에서도 제한시간/이동 횟수·목표를 실제값으로 보여 준다 */
       if (movesMode) {
-        moveLimit = def.moves + (boostTime ? 3 : 0);
+        moveLimit = def.moves + (boostTime ? 5 : 0);
         movesLeft = moveLimit;
         timeLimit = 0; timeLeft = 0;
       } else {
@@ -1785,14 +1961,10 @@
       lastSec = -1; lastMoves = -1;
       if (limitLine) {
         limitLine.classList.toggle('moves', movesMode);
-        limitLine.textContent = movesMode ? tf('limitMoves', { n: moveLimit }) : tf('limitTime', { n: timeLimit });
+        limitLine.textContent = movesMode ? tf('movesRule', { n: moveLimit }) : tf('limitTime', { n: timeLimit });
       }
       updateTimerUI();
-      buildGoalChips(goalList, tmpGoals(def));
-      for (var j = 0; j < goals.length; j++) {
-        goals[j].el.classList.add('readonly');
-        goals[j].valEl.textContent = '0/' + (goals[j].kind === 'score' ? fmt(goals[j].need) : goals[j].need);
-      }
+      buildGoalChips(goalList, tmpGoals(def), true);
     }
   }
 
@@ -1891,6 +2063,7 @@
     finishing = false; finishDelay = 0;
     acc = 0;
     starsWon = 0; coinsWon = 0; bonusWon = 0; appearedBadge = null;
+    itemWonKey = ''; itemWonN = 0;
     chain = []; chainType = -1; dragging = false;
     hideCombo();
     feverBar.classList.remove('on');
@@ -1905,8 +2078,10 @@
     var def = stageDef(stageNo);
     resetRound();
     movesMode = !!def.moves;
+    armedItem = null;
+    hideGoalBanner();
     if (movesMode) {
-      moveLimit = def.moves + (boostTime ? 3 : 0);
+      moveLimit = def.moves + (boostTime ? 5 : 0);
       movesLeft = moveLimit;
       timeLimit = 0; timeLeft = 0;
     } else {
@@ -1942,6 +2117,8 @@
     if (!ready) return;
     MODE = 'sandbox';
     resetRound();
+    armedItem = null;
+    hideGoalBanner();
     movesMode = false; moveLimit = 0; movesLeft = 0;
     goals = [];
     timeLimit = 60;
@@ -1963,6 +2140,7 @@
     if (failPanel) failPanel.hidden = which !== 'fail';
     if (overPanel) overPanel.hidden = which !== 'over';
     if (finalPanel) finalPanel.hidden = which !== 'final';
+    paintItemUI();
   }
 
   function showIntro() {
@@ -1970,6 +2148,8 @@
     finishing = false;
     dragging = false;
     chain = []; chainType = -1;
+    armedItem = null;
+    hideGoalBanner();
     overlay.hidden = false;
     setPanel('intro');
     paintModeTabs();
@@ -1981,19 +2161,26 @@
   }
 
   function finishStage() {
+    hideGoalBanner();
     finishing = false;
     state = 'clear';
     dragging = false;
     chain = []; chainType = -1;
 
     var frac = limitFrac();
-    starsWon = frac >= 0.45 ? 3 : frac >= 0.22 ? 2 : 1;
-    bonusWon = movesMode ? Math.round(movesLeft * 15) : Math.round(timeLeft * 8);
+    starsWon = frac >= 0.32 ? 3 : frac >= 0.14 ? 2 : 1;
+    bonusWon = movesMode ? Math.round(movesLeft * 150) : Math.round(timeLeft * 30);
     score += bonusWon;
 
     var prev = starsOf[stageNo] || 0;
     var firstClear = prev <= 0;
-    coinsWon = firstClear ? (40 + starsWon * 20 + 30) : (15 + starsWon * 8);
+    /* 코인 100~300 + 실전 부스터 아이템(망치·폭탄·섞기)을 실제로 지급한다 */
+    coinsWon = firstClear ? (100 + starsWon * 50 + 50) : (100 + starsWon * 20);
+    coinsWon = Math.max(100, Math.min(300, coinsWon));
+    itemWonKey = ITEM_KEYS[(Math.max(1, stageNo) - 1) % ITEM_KEYS.length];
+    itemWonN = (starsWon >= 3 ? 2 : 1) + (firstClear ? 1 : 0);
+    items[itemWonKey] = (items[itemWonKey] || 0) + itemWonN;
+    saveItems();
 
     if (starsWon > prev) { starsOf[stageNo] = starsWon; saveStars(); }
     coinBalance += coinsWon;
@@ -2014,21 +2201,19 @@
       paintFinalPanel();
       setPanel('final');
       sfxClear();
-      for (var f = 0; f < 80; f++) confetti();
+      for (var f = 0; f < 60; f++) confetti();
       for (var g = 0; g < 3; g++) {
         waves.push({ x: rnd(W * 0.2, W * 0.8), y: rnd(H * 0.2, H * 0.6), r: R, r1: R * 9, t: 0, dur: 1.1, color: '#FFD75E' });
       }
-      flash = Math.max(flash, 0.6);
-      pushPop(t('popFinal'), W / 2, H * 0.38, '#C98206', 24);
+      flash = Math.max(flash, 0.3);
       return;
     }
 
     paintClearPanel();
     setPanel('clear');
     sfxClear();
-    for (var i = 0; i < 46; i++) confetti();
-    flash = Math.max(flash, 0.4);
-    pushPop(t('popClear'), W / 2, H * 0.4, '#E22F76', 26);
+    for (var i = 0; i < 30; i++) confetti();
+    flash = Math.max(flash, 0.22);
   }
 
   /* 20라운드까지 모은 별·클리어 수 */
@@ -2057,8 +2242,27 @@
     if (clearScoreEl) clearScoreEl.textContent = fmt(score);
     if (clearStarsEl) paintStars(clearStarsEl, starsWon, true);
     if (clearCoinsEl) clearCoinsEl.textContent = '+' + fmt(coinsWon);
-    if (clearBonusK) clearBonusK.textContent = movesMode ? t('movesBonus') : t('timeBonus');
-    if (clearBonusEl) clearBonusEl.textContent = '+' + fmt(bonusWon);
+    if (clearItemReward) {
+      if (clearItemIco) clearItemIco.innerHTML = itemIconHTML(itemWonKey || 'hammer');
+      if (clearItemN) clearItemN.textContent = '+' + itemWonN;
+    }
+    if (clearReasons) {
+      var html = '';
+      for (var i = 0; i < goals.length; i++) {
+        var g = goals[i];
+        var got = Math.min(goalGot(g), g.need);
+        html += '<li><span class="rs-ico">' + goalIcon(g) + '</span>' +
+          '<span class="rs-txt">' + goalLabel(g) + '</span>' +
+          '<span class="rs-val">' + (g.kind === 'score' ? fmt(got) : got) + '/' + goalNeedText(g) + '</span>' +
+          '<span class="rs-check">✓</span></li>';
+      }
+      html += '<li class="bonus"><span class="rs-ico plus">＋</span><span class="rs-txt">' +
+        (movesMode
+          ? tf('movesBonusLine', { n: Math.max(0, movesLeft), p: fmt(bonusWon) })
+          : tf('timeBonusLine', { n: Math.max(0, Math.ceil(timeLeft)), p: fmt(bonusWon) })) +
+        '</span></li>';
+      clearReasons.innerHTML = html;
+    }
     if (clearBadgeEl) {
       if (appearedBadge) {
         clearBadgeEl.hidden = false;
@@ -2072,8 +2276,10 @@
 
   function failStage() {
     state = 'fail';
+    hideGoalBanner();
     dragging = false;
     chain = []; chainType = -1;
+    armedItem = null;
     timeLeft = 0;
     movesLeft = 0;
     lastMoves = -1;
@@ -2095,26 +2301,14 @@
     if (failScoreEl) failScoreEl.textContent = fmt(score);
     if (failGoals) {
       var tmp = goals.map(function (g) { return { kind: g.kind, type: g.type, need: g.need }; });
-      buildGoalChips(failGoals, tmp);
+      buildGoalChips(failGoals, tmp, true);
       for (var i = 0; i < tmp.length; i++) {
         var g = goals[i];
-        var got = Math.min(got_now(g), g.need);
-        tmp[i].el.classList.add('readonly');
-        tmp[i].valEl.textContent = (tmp[i].kind === 'score' ? fmt(got) : got) + '/' + (tmp[i].kind === 'score' ? fmt(tmp[i].need) : tmp[i].need);
+        var got = Math.min(goalGot(g), g.need);
+        tmp[i].nowEl.textContent = (tmp[i].kind === 'score' ? fmt(got) : String(got));
         if (got >= tmp[i].need) tmp[i].el.classList.add('done');
       }
     }
-  }
-  function got_now(g) {
-    switch (g.kind) {
-      case 'bead': return poppedByType[g.type] || 0;
-      case 'score': return score;
-      case 'combo': return comboPeak;
-      case 'bomb': return bombsPopped;
-      case 'ice': return iceBroken;
-      case 'special': return specialsPopped;
-    }
-    return 0;
   }
 
   function endSandbox() {
@@ -2270,7 +2464,8 @@
   function update(dt) {
     var i;
 
-    if (!paused) {
+    /* 클리어 직전 0.7초는 보드를 멈춘다 — 콤보 도중 화면이 튀지 않고 '왜 깼는지' 배너를 읽게 */
+    if (!paused && !finishing) {
       acc += dt;
       var fixed = 1 / 120, guard = 0;
       while (acc >= fixed && guard < 8) {
@@ -2856,7 +3051,10 @@
           goals: goals.map(function (g) { return { kind: g.kind, need: g.need, got: goalGot(g) }; }),
           ice: iceBroken, iceOnBoard: iceOnBoard(), bombs: bombsPopped,
           specials: specialsPopped, lines: lineClears, onBoard: specialCount(), fxChain: fxChain,
-          coins: coinBalance, starsWon: starsWon, coinsWon: coinsWon,
+          coins: coinBalance, starsWon: starsWon, coinsWon: coinsWon, bonus: bonusWon,
+          items: { hammer: items.hammer, bomb: items.bomb, shuffle: items.shuffle },
+          armed: armedItem, itemWon: itemWonKey + ' +' + itemWonN,
+          banner: goalBanner ? !goalBanner.hidden : false,
           starsOf: starsOf, badges: Object.keys(badgeSet),
           finishing: finishing, albumOpen: albumOpen,
           panels: {
@@ -2967,6 +3165,17 @@
         buildGoalChips(goalList, goals);
       },
       grant: function (n) { coinBalance += n; saveCoins(); updateCoinUI(); },
+      setItems: function (o) {
+        for (var k in o) if (typeof items[k] === 'number') items[k] = o[k];
+        saveItems(); paintItemUI();
+        return { hammer: items.hammer, bomb: items.bomb, shuffle: items.shuffle };
+      },
+      arm: function (kind) { armItem(kind); return armedItem; },
+      useItem: function (kind, x, y) {
+        var r = useItemAt(kind, (x == null ? null : { x: x, y: y }));
+        return { ok: r, items: { hammer: items.hammer, bomb: items.bomb, shuffle: items.shuffle }, armed: armedItem };
+      },
+      reasons: function () { return clearReasons ? clearReasons.innerText : ''; },
       seedIce: seedIce,
       lastSend: function () { return lastHint; }
     };

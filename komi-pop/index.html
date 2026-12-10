@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KOMI &amp; MOMO POP — 한붓그리기 팡!</title>
-<meta name="description" content="코미와 모모 구슬을 한붓으로 이어 터뜨리는 라인 링크 퍼즐. 1라운드부터 20라운드 최종 라운드까지 목표를 깨는 라운드 모드와 무한 60초 — KOMI &amp; MOMO POP by Ajak Studio.">
+<meta name="description" content="코미와 모모 구슬을 한붓으로 이어 터뜨리는 라인 링크 퍼즐. 1라운드부터 20라운드 최종 라운드까지 이동 횟수 안에 목표를 채우는 라운드 모드(라운드당 25~40수)와 무한 60초 — KOMI &amp; MOMO POP by Ajak Studio.">
 <meta name="theme-color" content="#FFF4F9">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ajak Studio">
 <meta property="og:title" content="KOMI &amp; MOMO POP — 한붓그리기 팡!">
-<meta property="og:description" content="같은 구슬을 3개 이상 한붓으로 이어 터뜨리는 라인 링크 퍼즐. 1라운드부터 20라운드 최종 라운드까지!">
+<meta property="og:description" content="같은 구슬을 3개 이상 한붓으로 이어 터뜨리는 라인 링크 퍼즐. 라운드당 25~40수, 1라운드부터 20라운드 최종 라운드까지!">
 <meta property="og:url" content="https://ajak-75.github.io/komi-pop/">
 <meta property="og:image" content="https://ajak-75.github.io/komi-pop/og-cover-v3.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -22,8 +22,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="모모·코미·대왕 골드 코미가 나란히 웃는 KOMI &amp; MOMO POP 커버">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="KOMI &amp; MOMO POP — 한붓그리기 팡!">
-<meta name="twitter:description" content="같은 구슬을 3개 이상 한붓으로 이어 터뜨리는 라인 링크 퍼즐. 1라운드부터 20라운드 최종 라운드까지!">
+<meta name="twitter:title" content="KOMI &amp; MOMO POP — 한붓그리기 팡!"><meta name="twitter:description" content="같은 구슬을 3개 이상 한붓으로 이어 터뜨리는 라인 링크 퍼즐. 라운드당 25~40수, 1라운드부터 20라운드 최종 라운드까지!">
 <meta name="twitter:image" content="https://ajak-75.github.io/komi-pop/og-cover-v3.jpg">
 <meta name="twitter:image:alt" content="모모·코미·대왕 골드 코미가 나란히 웃는 KOMI &amp; MOMO POP 커버">
 
@@ -31,7 +30,7 @@
 <link rel="icon" href="./icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=17">
+<link rel="stylesheet" href="./styles.css?v=18">
 </head>
 <body>
 <div class="app">
@@ -100,6 +99,12 @@
 
   <div class="stage" id="stageWrap">
     <canvas id="game" aria-label="한붓그리기 팡 게임판"></canvas>
+
+    <div class="goal-banner" id="goalBanner" hidden>
+      <b id="goalBannerTitle">🎉 목표 달성!</b>
+      <span id="goalBannerList"></span>
+    </div>
+
     <div class="overlay" id="overlay">
       <div class="panel" id="introPanel">
         <div class="mode-tabs" id="modeTabs" role="tablist">
@@ -128,6 +133,7 @@
               <span class="booster-cost"><i class="coin-dot" aria-hidden="true"></i>40</span>
             </button>
           </div>
+          <div class="item-stock" id="introItems"></div>
           <p class="coin-line"><i class="coin-dot" aria-hidden="true"></i><b id="introCoin">100</b></p>
         </div>
 
@@ -155,19 +161,24 @@
       </div>
 
       <div class="panel" id="clearPanel" hidden>
-        <p class="panel-eyebrow" id="clearStage">STAGE 1</p>
-        <h2 class="clear-title" data-i18n="clearTitle">STAGE CLEAR!</h2>
+        <p class="panel-eyebrow" id="clearStage">ROUND 1</p>
+        <h2 class="clear-title" data-i18n="clearTitle">라운드 클리어!</h2>
         <div class="star-row" id="clearStars"><i>★</i><i>★</i><i>★</i></div>
-        <p class="final-score" id="clearScore">0</p>
+        <div class="reason-box">
+          <p class="reason-title" data-i18n="clearReasonTitle">클리어 이유</p>
+          <ul class="reason-list" id="clearReasons"></ul>
+        </div>
+        <p class="final-score small" id="clearScore">0</p>
+        <p class="reward-label" data-i18n="rewardGet">획득 보상</p>
         <div class="reward-row">
-          <span class="reward coin"><i class="coin-dot" aria-hidden="true"></i><b id="clearCoins">+60</b></span>
-          <span class="reward"><span class="reward-k" id="clearBonusK" data-i18n="timeBonus">시간 보너스</span><b id="clearBonus">+0</b></span>
+          <span class="reward coin"><i class="coin-dot" aria-hidden="true"></i><b id="clearCoins">+150</b></span>
+          <span class="reward item" id="clearItemReward"><span class="reward-ico" id="clearItemIco"></span><b id="clearItemN">+1</b></span>
         </div>
         <div class="badge-toast" id="clearBadge" hidden>
           <img id="clearBadgeImg" src="./chars/bead-4.webp" alt="" width="38" height="38">
           <span class="badge-toast-txt"><b data-i18n="newBadge">새 배지!</b><em id="clearBadgeName"></em></span>
         </div>
-        <button class="play-btn" id="nextBtn" type="button" data-i18n="nextStage">다음 스테이지</button>
+        <button class="play-btn" id="nextBtn" type="button" data-i18n="nextStage">다음 라운드</button>
         <button class="ghost-btn" id="retryClearBtn" type="button" data-i18n="retry">다시 도전</button>
         <button class="link-btn" id="menuClearBtn" type="button" data-i18n="toMenu">모드 선택</button>
         <a class="studio-link" href="https://ajak-75.github.io/" target="_blank" rel="noopener">Ajak Studio</a>
@@ -239,11 +250,21 @@
   </div>
 
   <div class="dock">
-    <button class="shuffle-btn" id="shuffleBtn" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c1.3 0 2.2.5 3 1.6l3.6 4.8c.8 1.1 1.7 1.6 3 1.6H20"/><path d="M4 17h3.2c1.3 0 2.2-.5 3-1.6l1.4-1.9"/><path d="M13 9.4l1.8-1.8c.8-1.1 1.7-1.6 3-1.6H20"/><path d="M17.6 3.6 20 6l-2.4 2.4M17.6 13.6 20 16l-2.4 2.4"/></svg>
-      <span data-i18n="shuffle">섞기</span>
+    <button class="item-btn" id="itemHammer" type="button" aria-pressed="false">
+      <svg class="item-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 19.4 10.4 13.6"/><path d="M9.4 10.2l4.4 4.4"/><path d="M11.4 4.4 19.6 12.6c.7.7.7 1.7 0 2.4l-.6.6c-.7.7-1.7.7-2.4 0L8.4 7.4c-.7-.7-.7-1.7 0-2.4l.6-.6c.7-.7 1.7-.7 2.4 0z"/></svg>
+      <span class="item-name" data-i18n="itemHammer">망치</span>
+      <b class="item-n" id="itemHammerN">2</b>
     </button>
-    <p class="dock-hint" data-i18n="hint">구슬을 눌러 한붓으로 이어 보세요</p>
+    <button class="item-btn" id="itemBomb" type="button" aria-pressed="false">
+      <img class="item-ico" src="./chars/bomb.webp" alt="" width="22" height="22">
+      <span class="item-name" data-i18n="itemBomb">폭탄</span>
+      <b class="item-n" id="itemBombN">1</b>
+    </button>
+    <button class="item-btn" id="shuffleBtn" type="button" aria-pressed="false">
+      <svg class="item-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c1.3 0 2.2.5 3 1.6l3.6 4.8c.8 1.1 1.7 1.6 3 1.6H20"/><path d="M4 17h3.2c1.3 0 2.2-.5 3-1.6l1.4-1.9"/><path d="M13 9.4l1.8-1.8c.8-1.1 1.7-1.6 3-1.6H20"/><path d="M17.6 3.6 20 6l-2.4 2.4M17.6 13.6 20 16l-2.4 2.4"/></svg>
+      <span class="item-name" data-i18n="itemShuffle">섞기</span>
+      <b class="item-n" id="itemShuffleN">2</b>
+    </button>
   </div>
 
   <div class="album-modal" id="albumModal" hidden>
@@ -268,7 +289,7 @@
 
 </div>
 
-<script src="./i18n.js?v=9"></script>
-<script src="./game.js?v=28"></script>
+<script src="./i18n.js?v=10"></script>
+<script src="./game.js?v=29"></script>
 </body>
 </html>
