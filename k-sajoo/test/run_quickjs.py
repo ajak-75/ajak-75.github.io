@@ -52,8 +52,10 @@ def main():
     ctx.add_callable("__tzParts", tz_parts)
     ctx.eval(SHIM)
     ctx.eval((HERE.parent / "engine.js").read_text(encoding="utf-8"))
+    ctx.eval((HERE.parent / "i18n.js").read_text(encoding="utf-8"))
+    ctx.eval((HERE.parent / "i18n-v2.js").read_text(encoding="utf-8"))
     ctx.eval((HERE / "suite.js").read_text(encoding="utf-8"))
-    result = json.loads(ctx.eval("JSON.stringify(KSajooTestSuite.run(KSajoo))"))
+    result = json.loads(ctx.eval("JSON.stringify(KSajooTestSuite.run(KSajoo, KSAJOO_I18N))"))
 
     for test in result["results"]:
         mark = "PASS" if test["pass"] else "FAIL"

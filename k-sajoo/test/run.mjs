@@ -10,10 +10,10 @@ import vm from 'node:vm';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const context = vm.createContext({ console, Intl, Date, Math, JSON });
-for (const file of ['../engine.js', './suite.js']) {
+for (const file of ['../engine.js', '../i18n.js', '../i18n-v2.js', './suite.js']) {
   vm.runInContext(readFileSync(join(here, file), 'utf8'), context, { filename: file });
 }
-const result = vm.runInContext('KSajooTestSuite.run(KSajoo)', context);
+const result = vm.runInContext('KSajooTestSuite.run(KSajoo, KSAJOO_I18N)', context);
 console.log(`${result.passed} / ${result.total} passed`);
 for (const t of result.results) {
   console.log(`${t.pass ? 'PASS' : 'FAIL'}  ${t.name}${t.pass ? '' : '   [' + t.detail + ']'}`);

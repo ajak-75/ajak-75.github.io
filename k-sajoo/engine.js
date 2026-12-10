@@ -1,4 +1,4 @@
-/* K-Sajoo — engine.js  (v1.0.0)
+/* K-Sajoo — engine.js  (v2.0.0)
    글로벌 만세력 계산 엔진. 의존성 없음. 화면·언어와 완전히 분리된 순수 계산 모듈.
 
    ── 계산 기준 ──────────────────────────────────────────────
@@ -9,28 +9,35 @@
      표준시 또는 진태양시(경도 보정 + 균시차)로 환산해 시지·일주를 정한다.
    · 시간을 모르면 년·월·일 3주(6글자)로 계산하고 시주는 null 로 둔다.
    · 대운: 절입까지의 일수(3일=1년)로 시작 나이를 잡고, 년간 음양·성별로 순행/역행을 정한다.
+   · 음력: 1900~2050년 한국천문연구원(KASI) 음력 표를 연 단위 비트로 담았다.
+     한 해 = 윤달(4비트) + 12달 길이(각 1비트) + 윤달 길이(1비트). 양음력 왕복 변환은 test/suite.js 전수 검증.
+   · 심층 풀이·궁합: 위 계산값에서 코드만 뽑는다(강약·십성·지지 관계·보완 오행). 문장은 i18n이 만든다.
 
    ── API (이 규격만 지키면 UI·앱을 바꿔도 엔진은 그대로 쓴다) ──
    @typedef {Object} SajooRequest
-   @property {string}  birthDate        'YYYY-MM-DD' (양력)
+   @property {string}  birthDate        'YYYY-MM-DD'
    @property {string}  [birthTime]      'HH:mm' — timeUnknown 이면 생략 가능
    @property {boolean} [timeUnknown]    태어난 시간을 모르면 true
    @property {string}  [timezone]       IANA 타임존 (기본 'Asia/Seoul')
    @property {number}  [longitude]      출생지 경도 (기본 126.978, 서울)
    @property {boolean} [trueSolarTime]  진태양시 보정 (기본 true)
-   @property {string}  [calendarType]   'solar' (기본) — 'lunar' 는 예약(미지원)
+   @property {string}  [calendarType]   'solar'(기본) | 'lunar'
+   @property {boolean} [lunarLeap]      calendarType='lunar' 일 때 윤달 여부
    @property {string}  [gender]         'male' | 'female' — 대운 계산에 사용(없으면 daeun null)
    @property {string}  [jasi]           'midnight'(기본, 00시 넘김) | 'classic'(23시 넘김)
+   @property {number}  [refYear]        심층 풀이의 '올해' 기준 연도 (기본 현재 연도)
 
    @typedef {Object} SajooResult
    @property {boolean} ok
-   @property {string}  [error]          'missing_date' | 'invalid_date' | 'out_of_range' | 'calendar_type_unsupported'
-   @property {Object}  meta             입력 메타 + UTC/KST/진태양시 + 절기 경계
-   @property {Object}  pillars          year · month · day · hour(null 가능)
-   @property {Object}  fiveElements     counts · percent · total · dominant · absent
-   @property {Object}  dayMaster        index · element · yang
-   @property {Object}  tenGods          byPillar · counts
-   @property {Object|null} daeun        forward · startAge · list[10]
+   @property {string}  [error]  missing_date | invalid_date | invalid_time | out_of_range
+                                | calendar_type_unsupported | invalid_lunar_date | lunar_out_of_range | term_range
+   @property {Object}  meta     입력 메타 + 음양력 + UTC/KST/진태양시 + 절기 경계
+   @property {Object}  pillars  year · month · day · hour(null 가능)
+   @property {Object}  fiveElements counts · percent · total · dominant · absent
+   @property {Object}  dayMaster index · element · yang
+   @property {Object}  tenGods  byPillar · counts
+   @property {Object|null} daeun forward · startAge · list[10]
+   @property {Object}  reading  strength · dominantTenGod · monthElement · yearFlows · today · lucky
 
    모든 필드는 영문 키 + 숫자/코드 값이며 한자 필드는 없다. 표기는 UI(i18n)가 맡는다.
 
@@ -38,6 +45,8 @@
    · element : 'wood' | 'fire' | 'earth' | 'metal' | 'water'
    · tenGod  : 'bigyeon' | 'geopjae' | 'siksin' | 'sangwan' | 'pyeonjae' | 'jeongjae'
                | 'pyeongwan' | 'jeonggwan' | 'pyeonin' | 'jeongin'
+   · strength: 'strong' | 'balanced' | 'weak'
+   · branch relation : 'combine' | 'triad' | 'clash' | 'punish' | 'harm' | 'none'
    · stem 0~9 (갑~계), branch 0~11 (자~해)
 */
 (function (root, factory) {
@@ -46,7 +55,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var ENGINE_VERSION = '1.0.0';
+  var ENGINE_VERSION = '2.0.0';
 
   /* ── 기본 상수 (화면 표기 없음, 인덱스만) ─────────────────── */
   var STEMS = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
@@ -268,6 +277,107 @@
     return E * 4 * R2D;
   }
 
+  /* ── 음력 표 (1900~2050, KASI 기준) ──────────────────────────
+     한 해 한 워드:
+       bit 12~15 : 윤달 (0이면 윤달 없음)
+       bit 11~0  : 1월~12월 길이 (1 = 30일, 0 = 29일). bit(12-월)
+       bit 16    : 윤달 길이 (1 = 30일)
+     출처: 한국천문연구원(KASI) 음력 표를 담은 MIT 라이선스 라이브러리
+           korean_lunar_calendar(usingsky) 0.4.0 의 표를 1900~2050년 구간만 옮겨 적었다.
+           test/suite.js 가 KASI 설날·추석·윤달 표본과 왕복 변환을 모두 확인한다. */
+  var LUNAR_BASE_YEAR = 1900;
+  var LUNAR_LAST_YEAR = 2050;
+  var LUNAR_DATA = [
+      0x830084bd, 0x82c404ae, 0x82c60a57, 0x82fe554d, 0xc2c40d26, 0x82c60d95, 0x83014655, 0x82c4056a,
+    0xc2c609ad, 0x8300255d, 0x82c404ae, 0x83006a5b, 0xc2c40a4d, 0x82c40d25, 0x83005da9, 0x82c60b55,
+    0xc2c4056a, 0x83002ada, 0x82c6095d, 0x830074bb, 0xc2c4049b, 0x82c40a4b, 0x83005b4b, 0x82c406a9,
+    0xc2c40ad4, 0x83024bb5, 0x82c402b6, 0x82c6095b, 0xc3002537, 0x82c40497, 0x82fe6656, 0x82c40e4a,
+    0xc2c60ea5, 0x830156a9, 0x82c605b5, 0x82c402b6, 0xc30138ae, 0x82c4092e, 0x83017c8d, 0x82c40c95,
+    0xc2c40d4a, 0x83016d8a, 0x82c60b69, 0x82c6056d, 0xc301425b, 0x82c4025d, 0x82c4092d, 0x83002d2b,
+    0xc2c40a95, 0x83007d55, 0x82c40b4a, 0x82c60b55, 0xc3015555, 0x82c604db, 0x82c4025b, 0x83013857,
+    0xc2c4052b, 0x83008a9b, 0x82c40695, 0x82c406aa, 0xc3006aea, 0x82c60ab5, 0x82c404b6, 0x83004aae,
+    0xc2c60a57, 0x82c40527, 0x82fe3726, 0x82c60d95, 0xc30076b5, 0x82c4056a, 0x82c609ad, 0x830054dd,
+    0xc2c404ae, 0x82c40a4e, 0x83004d4d, 0x82c40d25, 0xc3008d59, 0x82c40b54, 0x82c60d6a, 0x8301695a,
+    0xc2c6095b, 0x82c4049b, 0x83004a9b, 0x82c40a4b, 0xc300ab27, 0x82c406a5, 0x82c406d4, 0x83026b75,
+    0xc2c402b6, 0x82c6095b, 0x830054b7, 0x82c40497, 0xc2c4064b, 0x82fe374a, 0x82c60ea5, 0x830086d9,
+    0xc2c605ad, 0x82c402b6, 0x8300596e, 0x82c4092e, 0xc2c40c96, 0x83004e95, 0x82c40d4a, 0x82c60da5,
+    0xc3002755, 0x82c4056c, 0x83027abb, 0x82c4025d, 0xc2c4092d, 0x83005cab, 0x82c40a95, 0x82c40b4a,
+    0xc3013b4a, 0x82c60b55, 0x8300955d, 0x82c404ba, 0xc2c60a5b, 0x83005557, 0x82c4052b, 0x82c40a95,
+    0xc3004b95, 0x82c406aa, 0x82c60ad5, 0x830026b5, 0xc2c404b6, 0x83006a6e, 0x82c60a57, 0x82c40527,
+    0xc2fe56a6, 0x82c60d93, 0x82c405aa, 0x83003b6a, 0xc2c6096d, 0x8300b4af, 0x82c404ae, 0x82c40a4d,
+    0xc3016d0d, 0x82c40d25, 0x82c40d52, 0x83005dd4, 0xc2c60b6a, 0x82c6096d, 0x8300255b, 0x82c4049b,
+    0xc3007a57, 0x82c40a4b, 0x82c40b25, 0x83015b25, 0xc2c406d4, 0x82c60ada, 0x830138b6
+  ];
+  var LUNAR_ANCHOR_JDN = jdnFromYMD(1900, 1, 31);   /* 음력 1900-01-01 = 양력 1900-01-31 */
+
+  function lunarWord(year) {
+    if (year < LUNAR_BASE_YEAR || year > LUNAR_LAST_YEAR) return 0;
+    return LUNAR_DATA[year - LUNAR_BASE_YEAR];
+  }
+  function lunarLeapMonth(year) { return (lunarWord(year) >> 12) & 15; }
+  function lunarMonthDays(year, month) { return ((lunarWord(year) >> (12 - month)) & 1) ? 30 : 29; }
+  function lunarLeapDays(year) { return ((lunarWord(year) >> 16) & 1) ? 30 : 29; }
+  function lunarYearDays(year) {
+    var d = 0;
+    for (var m = 1; m <= 12; m++) d += lunarMonthDays(year, m);
+    if (lunarLeapMonth(year)) d += lunarLeapDays(year);
+    return d;
+  }
+  function lunarMonthLength(year, month, isLeap) {
+    if (isLeap) return lunarLeapMonth(year) === month ? lunarLeapDays(year) : 0;
+    return lunarMonthDays(year, month);
+  }
+  function lunarDaysBeforeMonth(year, month) {
+    var d = 0;
+    for (var m = 1; m < month; m++) d += lunarMonthDays(year, m);
+    if (lunarLeapMonth(year) && lunarLeapMonth(year) < month) d += lunarLeapDays(year);
+    return d;
+  }
+
+  function lunarToSolar(y, m, d, isLeap) {
+    if (y < LUNAR_BASE_YEAR || y > LUNAR_LAST_YEAR) return { ok: false, error: 'lunar_out_of_range' };
+    if (m < 1 || m > 12) return { ok: false, error: 'invalid_lunar_date' };
+    if (isLeap && lunarLeapMonth(y) !== m) return { ok: false, error: 'invalid_lunar_date' };
+    var len = lunarMonthLength(y, m, isLeap);
+    if (d < 1 || d > len) return { ok: false, error: 'invalid_lunar_date' };
+
+    var jdn = LUNAR_ANCHOR_JDN + (d - 1);
+    for (var yy = LUNAR_BASE_YEAR; yy < y; yy++) jdn += lunarYearDays(yy);
+    jdn += lunarDaysBeforeMonth(y, m);
+    if (isLeap) jdn += lunarMonthDays(y, m);
+    var s = ymdFromJDN(jdn);
+    return { ok: true, year: s.y, month: s.m, day: s.d, jdn: jdn };
+  }
+
+  function solarToLunar(y, m, d) {
+    var jdn = jdnFromYMD(y, m, d);
+    var offset = jdn - LUNAR_ANCHOR_JDN;
+    if (offset < 0) return null;
+    var year = LUNAR_BASE_YEAR;
+    while (year <= LUNAR_LAST_YEAR) {
+      var len = lunarYearDays(year);
+      if (offset < len) break;
+      offset -= len;
+      year += 1;
+    }
+    if (year > LUNAR_LAST_YEAR) return null;
+    var month = 1, leap = false;
+    while (month <= 12) {
+      var lm = lunarLeapMonth(year);
+      var first = lunarMonthDays(year, month);
+      if (offset < first) break;
+      offset -= first;
+      if (lm === month) {
+        var ld = lunarLeapDays(year);
+        if (offset < ld) { leap = true; break; }
+        offset -= ld;
+      }
+      month += 1;
+    }
+    if (month > 12) return null;
+    return { year: year, month: month, day: offset + 1, leap: leap, jdn: jdn };
+  }
+
   /* ── 십성 ────────────────────────────────────────────────── */
   var TEN_GODS = ['bigyeon', 'geopjae', 'siksin', 'sangwan', 'pyeonjae', 'jeongjae', 'pyeongwan', 'jeonggwan', 'pyeonin', 'jeongin'];
 
@@ -296,6 +406,44 @@
       stemYang: !!STEM_YANG[stem],
       tenGod: isDay ? 'self' : tenGodOf(dayStem, stem)
     };
+  }
+
+  /* ── 오행 관계 ───────────────────────────────────────────── */
+  /* 나무(0)→불(1)→흙(2)→쇠(3)→물(4)→나무. 상생은 +1, 상극은 +2. */
+  function relationOf(a, b) {
+    if (a === b) return 'same';
+    if ((a + 1) % 5 === b) return 'generating';      /* a가 b를 낳는다 */
+    if ((b + 1) % 5 === a) return 'nourished';
+    if ((a + 2) % 5 === b) return 'controlling';
+    return 'controlled';
+  }
+  function resourceElement(el) { return (el + 4) % 5; }   /* 나를 낳는 오행 (인성) */
+  function outputElement(el) { return (el + 1) % 5; }     /* 내가 낳는 오행 (식상) */
+  function wealthElement(el) { return (el + 2) % 5; }     /* 내가 극하는 오행 (재성) */
+  function authorityElement(el) { return (el + 3) % 5; }  /* 나를 극하는 오행 (관성) */
+
+  /* ── 지지 관계 ───────────────────────────────────────────── */
+  var COMBINE6 = [[0, 1], [2, 11], [3, 10], [4, 9], [5, 8], [6, 7]];
+  var CLASH6 = [[0, 6], [1, 7], [2, 8], [3, 9], [4, 10], [5, 11]];
+  var HARM6 = [[0, 7], [1, 6], [2, 5], [3, 4], [8, 11], [9, 10]];
+  var PUNISH = [[2, 5], [5, 8], [8, 2], [1, 10], [10, 7], [7, 1], [0, 3], [3, 0], [4, 4], [6, 6], [9, 9], [11, 11]];
+  var TRIADS = [[2, 6, 10], [5, 9, 1], [8, 0, 4], [11, 3, 7]];
+
+  function hasPair(list, a, b) {
+    for (var i = 0; i < list.length; i++) {
+      if ((list[i][0] === a && list[i][1] === b) || (list[i][0] === b && list[i][1] === a)) return true;
+    }
+    return false;
+  }
+  function branchRelation(a, b) {
+    if (hasPair(COMBINE6, a, b)) return 'combine';
+    for (var i = 0; i < TRIADS.length; i++) {
+      if (TRIADS[i].indexOf(a) >= 0 && TRIADS[i].indexOf(b) >= 0 && a !== b) return 'triad';
+    }
+    if (hasPair(CLASH6, a, b)) return 'clash';
+    if (hasPair(PUNISH, a, b)) return 'punish';
+    if (hasPair(HARM6, a, b)) return 'harm';
+    return 'none';
   }
 
   /* ── 대운 ────────────────────────────────────────────────── */
@@ -330,21 +478,83 @@
     return { forward: forward, startAge: years, startMonths: months, startAgeExact: startYearsExact, list: list };
   }
 
+  /* ── 연도 기둥 ───────────────────────────────────────────── */
+  function yearPillarOf(year) {
+    var stem = ((year - 4) % 10 + 10) % 10;
+    var branch = ((year - 4) % 12 + 12) % 12;
+    return { year: year, stem: stem, branch: branch, index: gapjaIndex(stem, branch) };
+  }
+
+  /* ── 심층 풀이용 코드 ────────────────────────────────────── */
+  function strengthOf(counts, total, dayElement, monthElement) {
+    var support = counts[ELEMENTS[dayElement]] + counts[ELEMENTS[resourceElement(dayElement)]];
+    var ratio = total ? support / total : 0;
+    var bonus = 0;
+    if (monthElement === ELEMENTS[dayElement] || monthElement === ELEMENTS[resourceElement(dayElement)]) bonus = 0.1;
+    var score = ratio + bonus;
+    var code = score >= 0.52 ? 'strong' : (score <= 0.3 ? 'weak' : 'balanced');
+    return { code: code, score: Math.round(score * 100) / 100, support: support, total: total };
+  }
+
+  function dominantTenGodOf(byPillar) {
+    var order = ['jeonggwan', 'jeongjae', 'jeongin', 'siksin', 'pyeonjae', 'pyeongwan', 'pyeonin', 'sangwan', 'geopjae', 'pyeonjae'];
+    var counts = {};
+    ['year', 'month', 'hour'].forEach(function (k) {
+      if (byPillar[k] && byPillar[k] !== 'self') counts[byPillar[k]] = (counts[byPillar[k]] || 0) + 1;
+    });
+    var best = null, bestN = 0;
+    order.forEach(function (g) {
+      var n = counts[g] || 0;
+      if (n > bestN) { best = g; bestN = n; }
+    });
+    return best || 'bigyeon';
+  }
+
+  function luckyOf(dayStem, dayElement, nowParts) {
+    var jdn = jdnFromYMD(nowParts.y, nowParts.mo, nowParts.d);
+    var dayIdx = ((jdn + 49) % 60 + 60) % 60;
+    var stem = dayIdx % 10, branch = dayIdx % 12;
+    var tenGod = tenGodOf(dayStem, stem);
+    var draining = ['siksin', 'sangwan', 'pyeonjae', 'jeongjae', 'pyeongwan', 'jeonggwan'].indexOf(tenGod) >= 0;
+    var luckyElement = ELEMENTS[draining ? resourceElement(dayElement) : STEM_ELEMENT[stem]];
+    var n1 = (jdn + dayStem) % 9 + 1;
+    var n2 = (jdn + dayStem + branch + 3) % 9 + 1;
+    if (n2 === n1) n2 = n2 % 9 + 1;
+    return {
+      date: pad4(nowParts.y) + '-' + pad2(nowParts.mo) + '-' + pad2(nowParts.d),
+      dayIndex: dayIdx, stem: stem, branch: branch,
+      element: ELEMENTS[STEM_ELEMENT[stem]],
+      tenGod: tenGod,
+      luckyElement: luckyElement,
+      luckyNumbers: [n1, n2]
+    };
+  }
+
   /* ── 본 계산 ─────────────────────────────────────────────── */
   function compute(req) {
     req = req || {};
 
-    if (req.calendarType && req.calendarType !== 'solar') {
+    var calendarType = req.calendarType || 'solar';
+    if (calendarType !== 'solar' && calendarType !== 'lunar') {
       return { ok: false, error: 'calendar_type_unsupported' };
     }
 
-    var birthDate = req.birthDate;
+    var inputDate = req.birthDate;
     var y, mo, d;
-    if (typeof birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
-      var bits = birthDate.split('-');
+    if (typeof inputDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(inputDate)) {
+      var bits = inputDate.split('-');
       y = parseInt(bits[0], 10); mo = parseInt(bits[1], 10); d = parseInt(bits[2], 10);
     } else {
       return { ok: false, error: 'missing_date' };
+    }
+
+    var lunarInfoOut = null;
+    if (calendarType === 'lunar') {
+      if (y < LUNAR_BASE_YEAR || y > LUNAR_LAST_YEAR) return { ok: false, error: 'lunar_out_of_range' };
+      var conv = lunarToSolar(y, mo, d, req.lunarLeap === true);
+      if (!conv.ok) return { ok: false, error: conv.error };
+      lunarInfoOut = { year: y, month: mo, day: d, leap: req.lunarLeap === true, monthDays: lunarMonthLength(y, mo, req.lunarLeap === true) };
+      y = conv.year; mo = conv.month; d = conv.day;
     }
 
     var timeUnknown = req.timeUnknown === true || !req.birthTime;
@@ -452,18 +662,54 @@
 
     var nearBoundary = Math.abs(instantJD - current.jd) < 1 || Math.abs(next.jd - instantJD) < 1;
 
+    var dayElementIdx = STEM_ELEMENT[dayStem];
+    var monthElement = ELEMENTS[BRANCH_ELEMENT[monthBranch]];
+    var strength = strengthOf(counts, total, dayElementIdx, monthElement);
+
+    /* 올해·내년 흐름 */
+    var refYear = typeof req.refYear === 'number' ? req.refYear : new Date().getUTCFullYear();
+    var yearFlows = [];
+    for (var fy = 0; fy < 2; fy++) {
+      var Y = refYear + fy;
+      var yp = yearPillarOf(Y);
+      yearFlows.push({
+        year: Y,
+        stem: yp.stem,
+        branch: yp.branch,
+        stemElement: ELEMENTS[STEM_ELEMENT[yp.stem]],
+        branchElement: ELEMENTS[BRANCH_ELEMENT[yp.branch]],
+        tenGod: tenGodOf(dayStem, yp.stem),
+        relation: branchRelation(yp.branch, dayBranch),
+        yearRelation: branchRelation(yp.branch, yearBranch)
+      });
+    }
+
+    /* 오늘의 기운 — 기기(브라우저) 현지 날짜 기준 */
+    var nowParts;
+    try { nowParts = wallPartsAt(Date.now(), tz); }
+    catch (err) { nowParts = { y: 2026, mo: 12, d: 10 }; }
+    var lucky = luckyOf(dayStem, dayElementIdx, nowParts);
+
+    /* 음력 표기 (양력 입력이면 되돌려 계산) */
+    if (!lunarInfoOut) {
+      var back = solarToLunar(y, mo, d);
+      if (back) lunarInfoOut = { year: back.year, month: back.month, day: back.day, leap: back.leap, monthDays: lunarMonthLength(back.year, back.month, back.leap) };
+    }
+
     return {
       ok: true,
       meta: {
         engine: 'k-sajoo-engine',
         version: ENGINE_VERSION,
-        birthDate: birthDate,
+        birthDate: pad4(y) + '-' + pad2(mo) + '-' + pad2(d),
+        inputDate: inputDate,
         birthTime: timeUnknown ? null : req.birthTime,
         timeUnknown: timeUnknown,
         timezone: tz,
         longitude: lon,
         trueSolarTime: trueSolar,
-        calendarType: 'solar',
+        calendarType: calendarType,
+        lunar: lunarInfoOut,
         gender: gender,
         jasi: jasi,
         utc: utcDate.toISOString(),
@@ -475,6 +721,7 @@
         eotMinutes: eot,
         sajuYear: sajuYear,
         monthIndex: monthIndex,
+        refYear: refYear,
         term: {
           angle: current.angle,
           at: current.date.toISOString(),
@@ -498,11 +745,151 @@
       },
       dayMaster: {
         index: dayStem,
-        element: ELEMENTS[STEM_ELEMENT[dayStem]],
+        element: ELEMENTS[dayElementIdx],
         yang: !!STEM_YANG[dayStem]
       },
       tenGods: { byPillar: byPillar, counts: tenGodCounts },
-      daeun: daeun
+      daeun: daeun,
+      reading: {
+        strength: strength.code,
+        strengthScore: strength.score,
+        support: strength.support,
+        dominantTenGod: dominantTenGodOf(byPillar),
+        monthElement: monthElement,
+        resourceElement: ELEMENTS[resourceElement(dayElementIdx)],
+        wealthElement: ELEMENTS[wealthElement(dayElementIdx)],
+        authorityElement: ELEMENTS[authorityElement(dayElementIdx)],
+        outputElement: ELEMENTS[outputElement(dayElementIdx)],
+        yinYang: (function () {
+          var yang = 0, yin = 0;
+          var ss = [yearStem, monthStem, dayStem], bs = [yearBranch, monthBranch, dayBranch];
+          if (hourPillar) { ss.push(hourPillar.stem); bs.push(hourPillar.branch); }
+          ss.forEach(function (x) { if (STEM_YANG[x]) yang += 1; else yin += 1; });
+          bs.forEach(function (x) { if (BRANCH_YANG[x]) yang += 1; else yin += 1; });
+          return { yang: yang, yin: yin };
+        }()),
+        yearFlows: yearFlows,
+        today: lucky
+      }
+    };
+  }
+
+  /* ── 궁합 (K-스타·2인) ────────────────────────────────────
+     두 사람의 명식에서 오행 보완도·일간 관계·일지 관계·십성 관계를 코드로 뽑아
+     0~100 점과 이유 코드를 돌려준다. 문장은 i18n이 만든다. */
+  function compatSummary(r) {
+    return {
+      birthDate: r.meta.birthDate,
+      birthTime: r.meta.birthTime,
+      timeUnknown: r.meta.timeUnknown,
+      calendarType: r.meta.calendarType,
+      lunar: r.meta.lunar,
+      dayStem: r.pillars.day.stem,
+      dayBranch: r.pillars.day.branch,
+      dayElement: r.dayMaster.element,
+      dayYang: r.dayMaster.yang,
+      yearStem: r.pillars.year.stem,
+      yearBranch: r.pillars.year.branch,
+      counts: r.fiveElements.counts,
+      percent: r.fiveElements.percent,
+      dominant: r.fiveElements.dominant,
+      absent: r.fiveElements.absent,
+      strength: r.reading.strength,
+      dominantTenGod: r.reading.dominantTenGod,
+      pillars: {
+        year: [r.pillars.year.stem, r.pillars.year.branch],
+        month: [r.pillars.month.stem, r.pillars.month.branch],
+        day: [r.pillars.day.stem, r.pillars.day.branch],
+        hour: r.pillars.hour ? [r.pillars.hour.stem, r.pillars.hour.branch] : null
+      }
+    };
+  }
+
+  function compat(aReq, bReq) {
+    var A = compute(aReq), B = compute(bReq);
+    if (!A.ok) return { ok: false, error: 'a_' + A.error };
+    if (!B.ok) return { ok: false, error: 'b_' + B.error };
+    return compatResults(A, B);
+  }
+
+  function compatResults(A, B) {
+    var ELEM = ELEMENTS;
+    var aPct = A.fiveElements.percent, bPct = B.fiveElements.percent;
+    var sumNeed = 0, sumFill = 0, best = null, bestVal = 0;
+    var ELEM_KO = { wood: 0, fire: 1, earth: 2, metal: 3, water: 4 };
+    ELEM.forEach(function (e) {
+      var na = Math.max(0, 32 - aPct[e]);      /* A가 모자란 만큼 */
+      var nb = Math.max(0, 32 - bPct[e]);      /* B가 모자란 만큼 */
+      var fill = Math.min(na, bPct[e]) + Math.min(nb, aPct[e]);
+      sumNeed += na + nb;
+      sumFill += fill;
+      if (fill > bestVal) { bestVal = fill; best = e; }
+    });
+    var elementFit = sumNeed > 0 ? Math.min(1, sumFill / sumNeed) : 0.62;
+    /* 두 사람 모두 그 기운이 비어 있으면 서로 못 채운다 — 보완으로 세지 않는다 */
+    if (best && aPct[best] === 0 && bPct[best] === 0) best = null;
+
+    var aEl = ELEM_KO[A.dayMaster.element], bEl = ELEM_KO[B.dayMaster.element];
+    var elRel = relationOf(aEl, bEl);
+    var stemPairGap = Math.abs(A.pillars.day.stem - B.pillars.day.stem);
+    var stemCombine = stemPairGap === 5;
+    var dmFit;
+    if (stemCombine) dmFit = 0.96;                       /* 천간합 — 강한 끌림 */
+    else if (elRel === 'same') dmFit = (A.dayMaster.yang === B.dayMaster.yang) ? 0.7 : 0.84;
+    else if (elRel === 'generating' || elRel === 'nourished') dmFit = 0.9;
+    else dmFit = 0.46;
+
+    var brRel = branchRelation(A.pillars.day.branch, B.pillars.day.branch);
+    var BRANCH_FIT = { combine: 1, triad: 0.9, none: 0.7, punish: 0.52, harm: 0.46, clash: 0.34 };
+    var branchFit = BRANCH_FIT[brRel];
+
+    var tAtoB = tenGodOf(A.pillars.day.stem, B.pillars.day.stem);
+    var tBtoA = tenGodOf(B.pillars.day.stem, A.pillars.day.stem);
+    function godFit(t) {
+      if (['jeongjae', 'jeonggwan', 'jeongin', 'siksin'].indexOf(t) >= 0) return 1;
+      if (['bigyeon', 'pyeonjae', 'pyeonin', 'geopjae'].indexOf(t) >= 0) return 0.76;
+      return 0.52;
+    }
+    var godFitScore = (godFit(tAtoB) + godFit(tBtoA)) / 2;
+
+    var raw = elementFit * 38 + dmFit * 30 + branchFit * 20 + godFitScore * 12;
+    var score = Math.max(18, Math.min(98, Math.round(raw)));
+
+    var reasons = [];
+    if (stemCombine) reasons.push({ code: 'stemCombine' });
+    if (elRel === 'generating' || elRel === 'nourished') reasons.push({ code: 'daySupport' });
+    else if (elRel === 'same') reasons.push({ code: 'daySame' });
+    else reasons.push({ code: 'dayTension' });
+    if (brRel === 'combine' || brRel === 'triad') reasons.push({ code: 'branchCombine', value: brRel });
+    else if (brRel === 'clash') reasons.push({ code: 'branchClash' });
+    else if (brRel === 'harm' || brRel === 'punish') reasons.push({ code: 'branchHarm', value: brRel });
+    if (best) reasons.push({ code: 'fill', element: best, value: Math.round(bestVal) });
+    if (A.fiveElements.absent && B.fiveElements.counts[A.fiveElements.absent] > 0) {
+      reasons.push({ code: 'gapFill', element: A.fiveElements.absent });
+    } else if (B.fiveElements.absent && A.fiveElements.counts[B.fiveElements.absent] > 0) {
+      reasons.push({ code: 'gapFill', element: B.fiveElements.absent });
+    }
+
+    var band = score >= 86 ? 'soul' : score >= 72 ? 'spark' : score >= 58 ? 'steady' : score >= 44 ? 'work' : 'friction';
+
+    return {
+      ok: true,
+      score: score,
+      band: band,
+      breakdown: {
+        element: Math.round(elementFit * 100),
+        dayMaster: Math.round(dmFit * 100),
+        branch: Math.round(branchFit * 100),
+        tenGod: Math.round(godFitScore * 100)
+      },
+      reasons: reasons,
+      dayRelation: elRel,
+      branchRelation: brRel,
+      stemCombine: stemCombine,
+      a: compatSummary(A),
+      b: compatSummary(B),
+      aResult: A,
+      bResult: B
     };
   }
 
@@ -527,6 +914,8 @@
     TEN_GODS: TEN_GODS,
     TERM_ANGLES: TERM_ANGLES,
     TERM_NAMES_KO: TERM_NAMES_KO,
+    LUNAR_BASE_YEAR: LUNAR_BASE_YEAR,
+    LUNAR_LAST_YEAR: LUNAR_LAST_YEAR,
     jdnFromYMD: jdnFromYMD,
     ymdFromJDN: ymdFromJDN,
     sunApparentLongitude: sunApparentLongitude,
@@ -539,6 +928,18 @@
     tzOffsetMs: tzOffsetMs,
     tenGodOf: tenGodOf,
     gapjaIndex: gapjaIndex,
-    compute: compute
+    lunarLeapMonth: lunarLeapMonth,
+    lunarMonthDays: lunarMonthDays,
+    lunarLeapDays: lunarLeapDays,
+    lunarYearDays: lunarYearDays,
+    lunarMonthLength: lunarMonthLength,
+    lunarToSolar: lunarToSolar,
+    solarToLunar: solarToLunar,
+    yearPillarOf: yearPillarOf,
+    branchRelation: branchRelation,
+    relationOf: relationOf,
+    compute: compute,
+    compat: compat,
+    compatResults: compatResults
   };
 }));

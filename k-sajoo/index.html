@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko" data-theme="pastel">
+<html lang="ko" data-theme="ilwol">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>K-Sajoo — 글로벌 만세력 · 사주 네 기둥</title>
-<meta name="description" content="태양의 24절기와 출생지의 시간으로 세우는 글로벌 만세력. 년·월·일·시 네 기둥과 오행의 균형을 11개 언어로 보고, 결과 카드를 PNG로 저장하세요.">
-<meta name="theme-color" content="#f7ead6">
-<meta name="color-scheme" content="light">
+<meta name="description" content="태양의 24절기와 출생지의 시간으로 세우는 글로벌 만세력. 양력·음력(윤달) 생일로 년·월·일·시 네 기둥과 오행의 균형, 심층 풀이, K-스타 궁합까지 11개 언어로 봅니다.">
+<meta name="theme-color" content="#303d4f">
+<meta name="color-scheme" content="dark light">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- 보안: 자기 파일만 실행·로딩한다. 인라인 스크립트 없음. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -15,22 +15,24 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ajak Studio">
 <meta property="og:title" content="K-Sajoo — 글로벌 만세력">
-<meta property="og:description" content="태양의 24절기와 출생지의 시간으로 세우는 사주 네 기둥. 오행의 균형을 11개 언어로.">
+<meta property="og:description" content="24절기와 진태양시로 세우는 사주 네 기둥. 오행의 균형과 심층 풀이, K-스타 궁합을 11개 언어로.">
 <meta property="og:url" content="https://ajak-75.github.io/k-sajoo/">
-<meta property="og:image" content="https://ajak-75.github.io/k-sajoo/icon-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
+<meta property="og:image" content="https://ajak-75.github.io/k-sajoo/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="수공예 클레이 일월오봉도와 사주 낙관 — K-Sajoo">
 <meta property="og:locale" content="ko_KR">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="K-Sajoo — 글로벌 만세력">
-<meta name="twitter:description" content="24절기와 진태양시로 세우는 사주 네 기둥 · 오행의 균형 · 11개 언어">
-<meta name="twitter:image" content="https://ajak-75.github.io/k-sajoo/icon-512.png">
+<meta name="twitter:description" content="24절기와 진태양시로 세우는 사주 네 기둥 · 음력 생일 · 심층 풀이 · K-스타 궁합">
+<meta name="twitter:image" content="https://ajak-75.github.io/k-sajoo/og-image.jpg">
 
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=25">
+<link rel="preload" as="image" href="./bg-ilwol.jpg">
+<link rel="stylesheet" href="./styles.css?v=32">
 </head>
 <body>
 
@@ -58,7 +60,6 @@
       <h1 class="hero-title" data-i18n="heroTitle">태어난 순간의 하늘을
 네 기둥으로</h1>
       <p class="hero-lead" data-i18n="heroLead">태양이 어느 절기에 닿았는지, 출생지의 시계가 몇 시를 가리켰는지까지 계산해 당신의 년·월·일·시 기둥과 오행의 균형을 한 장에 담습니다.</p>
-
     </section>
 
     <section class="panel form-panel" id="formPanel">
@@ -69,8 +70,27 @@
 
       <form id="sajooForm" class="form" novalidate>
         <div class="field">
+          <span class="field-label" data-i18n="calendarType">달력 기준</span>
+          <div class="segmented" role="radiogroup" aria-label="Calendar">
+            <label><input type="radio" name="calendarType" value="solar" checked><span data-i18n="calSolar">양력</span></label>
+            <label><input type="radio" name="calendarType" value="lunar"><span data-i18n="calLunar">음력 (평달)</span></label>
+            <label><input type="radio" name="calendarType" value="lunarLeap"><span data-i18n="calLunarLeap">음력 (윤달)</span></label>
+          </div>
+        </div>
+
+        <div class="field" id="solarDateField">
           <label for="birthDate" data-i18n="birthDate">생년월일</label>
           <input type="date" id="birthDate" name="birthDate" min="1900-01-01" max="2100-12-31" required autocomplete="bday">
+        </div>
+
+        <div class="field" id="lunarDateField" hidden>
+          <span class="field-label" data-i18n="birthDate">생년월일</span>
+          <div class="lunar-row">
+            <select id="lunarYear" aria-label="Lunar year"></select>
+            <select id="lunarMonth" aria-label="Lunar month"></select>
+            <select id="lunarDay" aria-label="Lunar day"></select>
+          </div>
+          <p class="field-hint" id="leapHint"></p>
         </div>
 
         <div class="field field-time">
@@ -134,6 +154,7 @@
         <p class="eyebrow" data-i18n="resultEyebrow">당신의 명식</p>
         <h2 class="result-title" data-i18n="resultTitle">네 기둥</h2>
         <p class="result-sub" id="resultSub"></p>
+        <p class="result-lunar" id="resultLunar" hidden></p>
         <p class="result-note" id="resultNote" hidden></p>
       </div>
 
@@ -171,6 +192,42 @@
         <ol class="daeun-list" id="daeunList"></ol>
       </section>
 
+      <section class="reading" id="readingBlock" hidden>
+        <div class="block-head">
+          <p class="eyebrow" data-i18n="readingEyebrow">심층 풀이</p>
+          <h3 class="block-title" data-i18n="readingTitle">타고난 결, 앞으로의 흐름</h3>
+          <p class="block-lead" data-i18n="readingLead">네 기둥과 오행에서 읽은 성격·재물·인연, 그리고 올해와 내년의 흐름입니다.</p>
+        </div>
+        <div class="read-grid">
+          <article class="read-card">
+            <p class="read-label" data-i18n="traitLabel">타고난 성격·기질</p>
+            <p class="read-body" id="traitBody"></p>
+            <p class="read-meta"><span id="strengthBadge"></span> <span id="strengthBody"></span></p>
+          </article>
+          <article class="read-card">
+            <p class="read-label" data-i18n="wealthLabel">재물·사업운</p>
+            <p class="read-body" id="wealthBody"></p>
+          </article>
+          <article class="read-card">
+            <p class="read-label" data-i18n="relationLabel">연애·가족·인연</p>
+            <p class="read-body" id="relationBody"></p>
+          </article>
+          <article class="read-card read-flow">
+            <p class="read-label" id="flowLabel"></p>
+            <ul class="flow-list" id="flowList"></ul>
+          </article>
+          <article class="read-card read-daily">
+            <p class="read-label" data-i18n="dailyLabel">오늘의 한 수</p>
+            <p class="daily-line" id="dailyLine"></p>
+            <dl class="daily-list">
+              <div><dt data-i18n="dailyColor">행운의 색</dt><dd id="dailyColor"></dd></div>
+              <div><dt data-i18n="dailyNumbers">행운의 숫자</dt><dd id="dailyNumbers"></dd></div>
+            </dl>
+            <p class="read-body" id="dailyAdvice"></p>
+          </article>
+        </div>
+      </section>
+
       <section class="block details">
         <h3 class="block-title" data-i18n="detailsTitle">계산 근거</h3>
         <dl class="detail-list" id="details"></dl>
@@ -182,6 +239,95 @@
       </div>
 
       <p class="disclaimer" data-i18n="disclaimer">이 결과는 전통 명리와 천문 계산으로 세운 문화적 해석입니다.</p>
+    </section>
+
+    <section class="chemi" id="chemiBlock" hidden>
+      <div class="block-head">
+        <p class="eyebrow" data-i18n="chemiEyebrow">K-스타 궁합</p>
+        <h3 class="block-title" data-i18n="chemiTitle">나와 이 사람의 케미</h3>
+        <p class="block-lead" data-i18n="chemiLead">오행 보완도와 일간·일지의 관계로 케미 지수를 계산합니다.</p>
+      </div>
+
+      <form class="chemi-form" id="chemiForm" novalidate>
+        <div class="field">
+          <label for="partnerName" data-i18n="chemiPartnerName">이름</label>
+          <input type="text" id="partnerName" maxlength="24" autocomplete="off"
+                 placeholder="예: 아이유, 차은우, 내 최애 스타" data-i18n-placeholder="chemiNamePlaceholder">
+        </div>
+
+        <div class="field">
+          <span class="field-label" data-i18n="calendarType">달력 기준</span>
+          <div class="segmented" role="radiogroup" aria-label="Calendar">
+            <label><input type="radio" name="partnerCalendar" value="solar" checked><span data-i18n="calSolar">양력</span></label>
+            <label><input type="radio" name="partnerCalendar" value="lunar"><span data-i18n="calLunar">음력</span></label>
+            <label><input type="radio" name="partnerCalendar" value="lunarLeap"><span data-i18n="calLunarLeap">음력 윤달</span></label>
+          </div>
+        </div>
+
+        <div class="field" id="partnerSolarField">
+          <label for="partnerDate" data-i18n="chemiPartnerDate">생년월일</label>
+          <input type="date" id="partnerDate" min="1900-01-01" max="2100-12-31" placeholder="생년월일">
+        </div>
+
+        <div class="field" id="partnerLunarField" hidden>
+          <span class="field-label" data-i18n="chemiPartnerDate">생년월일</span>
+          <div class="lunar-row">
+            <select id="partnerLunarYear" aria-label="Lunar year"></select>
+            <select id="partnerLunarMonth" aria-label="Lunar month"></select>
+            <select id="partnerLunarDay" aria-label="Lunar day"></select>
+          </div>
+          <p class="field-hint" id="partnerLeapHint"></p>
+        </div>
+
+        <div class="field field-time">
+          <label for="partnerTime" data-i18n="chemiPartnerTime">상대 태어난 시간</label>
+          <div class="time-row">
+            <input type="time" id="partnerTime" autocomplete="off">
+            <label class="check" for="partnerUnknown">
+              <input type="checkbox" id="partnerUnknown" checked>
+              <span data-i18n="chemiPartnerUnknown">시간을 몰라요</span>
+            </label>
+          </div>
+        </div>
+
+        <p class="field-hint" data-i18n="chemiHint">이름과 함께 생년월일만 넣으면 됩니다. 시간을 몰라도 세 기둥으로 계산합니다.</p>
+        <p class="form-error" id="chemiError" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit" data-i18n="chemiSubmit">궁합 보기</button>
+      </form>
+
+      <div class="chemi-result" id="chemiResult" hidden>
+        <div class="chemi-top">
+          <div class="chemi-who">
+            <span class="chemi-face" id="chemiFace">★</span>
+            <div>
+              <p class="chemi-name" id="chemiName"></p>
+              <p class="chemi-sub" id="chemiSub"></p>
+            </div>
+          </div>
+          <div class="chemi-meter">
+            <div class="ring" id="chemiRing" style="--p:0"><span id="chemiScoreNum">0</span></div>
+            <p class="ring-label" data-i18n="chemiScore">케미 지수</p>
+          </div>
+        </div>
+
+        <p class="chemi-band" id="chemiBand"></p>
+
+        <div class="block-head tight">
+          <h4 class="mini-title" data-i18n="chemiReasons">어울리는 이유</h4>
+        </div>
+        <ul class="chem-reasons" id="chemiReasons"></ul>
+
+        <div class="block-head tight">
+          <h4 class="mini-title" data-i18n="chemiBreakdown">점수 구성</h4>
+        </div>
+        <div class="breakdown" id="chemiBreakdown"></div>
+
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="chemiSave" data-i18n="chemiSave">궁합 카드 저장 (PNG)</button>
+          <button class="btn btn-ghost" type="button" id="chemiReset" data-i18n="chemiChange">다른 상대 보기</button>
+        </div>
+        <p class="disclaimer" data-i18n="chemiDisclaimer">궁합은 두 사람의 명식을 재미로 견주는 문화적 해석입니다.</p>
+      </div>
     </section>
   </main>
 
@@ -219,7 +365,7 @@
   "applicationCategory": "LifestyleApplication",
   "operatingSystem": "Any",
   "browserRequirements": "Requires JavaScript",
-  "description": "태양의 24절기와 출생지의 시간(타임존·서머타임·진태양시)으로 세우는 글로벌 만세력. 년·월·일·시 네 기둥과 오행의 균형을 11개 언어로 보여 줍니다.",
+  "description": "태양의 24절기와 출생지의 시간(타임존·서머타임·진태양시)으로 세우는 글로벌 만세력. 양력·음력(윤달) 생일, 년·월·일·시 네 기둥과 오행의 균형, 심층 풀이, K-스타 궁합을 11개 언어로 보여 줍니다.",
   "inLanguage": ["ko", "en", "ja", "zh", "zh-TW", "es", "fr", "de", "pt", "vi", "id"],
   "isPartOf": { "@type": "WebSite", "name": "Ajak Studio", "url": "https://ajak-75.github.io/" },
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
@@ -227,8 +373,9 @@
 }
 </script>
 
-<script src="./engine.js?v=1"></script>
-<script src="./i18n.js?v=1"></script>
-<script src="./app.js?v=13"></script>
+<script src="./engine.js?v=2"></script>
+<script src="./i18n.js?v=2"></script>
+<script src="./i18n-v2.js?v=2"></script>
+<script src="./app.js?v=15"></script>
 </body>
 </html>

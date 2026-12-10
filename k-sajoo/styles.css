@@ -259,12 +259,13 @@ html[data-theme="boutique"] .badge { background: var(--ink); color: var(--seal-i
 .form { display: grid; gap: 14px; }
 .field { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .field > label, .field > legend { font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); padding: 0; }
-input[type="date"], input[type="time"], select {
+input[type="date"], input[type="time"], input[type="text"], select {
   width: 100%; font: inherit; font-size: 16px; color: var(--ink);
   background: var(--surface-2); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 12px 12px; min-height: 46px;
 }
-input[type="date"]:focus-visible, input[type="time"]:focus-visible, select:focus-visible,
+input[type="text"]::placeholder { color: var(--ink-soft); opacity: .75; }
+input[type="date"]:focus-visible, input[type="time"]:focus-visible, input[type="text"]:focus-visible, select:focus-visible,
 button:focus-visible, summary:focus-visible, .check input:focus-visible, .radio input:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
@@ -446,3 +447,302 @@ html[data-theme="boutique"] .el-bar { border-radius: 0; height: 6px; }
 .daeun-list::-webkit-scrollbar { height: 3px; }
 .daeun-list::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
 .daeun-list::-webkit-scrollbar-track { background: transparent; }
+
+/* ════════════════════════════════════════════════════════════
+   시안 4 · 일월오봉도 (2026-12-10 전면 개편)
+   수공예 클레이 일월오봉도 한 장을 배경으로 깔고, 그 위에 반투명 한지 카드를
+   얹었다. 그림은 그대로 감상되고 글자는 100% 읽히도록 대비를 확보한다.
+   ════════════════════════════════════════════════════════════ */
+html[data-theme="ilwol"] {
+  --bg: #303d4f;
+  --surface: rgba(253, 247, 236, .88);
+  --surface-2: rgba(244, 232, 212, .74);
+  --ink: #241d17;
+  --ink-soft: #6b5a46;
+  --line: rgba(90, 66, 40, .22);
+  --line-strong: rgba(90, 66, 40, .38);
+  --accent: #a8322a;
+  --accent-soft: rgba(168, 50, 42, .1);
+  --seal: #b03a2e;
+  --seal-ink: #fbf1e0;
+  --radius: 22px;
+  --radius-sm: 12px;
+  --shadow: 0 22px 48px rgba(10, 18, 30, .34), 0 1px 0 rgba(255, 255, 255, .5) inset;
+  --font-display: 'Nanum Myeongjo', 'Noto Serif KR', 'AppleMyungjo', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Apple SD Gothic Neo', 'Pretendard', system-ui, -apple-system, sans-serif;
+  --label-track: .06em;
+  --el-wood: #4a6b4f;
+  --el-fire: #b23a33;
+  --el-earth: #b07b3a;
+  --el-metal: #6f7d7a;
+  --el-water: #3b5566;
+  --paper: #fdf7ec;
+  --art-ink: #f8efdd;
+}
+html[data-theme="ilwol"] body {
+  background-color: #2c3848;
+  color: var(--ink);
+  min-height: 100vh;
+}
+/* 1) 일월오봉도 원화 — 화면을 꽉 채운다 */
+html[data-theme="ilwol"] body::before {
+  content: "";
+  position: fixed;
+  inset: -2px;
+  z-index: -2;
+  background: url("./bg-ilwol.jpg?v=30") center center / cover no-repeat #2c3848;
+}
+/* 2) 그림 위에 옅은 남색 막 — 글자 대비를 확보하면서 그림은 살린다 */
+html[data-theme="ilwol"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(18, 28, 44, .55), rgba(18, 28, 44, 0) 62%),
+    linear-gradient(180deg, rgba(18, 28, 44, .5) 0%, rgba(18, 28, 44, .12) 26%, rgba(18, 28, 44, .12) 62%, rgba(14, 22, 36, .62) 100%);
+}
+
+/* 머리 · 히어로 — 그림 위에 얹히는 크림 글자 */
+html[data-theme="ilwol"] .masthead { padding: 10px 0 16px; }
+html[data-theme="ilwol"] .brand-name { color: var(--art-ink); font-size: 21px; text-shadow: 0 1px 12px rgba(0, 0, 0, .5); }
+html[data-theme="ilwol"] .brand-sub { color: rgba(248, 239, 221, .78); }
+html[data-theme="ilwol"] .seal {
+  width: 44px; height: 44px; flex: 0 0 44px; font-size: 16px; font-weight: 700;
+  border-radius: 12px; transform: rotate(-3deg);
+  background: linear-gradient(160deg, #c0402f, #8f2a21);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .28) inset;
+}
+html[data-theme="ilwol"] .lang select {
+  background: rgba(252, 246, 235, .9); color: #241d17; border: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+html[data-theme="ilwol"] .eyebrow { color: #f0c98a; text-shadow: 0 1px 10px rgba(0, 0, 0, .45); }
+html[data-theme="ilwol"] .hero { padding: 12px 0 24px; }
+html[data-theme="ilwol"] .hero-title {
+  color: #fdf6e7; font-weight: 700; letter-spacing: -.01em;
+  text-shadow: 0 2px 20px rgba(8, 14, 24, .62), 0 1px 3px rgba(8, 14, 24, .5);
+}
+html[data-theme="ilwol"] .hero-lead {
+  color: #fbf4e6; font-weight: 500;
+  text-shadow: 0 1px 3px rgba(6, 11, 20, .9), 0 0 18px rgba(6, 11, 20, .72), 0 0 34px rgba(6, 11, 20, .45);
+  max-width: 34em;
+}
+
+/* 반투명 한지 카드 — 배경 그림이 카드 뒤로 은은히 비친다 */
+html[data-theme="ilwol"] .panel,
+html[data-theme="ilwol"] .result,
+html[data-theme="ilwol"] .chemi {
+  background: linear-gradient(180deg, rgba(253, 248, 238, .96), rgba(251, 243, 229, .93));
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+html[data-theme="ilwol"] .panel { padding: 22px 18px; }
+html[data-theme="ilwol"] .panel-title,
+html[data-theme="ilwol"] .result-title,
+html[data-theme="ilwol"] .block-title { color: #221b15; }
+html[data-theme="ilwol"] .panel-lead,
+html[data-theme="ilwol"] .block-lead,
+html[data-theme="ilwol"] .form-lead { color: #6b5a46; }
+html[data-theme="ilwol"] .result { padding: 24px 18px 26px; }
+html[data-theme="ilwol"] .chemi { margin-top: 26px; padding: 24px 18px 26px; }
+
+html[data-theme="ilwol"] input[type="date"],
+html[data-theme="ilwol"] input[type="time"],
+html[data-theme="ilwol"] input[type="text"],
+html[data-theme="ilwol"] select {
+  background: rgba(255, 252, 245, .92);
+  border: 1px solid rgba(126, 98, 66, .28);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset;
+}
+html[data-theme="ilwol"] .btn-primary {
+  background: linear-gradient(140deg, #b23a2f, #8c2a22);
+  box-shadow: 0 14px 26px rgba(120, 32, 26, .32);
+  border-radius: 14px;
+}
+html[data-theme="ilwol"] .btn-ghost {
+  background: rgba(255, 252, 245, .55); border-color: rgba(126, 98, 66, .34); border-radius: 14px;
+}
+html[data-theme="ilwol"] .daymaster {
+  background: linear-gradient(150deg, rgba(250, 238, 220, .82), rgba(252, 245, 232, .74));
+  border: 1px solid rgba(214, 180, 140, .5);
+  border-left: 3px solid var(--accent);
+  border-radius: 16px;
+}
+html[data-theme="ilwol"] .pillars { gap: 10px; border: 0; margin: 4px 0 22px; }
+html[data-theme="ilwol"] .pillar {
+  background: rgba(255, 252, 245, .72);
+  border: 1px solid rgba(214, 180, 140, .45);
+  border-radius: 18px;
+  box-shadow: 0 8px 18px rgba(120, 88, 50, .08);
+}
+html[data-theme="ilwol"] .pillar:nth-child(3) { background: linear-gradient(160deg, rgba(253, 240, 224, .9), rgba(255, 252, 245, .74)); }
+html[data-theme="ilwol"] .premium { background: rgba(247, 236, 219, .8); border-color: rgba(214, 180, 140, .5); }
+html[data-theme="ilwol"] .footer { border-top-color: rgba(250, 242, 227, .3); }
+html[data-theme="ilwol"] .footer-note,
+html[data-theme="ilwol"] .link { color: rgba(250, 242, 227, .82); }
+html[data-theme="ilwol"] .premium-title { color: #2a221a; }
+html[data-theme="ilwol"] .premium-desc { color: #6b5a46; }
+html[data-theme="ilwol"] .badge { background: var(--accent); }
+html[data-theme="ilwol"] .modal-card {
+  background: linear-gradient(180deg, #fdf8ee, #fbf3e5);
+  border: 1px solid rgba(255, 255, 255, .6);
+}
+
+/* ── 달력 기준 세그먼트 ───────────────────────────────────── */
+.field-label { font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); }
+.segmented {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  background: rgba(120, 92, 58, .1); border-radius: 999px; padding: 4px;
+}
+.segmented label { position: relative; display: block; cursor: pointer; }
+.segmented input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.segmented span {
+  display: block; text-align: center; padding: 9px 4px; font-size: 12.5px; line-height: 1.2;
+  color: var(--ink-soft); border-radius: 999px; transition: background .2s var(--ease), color .2s var(--ease);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.segmented input:checked + span {
+  background: linear-gradient(140deg, #b23a2f, #8c2a22); color: #fff; font-weight: 600;
+  box-shadow: 0 6px 14px rgba(120, 32, 26, .26);
+}
+.segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field-hint { margin: 2px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--ink-soft); }
+.field-hint.small { font-size: 11px; }
+.field-hint strong { color: var(--accent); font-weight: 600; }
+.lunar-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.lunar-row select { padding: 11px 8px; }
+
+/* ── 심층 풀이 ─────────────────────────────────────────────── */
+.reading { margin: 4px 0 26px; }
+.read-grid { display: grid; gap: 12px; }
+.read-card {
+  background: rgba(255, 252, 245, .7);
+  border: 1px solid rgba(214, 180, 140, .45);
+  border-radius: 16px; padding: 15px 15px 16px;
+}
+.read-label {
+  margin: 0 0 8px; font-size: 11px; letter-spacing: var(--label-track);
+  text-transform: uppercase; color: var(--accent); font-weight: 600;
+}
+.read-body { margin: 0; font-size: 13.5px; line-height: 1.82; color: #2a221a; word-break: keep-all; }
+.read-meta { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
+.read-meta span:first-child { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.read-flow .flow-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.flow-list li { display: grid; gap: 3px; padding-left: 12px; border-left: 2px solid rgba(178, 58, 47, .28); }
+.flow-year { font-size: 12px; font-weight: 700; color: #8c5a2e; letter-spacing: .02em; }
+.flow-text { font-size: 13px; line-height: 1.75; color: #2a221a; word-break: keep-all; }
+.read-daily .daily-line { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #2a221a; }
+.daily-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+.daily-list > div { background: rgba(178, 58, 47, .07); border-radius: 12px; padding: 8px 10px; }
+.daily-list dt { font-size: 10.5px; letter-spacing: .04em; color: var(--ink-soft); }
+.daily-list dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: #2a221a; }
+
+/* ── K-스타 궁합 ───────────────────────────────────────────── */
+.chemi-form { display: grid; gap: 12px; }
+.chemi-form .form-error { margin: 0; }
+.chemi-form > .btn { margin-top: 2px; }
+
+.chemi-result { display: grid; gap: 16px; margin-top: 6px; }
+.chemi-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.chemi-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chemi-face {
+  width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 16px; font-weight: 700; color: #fdf6e7;
+  background: linear-gradient(150deg, #c0402f, #7f241d);
+  box-shadow: 0 6px 14px rgba(120, 32, 26, .3);
+}
+.chemi-name { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #221b15; }
+.chemi-sub { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-soft); }
+.chemi-meter { text-align: center; }
+.ring {
+  width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), rgba(120, 92, 58, .16) 0);
+  position: relative;
+}
+.ring::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fdf8ee; }
+.ring span {
+  position: relative; z-index: 1; font-family: var(--font-display); font-size: 24px; font-weight: 700; color: #221b15;
+}
+.ring-label { margin: 4px 0 0; font-size: 10.5px; letter-spacing: .05em; color: var(--ink-soft); }
+.chemi-band {
+  margin: 0; padding: 12px 14px; font-size: 13px; line-height: 1.7; color: #2a221a; word-break: keep-all;
+  background: rgba(178, 58, 47, .08); border-left: 3px solid var(--accent); border-radius: 10px;
+}
+.block-head.tight { margin-bottom: 8px; }
+.mini-title { margin: 0; font-size: 12px; letter-spacing: .05em; color: var(--ink-soft); font-weight: 600; }
+.chem-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.chem-reasons li {
+  position: relative; padding-left: 16px; font-size: 12.5px; line-height: 1.7; color: #2a221a; word-break: keep-all;
+}
+.chem-reasons li::before {
+  content: ""; position: absolute; left: 3px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+}
+.breakdown { display: grid; gap: 7px; }
+.bd-row { display: grid; grid-template-columns: 76px 1fr 34px; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-soft); }
+.bd-bar { height: 8px; border-radius: 999px; background: rgba(120, 92, 58, .16); overflow: hidden; }
+.bd-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c0402f, #8c2a22); }
+.bd-val { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 넓은 화면 — 카드 두 장씩 */
+@container (min-width: 560px) {
+  .read-grid { grid-template-columns: 1fr 1fr; }
+  .read-flow, .read-daily { grid-column: 1 / -1; }
+  .read-card { padding: 17px 17px 18px; }
+  html[data-theme="ilwol"] .panel,
+  html[data-theme="ilwol"] .result,
+  html[data-theme="ilwol"] .chemi { padding: 28px 28px; }
+}
+@media (max-width: 380px) {
+  .segmented span { font-size: 11.5px; padding: 9px 2px; }
+  .chemi-form { gap: 14px; }
+  .chemi-top { flex-direction: row; }
+  .ring { width: 74px; height: 74px; }
+}
+
+/* 밝은 카드 위에서는 시안 1~3 배경 규칙이 남아 있어도 무시한다 */
+html[data-theme="ilwol"] .result, html[data-theme="ilwol"] .panel, html[data-theme="ilwol"] .chemi { animation: rise .45s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="ilwol"] body::before { transform: none; }
+}
+
+/* hidden 속성이 display 규칙에 밀리지 않도록 (음력 입력·궁합 결과 전환) */
+[hidden] { display: none !important; }
+
+/* 카드 안의 작은 표제는 크림 바탕 위이므로 인주색으로 (히어로의 금색과 구분) */
+html[data-theme="ilwol"] .panel .eyebrow,
+html[data-theme="ilwol"] .result .eyebrow,
+html[data-theme="ilwol"] .chemi .eyebrow { color: var(--accent); text-shadow: none; }
+.result-lunar { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
+
+/* 일본어·중국어는 단어 중간 끊김 규칙이 한국어와 다르다 — 줄바꿈을 글자 단위로 */
+html:lang(ja) body,
+html:lang(zh) body,
+html:lang(zh-Hant) body { word-break: normal; line-break: strict; overflow-wrap: anywhere; }
+html:lang(ja) .read-body, html:lang(ja) .flow-text, html:lang(ja) .chem-reasons li, html:lang(ja) .chemi-band, html:lang(ja) .read-meta,
+html:lang(zh) .read-body, html:lang(zh) .flow-text, html:lang(zh) .chem-reasons li, html:lang(zh) .chemi-band, html:lang(zh) .read-meta,
+html:lang(zh-Hant) .read-body, html:lang(zh-Hant) .flow-text, html:lang(zh-Hant) .chem-reasons li, html:lang(zh-Hant) .chemi-band, html:lang(zh-Hant) .read-meta {
+  word-break: normal; line-break: strict; overflow-wrap: anywhere;
+}
+
+/* 히어로 글자가 그림의 밝은 봉우리 위에서도 읽히도록 뒤에 은은한 남색 스크림 */
+html[data-theme="ilwol"] .hero { position: relative; z-index: 1; }
+html[data-theme="ilwol"] .hero::before {
+  content: "";
+  position: absolute;
+  inset: -10px -18px -16px -18px;
+  z-index: -1;
+  border-radius: 26px;
+  background:
+    radial-gradient(96% 100% at 40% 45%, rgba(8, 15, 26, .72), rgba(8, 15, 26, .3) 72%, rgba(8, 15, 26, 0) 100%),
+    linear-gradient(180deg, rgba(8, 15, 26, .62) 0%, rgba(8, 15, 26, .52) 58%, rgba(8, 15, 26, .26) 100%);
+  -webkit-backdrop-filter: blur(1.5px) saturate(.96);
+  backdrop-filter: blur(1.5px) saturate(.96);
+}
+
+/* 세그먼트 라벨이 길어도 칸을 넘지 않게 */
+.segmented label { min-width: 0; }
+.segmented span { min-width: 0; }
