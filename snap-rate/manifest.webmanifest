@@ -1,7 +1,7 @@
 {
   "name": "SnapRate — 여행 가격표 스캔 · 환율 계산",
   "short_name": "SnapRate",
-  "description": "가격표를 찍으면 숫자를 읽어 내 나라 돈으로 바로 바꿔 줍니다. 큰 키패드로 1초 수정, 16개 언어.",
+  "description": "여행지 가격표를 찍으면 숫자를 읽고, 세금·팁·할인까지 넣어 실시간 환율로 내 나라 돈을 보여 줍니다. 설치 없이 브라우저에서, 16개 언어.",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,9 +10,26 @@
   "background_color": "#FBF7EE",
   "theme_color": "#FBF7EE",
   "icons": [
-    { "src": "./icon-32.png", "sizes": "32x32", "type": "image/png" },
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

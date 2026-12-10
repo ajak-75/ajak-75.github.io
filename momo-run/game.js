@@ -31,22 +31,37 @@
        topRate           : 위(슬라이드) 장애물 기본 비율
        mixRate           : 위+아래 복합 패턴 비율 (뒤로 갈수록 늘어난다)
        rampPow           : 거리 대비 속도 상승 곡선 (작을수록 빨리 빨라진다) */
+  /* ── 구간 조명(낮 → 노을 → 밤) ────────────────────────
+     배경 사진은 그대로 두고 화면 위에 색온도 한 겹을 덮어, 한 판 안에서도
+     아침이 저녁으로 바뀌는 느낌을 준다.
+       a     = 덮는 세기 · blend = 합성 방식
+       spd   = 그 구간의 속도 배율 · gap = 장애물 간격 배율 · night = 별·불빛 표시 */
+  const L_DAY = null;
+  const L_DUSK = { a: 0.30, top: 'rgba(255,196,120,1)', bot: 'rgba(255,104,132,1)', blend: 'color', spd: 1.03, gap: 0.95 };
+  const L_NIGHT = { a: 0.40, top: 'rgba(34,54,132,1)', bot: 'rgba(112,52,140,1)', blend: 'color', spd: 1.07, gap: 0.90, night: 1 };
+  const L_DEEP = { a: 0.46, top: 'rgba(18,30,96,1)', bot: 'rgba(78,28,104,1)', blend: 'color', spd: 1.10, gap: 0.86, night: 1 };
+
   const STAGES = [
     { n: 1, key: 'myeongdong', bg: 'stage1', food: ['s1-1', 's1-2', 's1-3'],
       ground: ['s1-4', 's1-5'], top: 's3-6', goal: 1720, foodGoal: 60, dash: '#ffd2e2',
-      spdStart: 380, spdMax: 600, gapMul: 1.16, topRate: 0.30, mixRate: 0.03, rampPow: 1.15 },
+      spdStart: 380, spdMax: 600, gapMul: 1.16, topRate: 0.30, mixRate: 0.03, rampPow: 1.15,
+      sec: ['sec1_1', 'sec1_2', 'sec1_3'], tints: [L_DAY, L_DUSK, L_NIGHT] },
     { n: 2, key: 'bukchon', bg: 'stage2', food: ['s2-1', 's2-2', 's2-3'],
       ground: ['s2-4', 's2-5'], top: 's2-6', goal: 1800, foodGoal: 64, dash: '#ffe6c2',
-      spdStart: 400, spdMax: 635, gapMul: 1.05, topRate: 0.33, mixRate: 0.09, rampPow: 1.02 },
+      spdStart: 400, spdMax: 635, gapMul: 1.05, topRate: 0.33, mixRate: 0.09, rampPow: 1.02,
+      sec: ['sec2_1', 'sec2_2', 'sec2_3'], tints: [L_DAY, L_DUSK, L_NIGHT] },
     { n: 3, key: 'namsan', bg: 'stage3', food: ['s3-1', 's3-2', 's3-3'],
       ground: ['s3-4', 's3-5'], top: 's3-6', goal: 1880, foodGoal: 68, dash: '#ffd9b8',
-      spdStart: 420, spdMax: 670, gapMul: 0.95, topRate: 0.36, mixRate: 0.17, rampPow: 0.92 },
+      spdStart: 420, spdMax: 670, gapMul: 0.95, topRate: 0.36, mixRate: 0.17, rampPow: 0.92,
+      sec: ['sec3_1', 'sec3_2', 'sec3_3'], tints: [L_DUSK, L_NIGHT, L_DEEP] },
     { n: 4, key: 'jagalchi', bg: 'stage4', food: ['s4-1', 's4-2', 's4-3'],
       ground: ['s4-4', 's4-6'], top: 's4-5', goal: 1960, foodGoal: 72, dash: '#cfeaff',
-      spdStart: 440, spdMax: 705, gapMul: 0.87, topRate: 0.38, mixRate: 0.25, rampPow: 0.84 },
+      spdStart: 440, spdMax: 705, gapMul: 0.87, topRate: 0.38, mixRate: 0.25, rampPow: 0.84,
+      sec: ['sec4_1', 'sec4_2', 'sec4_3'], tints: [L_DAY, L_DUSK, L_NIGHT] },
     { n: 5, key: 'jeju', bg: 'stage5', food: ['s5-1', 's5-2', 's5-3'],
       ground: ['s5-4', 's5-5'], top: 's5-6', goal: 2080, foodGoal: 76, dash: '#fff0bd',
-      spdStart: 460, spdMax: 740, gapMul: 0.79, topRate: 0.40, mixRate: 0.33, rampPow: 0.76 }
+      spdStart: 460, spdMax: 740, gapMul: 0.79, topRate: 0.40, mixRate: 0.33, rampPow: 0.76,
+      sec: ['sec5_1', 'sec5_2', 'sec5_3'], tints: [L_DAY, L_DUSK, L_DEEP] }
   ];
 
   const ASSET_V = '7';           // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
@@ -80,7 +95,37 @@
   const FEVER_TIME = 7.2;
   const FEVER_MAX = 100;
   const COMBO_KEEP = 2.6;
+  const COMBO_STEP = 10;          // 콤보 10마다 보너스
   const SAVE_KEY = 'momoRun.v1';
+
+  /* ── 파워업 아이템 3종 ─────────────────────────────── */
+  const POWER = {
+    magnet: { id: 'magnet', dur: 9.0, color: '#ff6fae', soft: 'rgba(255,111,174,.34)' },
+    shield: { id: 'shield', dur: 0, color: '#5fc8ff', soft: 'rgba(95,200,255,.34)' },   /* 1회 방어 */
+    double: { id: 'double', dur: 10.0, color: '#ffc633', soft: 'rgba(255,198,51,.34)' }
+  };
+  const POWER_KEYS = ['magnet', 'shield', 'double'];
+  const POWER_WAIT_MIN = 7.0;      // 다음 아이템이 나오기까지(초)
+  const POWER_WAIT_MAX = 12.0;
+  const MAGNET_R = 430;            // 자석 흡수 반경(단위)
+
+  /* ── 코스튬(모모 꾸미기) ───────────────────────────────
+     누적 간식 / 최고 점수 / 전 지역 클리어로 하나씩 열린다. */
+  const SKINS = [
+    { id: 'momo', name: 'skinMomo', need: null, grade: null },
+    { id: 'ribbon', name: 'skinRibbon', need: { foods: 120 }, grade: 'saturate(1.06)' },
+    { id: 'hero', name: 'skinHero', need: { score: 6000 }, grade: 'saturate(1.14) contrast(1.04)' },
+    { id: 'shades', name: 'skinShades', need: { score: 15000 }, grade: 'sepia(.22) saturate(1.18) brightness(1.05) hue-rotate(-6deg)' },
+    { id: 'crown', name: 'skinCrown', need: { allClear: true }, grade: 'saturate(1.1) brightness(1.03)' }
+  ];
+
+  const DEFAULT_SAVE = {
+    unlocked: 1, stars: {}, best: {}, coins: 0, muted: false, endlessBest: 0,
+    /* 1차 재미 업그레이드에서 늘어난 기록 */
+    foods: 0, earned: 0, runs: 0, bestCombo: 0, fevers: 0, powerups: 0,
+    skin: 'momo', skins: ['momo'], trophies: {}
+  };
+  let save = Object.assign({}, DEFAULT_SAVE);
 
   /* ── DOM ────────────────────────────────────────────── */
   const $ = (id) => document.getElementById(id);
@@ -92,6 +137,12 @@
     stageChip: $('stageChip'), stageGoalChip: $('stageGoalChip'),
     progFill: $('progFill'), progPup: $('progPup'),
     comboTag: $('comboTag'), feverWrap: $('feverWrap'), feverFill: $('feverFill'),
+    powerRow: $('powerRow'),
+    pwr: { magnet: $('pwrMagnet'), shield: $('pwrShield'), double: $('pwrDouble') },
+    pwrFill: { magnet: $('pwrMagnetFill'), shield: $('pwrShieldFill'), double: $('pwrDoubleFill') },
+    screenShop: $('screenShop'), skinGrid: $('skinGrid'), trophyGrid: $('trophyGrid'),
+    shopFoods: $('shopFoods'), trophyCount: $('trophyCount'), clearBonus: $('clearBonus'),
+    clearFresh: $('clearFresh'), overFresh: $('overFresh'),
     btnSound: $('btnSound'), btnLang: $('btnLang'), btnPause: $('btnPause'),
     btnJump: $('btnJump'), btnSlide: $('btnSlide'),
     screenTitle: $('screenTitle'), screenStages: $('screenStages'),
@@ -110,8 +161,6 @@
   const T = (k) => (window.MomoI18n ? window.MomoI18n.t(k) : k);
 
   /* ── 저장 ───────────────────────────────────────────── */
-  const DEFAULT_SAVE = { unlocked: 1, stars: {}, best: {}, coins: 0, muted: false, endlessBest: 0 };
-  let save = Object.assign({}, DEFAULT_SAVE);
 
   function loadSave() {
     try {
@@ -120,9 +169,78 @@
     } catch (e) {}
     save.stars = save.stars || {};
     save.best = save.best || {};
+    save.skins = Array.isArray(save.skins) ? save.skins.slice() : ['momo'];
+    save.trophies = save.trophies || {};
+    if (save.skins.indexOf('momo') < 0) save.skins.unshift('momo');
   }
   function writeSave() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  }
+
+  /* 트로피·코스튬에서 쓰는 계산값 */
+  function clearedStages() {
+    return STAGES.filter((st) => (save.stars[String(st.n)] || 0) > 0).length;
+  }
+  function bestOverall() {
+    let b = 0;
+    Object.keys(save.best || {}).forEach((k) => { b = Math.max(b, save.best[k] || 0); });
+    return Math.max(b, save.endlessBest || 0);
+  }
+  const TROPHIES = [
+    { id: 'first', ico: 'paw', name: 'tFirst', desc: 'tFirstD', goal: 1, value: () => save.runs || 0 },
+    { id: 'food', ico: 'bowl', name: 'tFood', desc: 'tFoodD', goal: 100, value: () => save.foods || 0 },
+    { id: 'combo', ico: 'flame', name: 'tCombo', desc: 'tComboD', goal: 20, value: () => save.bestCombo || 0 },
+    { id: 'fever', ico: 'bolt', name: 'tFever', desc: 'tFeverD', goal: 5, value: () => save.fevers || 0 },
+    { id: 'coin', ico: 'coin', name: 'tCoin', desc: 'tCoinD', goal: 500, value: () => save.earned || 0 },
+    { id: 'clear', ico: 'flag', name: 'tClear', desc: 'tClearD', goal: 5, value: () => clearedStages() },
+    { id: 'score', ico: 'star', name: 'tScore', desc: 'tScoreD', goal: 10000, value: () => bestOverall() },
+    { id: 'power', ico: 'shield', name: 'tPower', desc: 'tPowerD', goal: 10, value: () => save.powerups || 0 }
+  ];
+  function trophyDone(t) { return !!(save.trophies && save.trophies[t.id]); }
+  function skinOwned(sk) {
+    return (save.skins || []).indexOf(sk.id) >= 0 || skinUnlocked(sk);
+  }
+  function skinUnlocked(sk) {
+    return skinProgress(sk) >= 1;
+  }
+  /* 해금까지 얼마나 남았는지 0~1 로 돌려준다(조건이 없으면 1) */
+  function skinProgress(sk) {
+    if (!sk.need) return 1;
+    if (sk.need.foods) return Math.min(1, (save.foods || 0) / sk.need.foods);
+    if (sk.need.score) return Math.min(1, bestOverall() / sk.need.score);
+    if (sk.need.allClear) return Math.min(1, clearedStages() / STAGES.length);
+    return 1;
+  }
+  function skinNeedText(sk) {
+    if (!sk.need) return T('skinMomo');
+    if (sk.need.foods) return T('needFoods').replace('{n}', String(sk.need.foods));
+    if (sk.need.score) return T('needScore').replace('{n}', String(sk.need.score));
+    if (sk.need.allClear) return T('needAllClear');
+    return '';
+  }
+  function currentSkin() {
+    for (let i = 0; i < SKINS.length; i++) {
+      if (SKINS[i].id === save.skin) return skinOwned(SKINS[i]) ? SKINS[i] : SKINS[0];
+    }
+    return SKINS[0];
+  }
+  /* 새로 열린 코스튬·트로피를 찾아 저장하고 목록으로 돌려준다 */
+  function checkUnlocks() {
+    const fresh = [];
+    SKINS.forEach((sk) => {
+      if (skinUnlocked(sk) && (save.skins || []).indexOf(sk.id) < 0) {
+        save.skins.push(sk.id);
+        fresh.push({ kind: 'skin', id: sk.id, name: T(sk.name) });
+      }
+    });
+    TROPHIES.forEach((t) => {
+      if (!trophyDone(t) && t.value() >= t.goal) {
+        save.trophies[t.id] = 1;
+        fresh.push({ kind: 'trophy', id: t.id, name: T(t.name) });
+      }
+    });
+    if (fresh.length) writeSave();
+    return fresh;
   }
 
   /* ── 이미지 ─────────────────────────────────────────── */
@@ -234,6 +352,20 @@
         noise(0.45, 0.1, 2600);
       },
       firework() { tone(1200 + Math.random() * 700, 0.12, 'sine', 0.05, 240); noise(0.16, 0.045, 2200); },
+      /* 파워업 획득음 — 종류마다 다른 결 */
+      power(kind) {
+        if (kind === 'magnet') { [740, 990, 1240].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, null, i * 0.06)); }
+        else if (kind === 'shield') { tone(420, 0.3, 'sine', 0.14, 980); noise(0.2, 0.06, 1500); }
+        else { [880, 1174, 1568, 2093].forEach((f, i) => tone(f, 0.14, 'square', 0.09, null, i * 0.05)); }
+      },
+      /* 구간이 바뀔 때 짧게 올라가는 종소리 */
+      section() { [659, 880, 1318].forEach((f, i) => tone(f, 0.22, 'triangle', 0.1, null, i * 0.08)); noise(0.24, 0.05, 2400); },
+      comboMilestone(n) {
+        const b = 620 * Math.pow(1.06, Math.min(14, n || 1));
+        tone(b, 0.12, 'square', 0.1, b * 1.5);
+        tone(b * 2, 0.1, 'sine', 0.06, null, 0.05);
+      },
+      shieldBlock() { tone(880, 0.2, 'sine', 0.14, 1500); noise(0.14, 0.08, 1200); },
       over() { [440, 349, 294, 220].forEach((f, i) => tone(f, 0.34, 'triangle', 0.14, null, i * 0.12)); },
       ui() { tone(700, 0.07, 'sine', 0.08); }
     };
@@ -257,6 +389,12 @@
     fever: 0, feverTimer: 0, feverCount: 0,
     foodGot: 0, distGoal: 0, foodGoal: 0,
     nextSpawn: 0,
+    section: 0, sectionFlash: 0, sectionPop: '',
+    power: { magnet: 0, shield: 0, double: 0 },
+    powerMax: { magnet: POWER.magnet.dur, shield: 1, double: POWER.double.dur },
+    pwrFlash: 0, lastPower: '',
+    nextPower: 0, powerCount: 0,
+    clearBonus: 0,
     recordPrev: null, recordNow: 0,
     celebrate: 0, celebrateNext: 0,
     hitFlash: 0, feverFlash: 0, shake: 0,
@@ -273,6 +411,7 @@
 
   let objects = [];
   let foods = [];
+  let gems = [];
   let parts = [];
   let pops = [];
   let confetti = [];
@@ -297,7 +436,7 @@
   /* ── 화면 전환 ──────────────────────────────────────── */
   function showScreen(name) {
     [['title', els.screenTitle], ['stages', els.screenStages], ['clear', els.screenClear],
-     ['over', els.screenOver], ['pause', els.screenPause]].forEach(([k, el]) => {
+     ['over', els.screenOver], ['pause', els.screenPause], ['shop', els.screenShop]].forEach(([k, el]) => {
       el.hidden = (k !== name);
     });
   }
@@ -322,6 +461,10 @@
     S.hearts = 3; S.combo = 0; S.comboTimer = 0; S.bestCombo = 0;
     S.fever = 0; S.feverTimer = 0; S.feverCount = 0; S.foodGot = 0;
     S.nextSpawn = 1200;
+    S.section = 0; S.sectionFlash = 0; S.sectionPop = '';
+    S.power.magnet = 0; S.power.shield = 0; S.power.double = 0;
+    S.pwrFlash = 0; S.lastPower = '';
+    S.nextPower = 6.5; S.powerCount = 0; S.clearBonus = 0;
     S.hitFlash = 0; S.feverFlash = 0; S.shake = 0; S.runTime = 0;
     S.recordPrev = null; S.recordNow = 0; S.celebrate = 0; S.celebrateNext = 0;
     S.bannerTimer = 2.4;
@@ -332,7 +475,7 @@
     player.slideHold = false; player.slideElapsed = 0;
     player.hurt = 0; player.inv = 0; player.dead = false; player.squash = 1;
 
-    objects = []; foods = []; parts = []; pops = []; confetti = [];
+    objects = []; foods = []; gems = []; parts = []; pops = []; confetti = [];
 
     S.scene = 'playing';
     showScreen(null);
@@ -385,6 +528,23 @@
     if (hudCache.food !== S.foodGot) {
       els.stageGoalChip.textContent = S.endless ? '' : (T('food') + ' ' + S.foodGot + '/' + S.foodGoal);
       hudCache.food = S.foodGot;
+    }
+
+    /* 아이템 게이지 — 획득한 아이템만 남은 시간과 함께 보인다 */
+    for (let i = 0; i < POWER_KEYS.length; i++) {
+      const k = POWER_KEYS[i];
+      const box = els.pwr[k];
+      if (!box) continue;
+      const on = k === 'shield' ? S.power.shield > 0 : S.power[k] > 0;
+      if (box.hidden !== !on) box.hidden = !on;
+      if (!on) continue;
+      const pct = k === 'shield' ? 100 : Math.round((S.power[k] / POWER[k].dur) * 100);
+      const cacheKey = 'p_' + k;
+      if (hudCache[cacheKey] !== pct) {
+        els.pwrFill[k].style.width = pct + '%';
+        box.classList.toggle('low', pct <= 28);
+        hudCache[cacheKey] = pct;
+      }
     }
   }
 
@@ -476,14 +636,9 @@
   });
 
   /* ── 타이틀 / 지역 선택 ─────────────────────────────── */
-  function bestOverall() {
-    let b = 0;
-    Object.keys(save.best || {}).forEach((k) => { b = Math.max(b, save.best[k] || 0); });
-    return Math.max(b, save.endlessBest || 0);
-  }
-
   function goTitle() {
     S.scene = 'title';
+    S.section = 0;              /* 타이틀 배경은 항상 1구간(낮) 색으로 */
     hudOn(false);
     showScreen('title');
     els.titleBest.textContent = String(bestOverall());
@@ -535,8 +690,105 @@
     Sfx.ui();
   }
 
+  /* ── 코스튬 · 트로피 ───────────────────────────────── */
+  const TR_ICON = {
+    paw: '<circle cx="8" cy="8" r="2.3"/><circle cx="16" cy="8" r="2.3"/><circle cx="5" cy="13" r="2.1"/><circle cx="19" cy="13" r="2.1"/><path d="M12 11.2c3 0 5 2.2 5 4.4 0 1.6-1.5 2.6-3.2 2.2-1.2-.3-2.4-.3-3.6 0-1.7.4-3.2-.6-3.2-2.2 0-2.2 2-4.4 5-4.4z"/>',
+    bowl: '<path d="M3.6 11.2h16.8a8.4 8.4 0 0 1-16.8 0z"/><path d="M9 7.6c0-1 .8-1.5 0-2.6M13.4 7.6c0-1 .8-1.5 0-2.6"/>',
+    flame: '<path d="M12 3c1.6 3 4.5 4.4 4.5 8a4.5 4.5 0 0 1-9 0c0-2 .9-2.8 2-4 .3 1 1 1.6 1.6 2.1C12 7.5 12.3 5 12 3z"/>',
+    bolt: '<path d="M13.4 2.4 5.2 13.2h4.9l-1 8.4 8.4-11.4h-4.6z"/>',
+    coin: '<circle cx="12" cy="12" r="8.6"/><path d="M8.4 9h7.2M8.4 11.8h7.2M12 9v7.4"/>',
+    flag: '<path d="M6.2 20.8V3.6h9.6l-1.6 3.7 1.6 3.7H6.2"/>',
+    star: '<path d="m12 3.4 2.7 5.4 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6L3.3 9.7l6-.9z"/>',
+    shield: '<path d="M12 3.2 19 6v6.1c0 4.3-3 7.3-7 8.7-4-1.4-7-4.4-7-8.7V6z"/><path d="m8.8 12.1 2.3 2.3 4.2-4.4"/>'
+  };
+  function trIco(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (TR_ICON[name] || '') + '</svg>';
+  }
+
+  function buildShop() {
+    els.shopFoods.textContent = String(save.foods || 0);
+    els.skinGrid.innerHTML = '';
+    SKINS.forEach((sk) => {
+      const owned = skinOwned(sk);
+      const on = save.skin === sk.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'skin-card' + (owned ? '' : ' locked') + (on ? ' on' : '');
+      const state = owned
+        ? '<span class="sk-state">' + (on ? T('wearing') : T('wear')) + '</span>'
+        : '<span class="sk-state">' + T('skinLocked') + '</span>' +
+          '<span class="sk-need">' + skinNeedText(sk) + '</span>' +
+          '<i class="sk-bar"><b style="width:' + Math.round(skinProgress(sk) * 100) + '%"></b></i>';
+      card.innerHTML =
+        '<canvas class="skin-prev" width="168" height="168"></canvas>' +
+        '<span class="sk-name">' + T(sk.name) + '</span>' + state;
+      card.addEventListener('click', () => {
+        if (!skinOwned(sk)) { Sfx.ui(); return; }
+        if (save.skin === sk.id) return;
+        save.skin = sk.id;
+        writeSave();
+        Sfx.ui();
+        buildShop();
+      });
+      els.skinGrid.appendChild(card);
+      drawSkinPreview(card.querySelector('canvas'), sk);
+    });
+
+    els.trophyGrid.innerHTML = '';
+    let done = 0;
+    TROPHIES.forEach((t) => {
+      const got = trophyDone(t);
+      if (got) done++;
+      const v = Math.min(t.goal, t.value());
+      const el = document.createElement('div');
+      el.className = 'trophy' + (got ? ' on' : '');
+      el.innerHTML =
+        '<span class="tr-ico">' + trIco(t.ico) + '</span>' +
+        '<span class="tr-body"><b>' + T(t.name) + '</b><em>' + T(t.desc) + '</em>' +
+          '<i class="tr-bar"><b style="width:' + Math.round(Math.min(1, v / t.goal) * 100) + '%"></b></i></span>' +
+        (got ? '<span class="tr-ok">✓</span>' : '<span class="tr-num">' + v + '/' + t.goal + '</span>');
+      els.trophyGrid.appendChild(el);
+    });
+    els.trophyCount.textContent = T('unlockedCount').replace('{a}', String(done)).replace('{b}', String(TROPHIES.length));
+
+    if (!IMG[SPRITE_SRC.run]) loadImg(SPRITE_SRC.run).then(() => { if (S.scene === 'shop') buildShop(); });
+  }
+
+  /* 코스튬 카드 안의 작은 모모 미리보기 — 게임 속 모습과 같은 화가로 그린다 */
+  function drawSkinPreview(cv, sk) {
+    if (!cv) return;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+    const img = IMG[SPRITE_SRC.run];
+    if (!img) return;
+    const h = cv.height * 0.86;
+    const w = h * img.width / img.height;
+    const cx = cv.width / 2;
+    const bottom = cv.height * 0.97;
+    c.save();
+    c.filter = 'drop-shadow(0 6px 10px rgba(40,10,50,.35))';
+    if (sk.id === 'hero') drawCape(c, cx, bottom, h, 1, 0);
+    c.restore();
+    c.save();
+    if (sk.grade) c.filter = sk.grade;
+    c.drawImage(img, cx - w / 2, bottom - h, w, h);
+    c.restore();
+    drawAccessory(c, sk.id, cx, bottom, h, w, 1, 0, 1);
+  }
+
+  function showShop() {
+    S.scene = 'shop';
+    buildShop();
+    showScreen('shop');
+    hudOn(false);
+    Sfx.ui();
+  }
+
   $('btnPlay').addEventListener('click', () => { Sfx.unlock(); Sfx.ui(); startStage(save.unlocked, false); });
   $('btnStages').addEventListener('click', showStages);
+  $('btnShop').addEventListener('click', showShop);
+  $('btnShopBack').addEventListener('click', () => { Sfx.ui(); goTitle(); });
   $('btnStagesBack').addEventListener('click', () => { Sfx.ui(); goTitle(); });
   $('btnRetryClear').addEventListener('click', () => { Sfx.ui(); startStage(S.stage.n, S.endless); });
   $('btnNext').addEventListener('click', () => {
@@ -564,6 +816,7 @@
   });
   window.onMomoLangChange = function () {
     if (S.scene === 'stages') buildStageGrid();
+    if (S.scene === 'shop') buildShop();
     if (S.bannerTimer > 0) S.bannerSub = T('stage' + S.stage.n);
     updateStageChip();
     refreshRecordText();
@@ -577,7 +830,7 @@
     const diff = S.endless
       ? Math.min(1, S.runTime / 120)
       : Math.min(1, (S.worldX * M_PER_UNIT) / Math.max(1, S.distGoal));
-    const gapMul = st.gapMul || 1;
+    const gapMul = (st.gapMul || 1) * ((sectionTint() && sectionTint().gap) || 1);
     const baseGap = (620 - diff * 130) * gapMul;
     const pMix = Math.max(0, (st.mixRate || 0) * (0.55 + diff * 0.45));
     const pFood = Math.max(0.06, 0.21 - pMix * 0.42);
@@ -655,6 +908,59 @@
     const id = S.stage.food[(i + Math.floor(Math.random() * 3)) % S.stage.food.length];
     const img = IMG[itemSrc(id)];
     return { x: x, y: y + (Math.random() - 0.5) * 12, id: id, img: img, size: 96, spin: Math.random() * 6.28, done: false };
+  }
+
+  /* ── 구간 진행 (한 판을 낮 → 노을 → 밤으로) ─────────────── */
+  function sectionTint() {
+    const t = S.stage.tints || [];
+    return t[S.section] || null;
+  }
+  function updateSection(meters) {
+    const span = S.endless ? 560 : Math.max(1, S.distGoal) / 3;
+    const idx = Math.min(2, Math.floor(meters / span));
+    if (idx === S.section) return;
+    S.section = idx;
+    const bonus = idx === 2 ? 400 : 200;
+    S.score += bonus;
+    S.sectionFlash = 1;
+    S.bannerTimer = 2.4;
+    S.bannerText = T('sect') + ' ' + (idx + 1) + ' · +' + bonus;
+    S.bannerSub = T((S.stage.sec || [])[idx] || '') || ('STAGE ' + S.stage.n);
+    S.comboTimer = COMBO_KEEP;
+    Sfx.section();
+    buzz([10, 26, 10]);
+    addPop(PLAYER_X + 70, GROUND_Y - 430, '+' + bonus, '#ffe9a8', true);
+    if (idx === 2) {
+      /* 마지막 구간에 들어가면 피버 게이지를 조금 채워 준다 — 마무리 질주를 위한 선물 */
+      S.fever = Math.min(FEVER_MAX, S.fever + 18);
+      if (S.fever >= FEVER_MAX && S.feverTimer <= 0) startFever();
+    }
+  }
+
+  /* ── 파워업 아이템 ─────────────────────────────────── */
+  function spawnGem(x) {
+    const kind = POWER_KEYS[Math.floor(Math.random() * POWER_KEYS.length)];
+    let cx = x;
+    for (let i = 0; i < objects.length; i++) {
+      const o = objects[i];
+      if (o.x - o.w / 2 < cx + 240) cx = Math.max(cx, o.x + o.w / 2 + 300);
+    }
+    const y = GROUND_Y - 150 - Math.random() * 40;
+    gems.push({ x: cx, y: y, kind: kind, spin: Math.random() * 6.28, t: 0 });
+  }
+  function takePower(g, sx) {
+    const def = POWER[g.kind];
+    if (g.kind === 'shield') S.power.shield = 1;
+    else S.power[g.kind] = def.dur;
+    S.powerCount++;
+    save.powerups = (save.powerups || 0) + 1;
+    S.pwrFlash = 1;
+    S.score += 100;
+    addPop(sx, g.y - 46, T('power' + g.kind.charAt(0).toUpperCase() + g.kind.slice(1)), def.color, true);
+    addPop(sx, g.y - 6, '+100', '#fff6d2', false);
+    sparkle(sx, g.y, def.color);
+    Sfx.power(g.kind);
+    buzz(g.kind === 'shield' ? [12, 28, 12] : [16]);
   }
 
   /* ── 파티클 ─────────────────────────────────────────── */
@@ -825,11 +1131,15 @@
     S.runTime += dt;
 
     const meters = S.worldX * M_PER_UNIT;
+    updateSection(meters);
+    const tint = sectionTint();
     const ramp = Math.min(1, Math.pow(S.endless ? Math.min(1, S.runTime / 130) : Math.min(1, meters / Math.max(1, S.distGoal)), S.stage.rampPow || 1));
     const sStart = S.stage.spdStart || SPEED_START;
     const sMax = S.stage.spdMax || SPEED_MAX;
     let target = sStart + (sMax - sStart) * ramp;
+    if (tint) target *= tint.spd;
     if (S.feverTimer > 0) target *= 1.18;
+    if (S.power.double > 0) target *= 1.05;
     S.speed += (target - S.speed) * Math.min(1, dt * 1.6);
 
     S.worldX += S.speed * dt;
@@ -838,6 +1148,16 @@
     if (S.hitFlash > 0) S.hitFlash -= dt * 2.4;
     if (S.feverFlash > 0) S.feverFlash -= dt * 2;
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 3.2);
+    if (S.pwrFlash > 0) S.pwrFlash = Math.max(0, S.pwrFlash - dt * 1.5);
+    if (S.sectionFlash > 0) S.sectionFlash = Math.max(0, S.sectionFlash - dt * 1.5);
+
+    /* 아이템 남은 시간 */
+    if (S.power.magnet > 0) S.power.magnet = Math.max(0, S.power.magnet - dt);
+    if (S.power.double > 0) S.power.double = Math.max(0, S.power.double - dt);
+    if (S.runTime >= S.nextPower) {
+      spawnGem(S.worldX + VW + 240);
+      S.nextPower = S.runTime + POWER_WAIT_MIN + Math.random() * (POWER_WAIT_MAX - POWER_WAIT_MIN);
+    }
 
     if (S.combo > 0) {
       S.comboTimer -= dt;
@@ -923,7 +1243,7 @@
     for (let i = objects.length - 1; i >= 0; i--) {
       const o = objects[i];
       const sx = o.x - S.worldX;
-      if (sx < -420) { objects.splice(i, 1); continue; }
+      if (sx < -420 || o.dead) { objects.splice(i, 1); continue; }
       if (player.dead) continue;
       const ox = sx - o.w / 2;
       const oBottom = o.y;
@@ -931,6 +1251,7 @@
       const overlapX = (px + pHalf * 0.7) > ox && (px - pHalf * 0.7) < ox + o.w;
       const overlapY = pBot > oTop + 8 && pTop < oBottom - 6;
       if (overlapX && overlapY && player.inv <= 0 && S.feverTimer <= 0) hitObstacle(o);
+      else if (!o.scored && sx + o.w / 2 < px - 70) { o.scored = true; onDodge(); }
     }
 
     for (let i = foods.length - 1; i >= 0; i--) {
@@ -939,12 +1260,14 @@
       if (sx < -140) { foods.splice(i, 1); continue; }
       f.spin += dt * 2.4;
       if (f.done || player.dead) continue;
-      if (S.feverTimer > 0) {
+      const pullR = S.power.magnet > 0 ? MAGNET_R : (S.feverTimer > 0 ? 320 : 0);
+      if (pullR > 0) {
         const ddx = px - sx, ddy = (GROUND_Y - 110 + player.y) - f.y;
         const d = Math.hypot(ddx, ddy);
-        if (d < 320 && d > 1) {
-          f.x += (ddx / d) * 560 * dt;
-          f.y += (ddy / d) * 560 * dt;
+        const pullSp = S.power.magnet > 0 ? 780 : 560;
+        if (d < pullR && d > 1) {
+          f.x += (ddx / d) * pullSp * dt;
+          f.y += (ddy / d) * pullSp * dt;
           sx = f.x - S.worldX;
         }
       }
@@ -957,12 +1280,35 @@
       }
     }
 
+    /* 파워업 아이템 획득 */
+    for (let i = gems.length - 1; i >= 0; i--) {
+      const g = gems[i];
+      let sx = g.x - S.worldX;
+      if (sx < -180) { gems.splice(i, 1); continue; }
+      g.spin += dt * 2.2;
+      if (player.dead) continue;
+      if (S.power.magnet > 0) {
+        const ddx = px - sx, ddy = (GROUND_Y - 150 + player.y) - g.y;
+        const d = Math.hypot(ddx, ddy);
+        if (d < MAGNET_R && d > 1) {
+          g.x += (ddx / d) * 700 * dt;
+          g.y += (ddy / d) * 700 * dt;
+          sx = g.x - S.worldX;
+        }
+      }
+      const bodyH = player.sliding > 0 ? SLIDE_HIT_H : HIT_H;
+      const cy = pBot - bodyH / 2;
+      if (Math.abs(sx - px) < 92 && Math.abs(g.y - cy) < bodyH / 2 + 64) {
+        takePower(g, sx);
+        gems.splice(i, 1);
+      }
+    }
+
     updateParticles(dt);
 
     if (!S.endless && meters >= S.distGoal) stageClear();
     syncHud();
   }
-
   /* 모모의 몸 폭 안에 위(슬라이드) 장애물이 걸려 있는가 */
   function underTopObstacle() {
     const half = 96 * 0.7;
@@ -1021,6 +1367,8 @@
   }
 
   function hitObstacle(o) {
+    if (S.power.shield > 0) { blockWithShield(o); return; }
+    o.scored = true;
     S.hearts--;
     const hs = els.hearts.children[S.hearts];
     if (hs) { hs.classList.add('hit'); setTimeout(() => hs.classList.remove('hit'), 460); }
@@ -1036,6 +1384,37 @@
     if (S.hearts <= 0) gameOver();
   }
 
+  /* 장애물을 깨끗하게 넘겼을 때 — 점프·슬라이드 성공도 콤보로 이어진다 */
+  function onDodge() {
+    S.combo++;
+    S.comboTimer = COMBO_KEEP;
+    S.bestCombo = Math.max(S.bestCombo, S.combo);
+    if (S.feverTimer <= 0) S.fever = Math.min(FEVER_MAX, S.fever + 2);
+    if (S.combo % COMBO_STEP === 0) {
+      const cbonus = Math.round((60 + S.combo * 4) * (S.power.double > 0 ? 2 : 1));
+      S.score += cbonus;
+      addPop(PLAYER_X + 170, GROUND_Y - 470, T('comboBonus') + ' +' + cbonus, '#b9f7c9', true);
+      Sfx.comboMilestone(S.combo / COMBO_STEP);
+    }
+  }
+
+  /* 보호막 — 장애물을 한 번 막고 그 자리에서 부숴 버린다 */
+  function blockWithShield(o) {
+    S.power.shield = 0;
+    player.inv = 1.2;
+    S.combo = Math.max(S.combo, 1);
+    S.comboTimer = COMBO_KEEP;
+    S.shake = 0.55;
+    S.pwrFlash = 1;
+    o.dead = true;
+    addPop(PLAYER_X + 30, GROUND_Y - 340, T('shieldBlock'), '#9ee6ff', true);
+    ring(PLAYER_X, GROUND_Y - 150);
+    sparkle(PLAYER_X + 10, GROUND_Y - 160, '#9ee6ff');
+    sparkle(PLAYER_X - 30, GROUND_Y - 120, '#d9f6ff');
+    Sfx.shieldBlock();
+    buzz([10, 24, 10, 24, 40]);
+  }
+
   function eatFood(f, sx) {
     f.done = true;
     S.combo++;
@@ -1043,14 +1422,30 @@
     S.bestCombo = Math.max(S.bestCombo, S.combo);
     const mult = 1 + Math.min(20, S.combo - 1) * 0.1;
     const feverMult = S.feverTimer > 0 ? 2 : 1;
-    const gain = Math.round(50 * mult * feverMult);
+    const doubleMult = S.power.double > 0 ? 2 : 1;
+    const gain = Math.round(50 * mult * feverMult * doubleMult);
     S.score += gain;
     S.coins += 1;
     S.runCoins += 1;
     S.foodGot++;
+    save.foods = (save.foods || 0) + 1;
     if (S.feverTimer <= 0) {
       S.fever = Math.min(FEVER_MAX, S.fever + 9);
       if (S.fever >= FEVER_MAX) startFever();
+    } else {
+      /* 피버 중에 먹으면 질주가 조금 더 이어진다 */
+      S.feverTimer = Math.min(FEVER_TIME + 2.4, S.feverTimer + 0.28);
+    }
+
+    /* 콤보 10마다 보너스 — 연속으로 먹을수록 손맛이 커진다 */
+    if (S.combo % COMBO_STEP === 0) {
+      const cbonus = Math.round((100 + S.combo * 8) * doubleMult);
+      S.score += cbonus;
+      S.fever = Math.min(FEVER_MAX, S.fever + 6);
+      addPop(sx + 150, f.y - 190, T('comboBonus') + ' +' + cbonus, '#8ef0ff', true);
+      sparkle(sx, f.y, '#8ef0ff');
+      Sfx.comboMilestone(S.combo / COMBO_STEP);
+      buzz(14);
     }
     addPop(sx, f.y - 26, '+' + gain + ' ' + T(foodNameKey(f.id)), '#ffe9a8', S.combo > 4 && S.combo % 5 === 0);
     sparkle(sx, f.y, '#ffd75e');
@@ -1068,9 +1463,14 @@
     S.feverTimer = FEVER_TIME;
     S.feverCount++;
     S.feverFlash = 1;
+    S.shake = Math.max(S.shake, 0.5);
+    S.score += Math.round(250 * (S.power.double > 0 ? 2 : 1));
+    save.fevers = (save.fevers || 0) + 1;
     Sfx.fever();
     buzz([20, 30, 20, 30, 60]);
     addPop(PLAYER_X, GROUND_Y - 460, T('feverStart'), '#8ef0ff', true);
+    addPop(PLAYER_X + 20, GROUND_Y - 400, T('feverBonus') + ' +' + Math.round(250 * (S.power.double > 0 ? 2 : 1)), '#ffe9a8', true);
+    ring(PLAYER_X, GROUND_Y - 170);
     for (let i = 0; i < 26; i++) {
       parts.push({
         x: PLAYER_X + (Math.random() - 0.5) * 70, y: GROUND_Y - 120,
@@ -1084,6 +1484,10 @@
   function stageClear() {
     S.scene = 'clear';
     hudOn(false);
+    /* 클리어 보너스 — 남은 하트와 모은 간식이 많을수록 커진다 */
+    const bonus = 300 + S.hearts * 150 + Math.min(300, S.foodGot * 3);
+    S.clearBonus = bonus;
+    S.score += bonus;
     const now = Math.round(S.score);
     const alive = S.hearts;
     const stars = (alive >= 3 && S.foodGot >= S.foodGoal) ? 3 : (alive >= 2 ? 2 : 1);
@@ -1099,6 +1503,10 @@
     const prevBest = save.best[bestKey] || 0;
     save.best[bestKey] = Math.max(prevBest, now);
     save.coins += S.runCoins;
+    save.earned = (save.earned || 0) + S.runCoins;
+    save.runs = (save.runs || 0) + 1;
+    save.bestCombo = Math.max(save.bestCombo || 0, S.bestCombo || 0);
+    const fresh = checkUnlocks();
     writeSave();
 
     els.clearStars.children[0].className = stars >= 1 ? 'on' : '';
@@ -1108,6 +1516,12 @@
     els.clearCoins.textContent = '+' + S.runCoins;
     els.clearBest.textContent = String(save.best[bestKey]);
     els.clearSub.textContent = T('clearSub');
+    els.clearBonus.textContent = T('clearBonus') + ' +' + bonus;
+    els.clearBonus.hidden = false;
+    S.bannerTimer = 1.1;
+    S.bannerText = T('clearBonus') + ' +' + bonus;
+    S.bannerSub = T('stageClear');
+    showFresh(els.clearFresh, fresh);
 
     S.recordPrev = prevBest; S.recordNow = now;
     const isRecord = renderRecordBanner('clear', prevBest, now);
@@ -1144,6 +1558,19 @@
     }, 720);
   }
 
+  /* 새로 열린 코스튬·트로피를 결과 카드에 한 줄로 알린다 */
+  function showFresh(el, fresh) {
+    if (!el) return;
+    if (!fresh || !fresh.length) { el.hidden = true; el.textContent = ''; return; }
+    const skins = fresh.filter((f) => f.kind === 'skin').map((f) => f.name);
+    const trs = fresh.filter((f) => f.kind === 'trophy').map((f) => f.name);
+    const parts = [];
+    if (skins.length) parts.push(T('skinUnlocked') + ' ' + skins.join(' · '));
+    if (trs.length) parts.push(T('trophies') + ' · ' + trs.join(' · '));
+    el.textContent = parts.join('   /   ');
+    el.hidden = false;
+  }
+
   function gameOver() {
     player.dead = true;
     S.scene = 'over';
@@ -1153,11 +1580,16 @@
     const isRecord = now > prevBest;
     save.best[key] = Math.max(prevBest, now);
     save.coins += S.runCoins;
+    save.earned = (save.earned || 0) + S.runCoins;
+    save.runs = (save.runs || 0) + 1;
+    save.bestCombo = Math.max(save.bestCombo || 0, S.bestCombo || 0);
+    const fresh = checkUnlocks();
     writeSave();
 
     els.overScore.textContent = String(now);
     els.overDist.textContent = Math.round(S.worldX * M_PER_UNIT) + 'm';
     els.overCoins.textContent = '+' + S.runCoins;
+    showFresh(els.overFresh, fresh);
     S.recordPrev = prevBest; S.recordNow = now;
     renderRecordBanner('over', prevBest, now);
     if (isRecord) { sparkle(PLAYER_X, GROUND_Y - 300, '#ffd75e'); sparkle(PLAYER_X, GROUND_Y - 200, '#fff3b0'); }
@@ -1165,7 +1597,6 @@
     buzz(120);
     setTimeout(() => { hudOn(false); showScreen('over'); }, 900);
   }
-
   /* ── 그리기 ─────────────────────────────────────────── */
   function draw() {
     const k = canvas.height / VH;
@@ -1181,9 +1612,11 @@
 
     drawBackground();
     drawGround();
+    drawSectionLight();
     if (S.scene === 'playing' || S.scene === 'paused' || S.scene === 'clear' || S.scene === 'over') {
       drawObjects();
       drawFoods();
+      drawGems();
       drawPlayer();
     } else {
       drawTitleMomo();
@@ -1268,11 +1701,79 @@
     ctx.restore();
   }
 
+  /* 구간 조명 — 배경 사진 위에 시간(낮·노을·밤)을 입힌다 */
+  function drawSectionLight() {
+    const t = sectionTint();
+    if (t) {
+      const g = ctx.createLinearGradient(0, 0, 0, VH * 0.95);
+      g.addColorStop(0, t.top);
+      g.addColorStop(1, t.bot);
+      ctx.save();
+      ctx.globalCompositeOperation = t.blend || 'soft-light';
+      ctx.globalAlpha = t.a;
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.restore();
+
+      if (t.night) {
+        /* 별 — 위쪽 하늘에만 아주 옅게 */
+        for (let i = 0; i < 24; i++) {
+          const sx = (i * 379.7) % VW;
+          const sy = (i * 97.3) % (VH * 0.4);
+          const tw = 0.35 + 0.65 * Math.abs(Math.sin(S.time * 1.3 + i));
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.45 * tw;
+          ctx.fillStyle = '#fff6d8';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.6 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        /* 거리 불빛 — 지면 근처에 따뜻한 빛망울이 천천히 흐른다 */
+        for (let i = 0; i < 9; i++) {
+          const lx = ((i * 149 + 60 - S.worldX * 0.3) % (VW + 240)) - 120;
+          const ly = GROUND_Y - 110 - ((i * 61) % 170);
+          const rad = 46 + (i % 3) * 18;
+          const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, rad);
+          lg.addColorStop(0, 'rgba(255,216,140,.34)');
+          lg.addColorStop(1, 'rgba(255,190,90,0)');
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(lx, ly, rad, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        const mg = ctx.createRadialGradient(VW * 0.82, VH * 0.1, 10, VW * 0.82, VH * 0.1, VH * 0.32);
+        mg.addColorStop(0, 'rgba(255,244,214,.26)');
+        mg.addColorStop(1, 'rgba(255,244,214,0)');
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = mg;
+        ctx.fillRect(0, 0, VW, VH * 0.6);
+        ctx.restore();
+      }
+    }
+
+    /* 구간이 바뀌는 순간 — 화면이 한 번 밝게 번쩍인다 */
+    if (S.sectionFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = S.sectionFlash * 0.22;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = '#ffe9c2';
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.restore();
+    }
+  }
+
   function drawTitleMomo() {
     const img = IMG[SPRITE_SRC.run];
     if (!img) return;
+    const skin = currentSkin();
     const bob = Math.sin(player.runPhase) * 6;
     const x = VW * 0.5;
+    const h = PLAYER_H * 0.94;
+    const w = h * img.width / img.height;
     ctx.save();
     ctx.globalAlpha = 0.45;
     ctx.fillStyle = '#120c1c';
@@ -1280,7 +1781,12 @@
     ctx.ellipse(x, GROUND_Y + 6, 110, 16, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    drawSprite(img, x, GROUND_Y + bob, PLAYER_H * 0.94);
+    if (skin.id === 'hero') drawCape(ctx, x, GROUND_Y + bob, h, 1, 0);
+    ctx.save();
+    if (skin.grade) ctx.filter = skin.grade;
+    drawSprite(img, x, GROUND_Y + bob, h);
+    ctx.restore();
+    drawAccessory(ctx, skin.id, x, GROUND_Y + bob, h, w, 1, 0, 1);
   }
 
   function drawSprite(img, cx, bottomY, h, opt) {
@@ -1346,6 +1852,11 @@
 
     let alpha = 1;
     if (p.inv > 0 && S.feverTimer <= 0) alpha = (Math.floor(p.inv * 16) % 2) ? 0.6 : 1;
+    const skin = currentSkin();
+    const sprW = h * img.width / img.height;
+
+    /* 망토는 몸 뒤에서 펄럭인다 */
+    if (skin.id === 'hero' && !p.dead) drawCape(ctx, PLAYER_X, bottom + bob, h, sy, rot);
 
     // 몸 뒤 옅은 그림자 실루엣 — 사진 배경과 겹쳐도 모모가 또렷하게 보인다
     ctx.save();
@@ -1357,12 +1868,166 @@
 
     ctx.save();
     if (p.hurt > 0) ctx.filter = 'saturate(.55) brightness(1.05)';
+    else if (skin.grade) ctx.filter = skin.grade;
     drawSprite(img, PLAYER_X, bottom + bob, h, { rotate: rot, alpha: alpha, sy: sy });
     ctx.restore();
+
+    drawAccessory(ctx, skin.id, PLAYER_X, bottom + bob, h, sprW, sy, rot, alpha);
+
+    /* 보호막 — 모모를 감싸는 푸른 막 */
+    if (S.power.shield > 0 && !p.dead) {
+      const bw = sprW * 0.62;
+      const bh = h * 0.58;
+      const cyy = bottom - h * 0.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const sg = ctx.createRadialGradient(PLAYER_X, cyy, bh * 0.35, PLAYER_X, cyy, bh);
+      sg.addColorStop(0, 'rgba(120,215,255,0)');
+      sg.addColorStop(0.7, 'rgba(120,215,255,.13)');
+      sg.addColorStop(1, 'rgba(175,235,255,.42)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.ellipse(PLAYER_X, cyy, bw, bh, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(215,247,255,' + (0.42 + Math.sin(S.time * 6) * 0.14) + ')';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.ellipse(PLAYER_X, cyy, bw, bh, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 2배 부스터 — 발밑 황금 고리 + ×2 배지 */
+    if (S.power.double > 0 && !p.dead) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,214,90,' + (0.5 + Math.sin(S.time * 7) * 0.18) + ')';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.ellipse(PLAYER_X, GROUND_Y + 6, 118 + Math.sin(S.time * 7) * 6, 26, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(PLAYER_X + sprW * 0.5, bottom - h * 0.86);
+      ctx.rotate(-0.12);
+      ctx.fillStyle = 'rgba(255,198,51,.95)';
+      roundRectPath(ctx, -34, -22, 68, 44, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = '#4a2600';
+      ctx.font = '900 30px "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('×2', 0, 2);
+      ctx.restore();
+    }
+  }
+
+  /* 코스튬 액세서리 — 스프라이트 위에 얄게 얹는다 */
+  function drawAccessory(g, id, cx, bottom, h, w, sy, rot, alpha) {
+    if (!id || id === 'momo') return;
+    g.save();
+    g.globalAlpha = alpha === undefined ? 1 : alpha;
+    g.translate(cx, bottom);
+    if (rot) g.rotate(rot);
+    if (sy) g.scale(1, sy);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+
+    if (id === 'ribbon') {
+      const bx = -w * 0.19, by = -h * 0.735, s = w * 0.105;
+      g.fillStyle = '#ff6fae';
+      g.strokeStyle = 'rgba(255,255,255,.85)';
+      g.lineWidth = 3;
+      /* 두 개의 고리 */
+      g.save(); g.translate(bx, by); g.rotate(-0.35);
+      g.beginPath(); g.ellipse(-s * 0.62, 0, s * 0.72, s * 0.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(s * 0.62, 0, s * 0.72, s * 0.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#ffd0e2';
+      g.beginPath(); g.arc(0, 0, s * 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.restore();
+    } else if (id === 'crown') {
+      const cw = w * 0.28, ch = h * 0.1, cyy = -h * 0.905, cox = w * 0.085;
+      g.fillStyle = '#ffd23f';
+      g.strokeStyle = '#b8790a';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(cox - cw / 2, cyy + ch);
+      g.lineTo(cox - cw / 2, cyy + ch * 0.32);
+      g.lineTo(cox - cw * 0.26, cyy + ch * 0.62);
+      g.lineTo(cox, cyy);
+      g.lineTo(cox + cw * 0.26, cyy + ch * 0.62);
+      g.lineTo(cox + cw / 2, cyy + ch * 0.32);
+      g.lineTo(cox + cw / 2, cyy + ch);
+      g.closePath();
+      g.fill(); g.stroke();
+      g.fillStyle = '#ff5d9b';
+      g.beginPath(); g.arc(cox, cyy + ch * 0.62, cw * 0.055, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#6fd3ff';
+      g.beginPath(); g.arc(cox - cw * 0.3, cyy + ch * 0.72, cw * 0.04, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(cox + cw * 0.3, cyy + ch * 0.72, cw * 0.04, 0, Math.PI * 2); g.fill();
+    } else if (id === 'hero') {
+      /* 망토 여밈 — 목 아래 금색 단추 */
+      g.fillStyle = '#ffd75e';
+      g.strokeStyle = '#a8760a';
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(w * 0.02, -h * 0.665, w * 0.04, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else if (id === 'shades') {
+      const gw = w * 0.42, gh = h * 0.07, gy = -h * 0.527, gx = w * 0.078;
+      g.save();
+      g.translate(gx, gy);
+      g.rotate(-0.04);
+      g.fillStyle = '#1c1d24';
+      g.strokeStyle = 'rgba(255,255,255,.9)';
+      g.lineWidth = 4;
+      roundRectPath(g, -gw / 2, -gh / 2, gw, gh, gh * 0.45);
+      g.fill(); g.stroke();
+      g.fillStyle = 'rgba(120,200,255,.42)';
+      roundRectPath(g, -gw * 0.44, -gh * 0.28, gw * 0.34, gh * 0.46, gh * 0.2);
+      g.fill();
+      roundRectPath(g, gw * 0.1, -gh * 0.28, gw * 0.34, gh * 0.46, gh * 0.2);
+      g.fill();
+      /* 안경 다리 */
+      g.strokeStyle = '#1c1d24';
+      g.lineWidth = gh * 0.3;
+      g.beginPath();
+      g.moveTo(-gw / 2, 0); g.lineTo(-gw * 0.62, -gh * 0.1);
+      g.moveTo(gw / 2, 0); g.lineTo(gw * 0.62, -gh * 0.1);
+      g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
+
+  /* 망토 — 어깨에서 바닥까지 펄럭이는 천 */
+  function drawCape(g, cx, bottom, h, sy, rot) {
+    const w = h * 0.54;
+    const flap = Math.sin(S.time * 7) * 0.06;
+    g.save();
+    g.translate(cx, bottom);
+    if (rot) g.rotate(rot);
+    if (sy) g.scale(1, sy);
+    g.fillStyle = '#d8324f';
+    g.beginPath();
+    g.moveTo(-w * 0.42, -h * 0.66);
+    g.quadraticCurveTo(-w * 0.95, -h * 0.4, -w * 0.82 + flap * w, -h * 0.03);
+    g.quadraticCurveTo(0, -h * 0.12, w * 0.82 + flap * w, -h * 0.03);
+    g.quadraticCurveTo(w * 0.95, -h * 0.4, w * 0.42, -h * 0.66);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(120,10,30,.5)';
+    g.lineWidth = 3;
+    g.stroke();
+    /* 안감 하이라이트 */
+    g.fillStyle = 'rgba(255,120,140,.45)';
+    g.beginPath();
+    g.moveTo(-w * 0.28, -h * 0.6);
+    g.quadraticCurveTo(-w * 0.6, -h * 0.34, -w * 0.5, -h * 0.09);
+    g.quadraticCurveTo(0, -h * 0.18, w * 0.5, -h * 0.09);
+    g.quadraticCurveTo(w * 0.6, -h * 0.34, w * 0.28, -h * 0.6);
+    g.closePath();
+    g.fill();
+    g.restore();
   }
 
   function drawObjects() {
     for (const o of objects) {
+      if (o.dead) continue;
       const sx = o.x - S.worldX;
       if (sx < -320 || sx > VW + 320) continue;
       ctx.save();
@@ -1427,6 +2092,111 @@
         ctx.fill();
       }
     }
+  }
+
+  /* 파워업 아이템 — 사진 위에서도 눈에 띄도록 빛무리 + 흰 테두리 배지 */
+  function drawGems() {
+    for (let i = 0; i < gems.length; i++) {
+      const g = gems[i];
+      const sx = g.x - S.worldX;
+      if (sx < -200 || sx > VW + 200) continue;
+      const def = POWER[g.kind];
+      const bob = Math.sin(S.time * 2.6 + g.spin) * 7;
+      const y = g.y + bob;
+      const r = 62 * (1 + Math.sin(S.time * 5 + i) * 0.04);
+
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = '#1a0f24';
+      ctx.beginPath();
+      ctx.ellipse(sx, GROUND_Y + 6, 44, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const rg = ctx.createRadialGradient(sx, y, 6, sx, y, r * 2.4);
+      rg.addColorStop(0, def.soft);
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(sx, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(sx, y);
+      ctx.rotate(Math.sin(S.time * 1.5 + g.spin) * 0.1);
+      const grd = ctx.createLinearGradient(0, -r, 0, r);
+      grd.addColorStop(0, '#ffffff');
+      grd.addColorStop(0.42, def.color);
+      grd.addColorStop(1, def.color);
+      ctx.fillStyle = grd;
+      roundRectPath(ctx, -r * 0.8, -r * 0.8, r * 1.6, r * 1.6, r * 0.46);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(255,255,255,.94)';
+      ctx.stroke();
+      drawPowerIcon(g.kind, r);
+      ctx.restore();
+    }
+  }
+
+  function roundRectPath(g, x, y, w, h, rad) {
+    const r = Math.min(rad, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r);
+    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r);
+    g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+
+  /* 배지 안쪽 그림 — 자석 / 방패 / ×2 */
+  function drawPowerIcon(kind, r) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (kind === 'magnet') {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = r * 0.19;
+      ctx.beginPath();
+      ctx.arc(0, r * 0.02, r * 0.38, Math.PI, 0);
+      ctx.moveTo(-r * 0.38, r * 0.02); ctx.lineTo(-r * 0.38, r * 0.42);
+      ctx.moveTo(r * 0.38, r * 0.02); ctx.lineTo(r * 0.38, r * 0.42);
+      ctx.stroke();
+      ctx.fillStyle = '#fff6c9';
+      ctx.fillRect(-r * 0.52, r * 0.34, r * 0.28, r * 0.17);
+      ctx.fillRect(r * 0.24, r * 0.34, r * 0.28, r * 0.17);
+    } else if (kind === 'shield') {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.52);
+      ctx.lineTo(r * 0.44, -r * 0.3);
+      ctx.lineTo(r * 0.44, r * 0.06);
+      ctx.quadraticCurveTo(r * 0.44, r * 0.44, 0, r * 0.56);
+      ctx.quadraticCurveTo(-r * 0.44, r * 0.44, -r * 0.44, r * 0.06);
+      ctx.lineTo(-r * 0.44, -r * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = POWER.shield.color;
+      ctx.lineWidth = r * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.17, 0);
+      ctx.lineTo(-r * 0.02, r * 0.16);
+      ctx.lineTo(r * 0.21, -r * 0.17);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.font = '900 ' + Math.round(r * 0.82) + 'px "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('×2', 0, r * 0.04);
+    }
+    ctx.restore();
   }
 
   function drawParticles() {
@@ -1495,6 +2265,19 @@
   }
 
   function drawFeverFx() {
+    /* 2배 부스터 — 화면 가장자리에 은은한 황금빛 */
+    if (S.power.double > 0) {
+      const a = Math.min(1, S.power.double / 1.4) * 0.2;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const dg = ctx.createLinearGradient(0, 0, 0, VH);
+      dg.addColorStop(0, 'rgba(255,205,90,' + (a * 0.75) + ')');
+      dg.addColorStop(0.5, 'rgba(255,190,70,0)');
+      dg.addColorStop(1, 'rgba(255,228,150,' + (a * 0.55) + ')');
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.restore();
+    }
     if (S.feverTimer > 0) {
       const a = Math.min(0.2, S.feverTimer < 1 ? S.feverTimer * 0.2 : 0.2);
       const hue = (S.time * 200) % 360;
@@ -1548,8 +2331,8 @@
     ctx.font = '900 30px "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.88)';
     ctx.fillText(S.bannerText, 0, -78);
-    ctx.font = '900 92px "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
-    ctx.lineWidth = 14;
+    ctx.font = '900 78px "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+    ctx.lineWidth = 12;
     ctx.strokeStyle = 'rgba(30,14,38,.5)';
     ctx.strokeText(S.bannerSub, 0, 20);
     const grd = ctx.createLinearGradient(0, -50, 0, 46);
@@ -1609,6 +2392,20 @@
         clearNow() {
           if (S.endless) return;
           S.worldX = S.distGoal / M_PER_UNIT + 5;
+        },
+        world(m) { S.worldX = m / M_PER_UNIT; },
+        give(kind) { takePower({ kind: kind, y: GROUND_Y - 150 }, PLAYER_X + 120); },
+        addGem(kind, dx) { gems.push({ x: S.worldX + (dx || 700), y: GROUND_Y - 150, kind: kind, spin: 0, t: 0 }); },
+        gems() { return gems; },
+        mkFood(dx) { foods.push(makeFood(S.worldX + (dx || 300), GROUND_Y - 96, 0)); },
+        count() { return { foods: foods.length, gems: gems.length, objects: objects.length }; },
+        unlockAll() {
+          save.foods = Math.max(save.foods || 0, 200);
+          save.best = save.best || {};
+          STAGES.forEach((st) => { save.stars[String(st.n)] = 3; });
+          save.best['1'] = Math.max(save.best['1'] || 0, 16000);
+          save.unlocked = STAGES.length;
+          checkUnlocks(); writeSave();
         },
         score(v) { S.score = v; },
         counts() { return { confetti: confetti.length, parts: parts.length, celebrate: S.celebrate }; },

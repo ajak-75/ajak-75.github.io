@@ -1,13 +1,18 @@
-/* SnapRate v1 — app.js
-   정적 웹앱: 무료 환율(open.er-api.com) + localStorage 캐시 + Tesseract.js(CDN, 필요할 때만) */
+/* SnapRate v2 — app.js
+   가격표 사진 → 금액 인식(parse.js) → 세금·팁·할인 → 실시간 환율 환산
+   환율: open.er-api.com (연결 시 갱신, localStorage 캐시, 내장 기본값) */
 (function () {
   "use strict";
 
+  var P = window.SRParse || {};
   var DICT = (window.I18N && window.I18N.strings) || { en: {} };
   var LANGS = (window.I18N && window.I18N.langs) || [{ code: "en", name: "English", dir: "ltr" }];
 
   var $ = function (id) { return document.getElementById(id); };
-  var t = function (key) { return (DICT[state.lang] && DICT[state.lang][key]) || DICT.en[key] || key; };
+  function t(key) {
+    var d = DICT[state.lang] || {};
+    return d[key] || DICT.en[key] || key;
+  }
 
   /* ── 통화 ─────────────────────────────── */
   var CUR = [
@@ -22,25 +27,66 @@
     ["NPR", "🇳🇵"], ["LKR", "🇱🇰"]
   ].map(function (p) { return { code: p[0], flag: p[1] }; });
 
-  /* 오프라인·첫 실행 기본값(USD 1 기준, 근사치) */
-  var FALLBACK = {
-    USD: 1, KRW: 1450, JPY: 152, CNY: 7.12, TWD: 31.6, EUR: 0.86, THB: 32.6, VND: 26100,
-    SGD: 1.30, GBP: 0.76, AUD: 1.52, CAD: 1.39, HKD: 7.78, PHP: 58.4, MYR: 4.18, IDR: 16650,
-    CHF: 0.80, NZD: 1.66, INR: 89.2, AED: 3.6725, TRY: 42.2, MXN: 18.4, BRL: 5.38, ZAR: 17.4,
-    SEK: 9.42, NOK: 10.1, DKK: 6.42, PLN: 3.62, CZK: 20.7, HUF: 329, RON: 4.28, BGN: 1.68,
-    ILS: 3.42, SAR: 3.75, QAR: 3.64, RUB: 92, KHR: 4060, LAK: 21600, MMK: 2100, PKR: 281,
-    BDT: 122, EGP: 48.1, CLP: 948, PEN: 3.72, COP: 3920, ISK: 137, KZT: 520, UZS: 12600,
-    NPR: 143, LKR: 300
+  var POPULAR = ["USD", "JPY", "EUR", "CNY", "GBP", "TWD", "HKD", "THB", "VND", "SGD", "AUD", "CAD"];
+
+  var SYMBOLS = {
+    KRW: "₩", USD: "$", JPY: "¥", CNY: "¥", TWD: "NT$", EUR: "€", THB: "฿", VND: "₫",
+    SGD: "S$", GBP: "£", AUD: "A$", CAD: "C$", HKD: "HK$", PHP: "₱", MYR: "RM", IDR: "Rp",
+    CHF: "CHF", NZD: "NZ$", INR: "₹", AED: "AED", TRY: "₺", MXN: "MX$", BRL: "R$", ZAR: "R",
+    SEK: "kr", NOK: "kr", DKK: "kr", PLN: "zł", CZK: "Kč", HUF: "Ft", RON: "lei", BGN: "лв",
+    ILS: "₪", SAR: "﷼", QAR: "QR", RUB: "₽", KHR: "៛", LAK: "₭", MMK: "K", PKR: "₨",
+    BDT: "৳", EGP: "E£", CLP: "$", PEN: "S/", COP: "$", ISK: "kr", KZT: "₸", UZS: "soʻm",
+    NPR: "₨", LKR: "Rs"
   };
 
-  var ZERO_DEC = { KRW: 1, JPY: 1, VND: 1, IDR: 1, CLP: 1, ISK: 1, HUF: 1, TWD: 1, KHR: 1, LAK: 1, MMK: 1, UZS: 1 };
+  /* 2026-12-10 00:02 UTC open.er-api.com 기준 — 연결 전·오프라인 첫 화면용 */
+  var SEED = {
+    KRW: 1319.26408, USD: 1, JPY: 161.117008, CNY: 6.68555, TWD: 33.030219, EUR: 0.919055,
+    THB: 33.874088, VND: 25935.796251, SGD: 1.292516, GBP: 0.766716, AUD: 1.516208, CAD: 1.427802,
+    HKD: 7.828355, PHP: 64.188229, MYR: 4.134725, IDR: 18364.043348, CHF: 0.854298, NZD: 1.840223,
+    INR: 92.641502, AED: 3.6725, TRY: 51.094721, MXN: 19.779953, BRL: 5.689877, ZAR: 17.369292,
+    SEK: 10.33555, NOK: 9.828842, DKK: 6.872712, PLN: 4.088068, CZK: 22.464042, HUF: 338.162899,
+    RON: 4.918636, BGN: 1.797161, ILS: 3.275057, SAR: 3.75, QAR: 3.64, RUB: 82.686263,
+    KHR: 4073.297694, LAK: 22474.637381, MMK: 2099.379426, PKR: 276.248709, BDT: 124.500653,
+    EGP: 54.072342, CLP: 1027.859951, PEN: 3.465758, COP: 3497.854643, ISK: 125.796749,
+    KZT: 468.074468, UZS: 12068.284304, NPR: 148.219756, LKR: 332.857239
+  };
+  var SEED_TS = 1796860952000;
+
+  var ZERO_DEC = { KRW: 1, JPY: 1, VND: 1, IDR: 1, CLP: 1, ISK: 1, HUF: 1, TWD: 1, KHR: 1, LAK: 1, MMK: 1, UZS: 1, PYG: 1 };
+
+  /* 여행지별 세금 기본값 */
+  var TAX_PRESET = {
+    JPY: { rate: 10, rates: [8, 10], mode: "included" },
+    USD: { rate: 8, rates: [5, 6, 7, 8, 9, 10], mode: "excluded" },
+    CAD: { rate: 13, rates: [5, 13, 15], mode: "excluded" },
+    EUR: { rate: 20, rates: [7, 10, 20], mode: "included" },
+    GBP: { rate: 20, rates: [5, 20], mode: "included" },
+    THB: { rate: 7, rates: [7, 10], mode: "included" },
+    VND: { rate: 8, rates: [8, 10], mode: "included" },
+    TWD: { rate: 5, rates: [5], mode: "included" },
+    KRW: { rate: 10, rates: [10], mode: "included" },
+    SGD: { rate: 9, rates: [9], mode: "included" },
+    AUD: { rate: 10, rates: [10], mode: "included" },
+    CNY: { rate: 13, rates: [13], mode: "included" }
+  };
+  var DEFAULT_TAX = { rate: 10, rates: [5, 8, 10, 20], mode: "excluded" };
+  var TIP_CURR = { USD: 1, CAD: 1, MXN: 1 };
+
   var CACHE_MS = 12 * 60 * 60 * 1000;
-  var LS = { home: "sr.home", local: "sr.local", lang: "sr.lang", rates: "sr.rates", tax: "sr.tax" };
+  var LS = {
+    home: "sr.home", local: "sr.local", lang: "sr.lang", rates: "sr.rates2",
+    theme: "sr.theme", adj: "sr.adj", adjOpen: "sr.adjOpen"
+  };
 
   var state = {
     lang: "ko", locale: "ko", home: "KRW", local: "JPY", side: "local",
-    input: "", rates: FALLBACK, rateMeta: { source: "fallback", ts: 0 }, taxOn: false, lastCands: null
+    input: "", rates: SEED, rateMeta: { source: "seed", ts: SEED_TS },
+    adj: { taxMode: "none", taxRate: 10, discount: 0, tipRate: 0 },
+    adjOpen: false, lastCands: null, theme: "auto"
   };
+
+  var scan = { busy: false, cands: [], pick: -1, hint: null, broken: false, url: null, W: 0, H: 0 };
 
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 사생활 모드 */ } }
@@ -49,6 +95,8 @@
     for (var i = 0; i < CUR.length; i++) if (CUR[i].code === code) return CUR[i];
     return { code: code, flag: "🏳️" };
   }
+  function symOf(code) { return SYMBOLS[code] || code; }
+  function decOf(code) { return ZERO_DEC[code] ? 0 : 2; }
 
   var nameCache = {};
   function curName(code) {
@@ -65,8 +113,6 @@
   }
 
   /* ── 숫자 포맷 ────────────────────────── */
-  function decOf(code) { return ZERO_DEC[code] ? 0 : 2; }
-
   function num(v, maxDec) {
     try {
       return new Intl.NumberFormat(state.locale, { maximumFractionDigits: maxDec == null ? 0 : maxDec }).format(v);
@@ -82,7 +128,7 @@
         minimumFractionDigits: d, maximumFractionDigits: d
       }).format(v);
     } catch (e) {
-      return num(v, d) + " " + code;
+      return symOf(code) + num(v, d);
     }
   }
 
@@ -94,13 +140,18 @@
   function groupInput(raw) {
     if (!raw) return "0";
     var parts = raw.split(".");
-    var gi = (parts[0] || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    var head = (parts[0] || "0").replace(/^0+(?=\d)/, "");
+    var gi = (head || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return parts.length > 1 ? gi + "." + parts[1] : gi;
+  }
+
+  function fmtRaw(raw, code) {
+    return symOf(code) + groupInput(raw);
   }
 
   /* ── 환율 ─────────────────────────────── */
   function homePerLocal() {
-    var r = state.rates || FALLBACK;
+    var r = state.rates || SEED;
     var a = r[state.home], b = r[state.local];
     if (!a || !b) return 1;
     return a / b;
@@ -144,6 +195,11 @@
 
     if (cache && !force && fresh) { applyRates(cache.rates, "cache", cache.ts); return; }
     if (rateBusy) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      if (cache) applyRates(cache.rates, "stale", cache.ts);
+      else applyRates(SEED, "seed", SEED_TS);
+      return;
+    }
     rateBusy = true;
     setSpin(true);
 
@@ -175,7 +231,7 @@
       })
       .catch(function () {
         if (cache) applyRates(cache.rates, "stale", cache.ts);
-        else applyRates(FALLBACK, "fallback", 0);
+        else applyRates(SEED, "seed", SEED_TS);
         done();
       });
   }
@@ -183,6 +239,23 @@
   function setSpin(on) {
     var b = $("rateRefresh");
     if (b) b.classList.toggle("is-spin", !!on);
+  }
+
+  /* ── 테마 ─────────────────────────────── */
+  function effectiveTheme(mode) {
+    if (mode === "light" || mode === "dark") return mode;
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (e) { return "light"; }
+  }
+
+  function applyTheme(mode) {
+    state.theme = mode;
+    document.documentElement.setAttribute("data-theme", mode);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", effectiveTheme(mode) === "dark" ? "#131110" : "#FBF7EE");
+    var btn = $("themeBtn");
+    if (btn) btn.setAttribute("aria-pressed", effectiveTheme(mode) === "dark" ? "true" : "false");
   }
 
   /* ── 언어 ─────────────────────────────── */
@@ -211,29 +284,36 @@
     document.documentElement.lang = lang.code;
     document.documentElement.dir = lang.dir;
 
-    var dict = DICT[lang.code] || DICT.en;
+    var dict = DICT[lang.code] || {};
+    var fallback = DICT.en || {};
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
       var k = el.getAttribute("data-i18n");
-      if (dict[k]) el.textContent = dict[k];
+      var v = dict[k] || fallback[k];
+      if (v) el.textContent = v;
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (el) {
       var k = el.getAttribute("data-i18n-aria");
-      if (dict[k]) el.setAttribute("aria-label", dict[k]);
+      var v = dict[k] || fallback[k];
+      if (v) el.setAttribute("aria-label", v);
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-ph]"), function (el) {
       var k = el.getAttribute("data-i18n-ph");
-      if (dict[k]) el.setAttribute("placeholder", dict[k]);
+      var v = dict[k] || fallback[k];
+      if (v) el.setAttribute("placeholder", v);
     });
 
     var sel = $("langSelect");
     if (sel) sel.value = lang.code;
 
-    if (state.lastCands && state.lastCands.length) {
-      renderChips(state.lastCands, "chips");
-      if (!$("scanSheet").hidden) renderChips(state.lastCands, "scanChips");
-    }
+    buildAdjUI();
     renderRate();
     renderDisplay();
+    if (state.lastCands && state.lastCands.length) renderChips(state.lastCands, "chips");
+    if (!$("scanSheet").hidden && scan.cands.length) {
+      renderScanChips();
+      updatePickBar();
+      updateScanCur();
+    }
   }
 
   /* ── 통화 선택 ────────────────────────── */
@@ -290,6 +370,24 @@
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
   }
 
+  function buildPopRow() {
+    var box = $("popRow");
+    box.innerHTML = "";
+    POPULAR.forEach(function (code) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pop-chip";
+      var active = (sheetRole === "home" ? state.home : state.local) === code;
+      if (active) b.classList.add("is-on");
+      var f = document.createElement("span");
+      f.textContent = curInfo(code).flag;
+      b.appendChild(f);
+      b.appendChild(document.createTextNode(code));
+      b.addEventListener("click", function () { chooseCurrency(code); });
+      box.appendChild(b);
+    });
+  }
+
   function buildCurList(q) {
     var list = $("curList");
     var query = (q || "").trim().toLowerCase();
@@ -320,9 +418,17 @@
     });
   }
 
+  function resetTaxForCurrency() {
+    var p = TAX_PRESET[state.local] || DEFAULT_TAX;
+    state.adj.taxMode = "none";
+    state.adj.taxRate = p.rate;
+    state.adj.tipRate = 0;
+    saveAdj();
+    buildAdjUI();
+  }
+
   function chooseCurrency(code) {
     var other = sheetRole === "home" ? state.local : state.home;
-    /* 같은 통화를 고르면 두 통화를 맞바꾼다 */
     var old = inputCur();
     if (code === other) {
       var tmp = state.home;
@@ -338,43 +444,98 @@
     safeSet(LS.local, state.local);
     closeSheet("curSheet");
     renderCurrencies();
+    if (sheetRole === "local") resetTaxForCurrency();
     renderRate();
     renderDisplay();
   }
 
-  /* ── 계산기 ───────────────────────────── */
+  /* ── 계산 ─────────────────────────────── */
   function currentValue() {
     var v = parseFloat(state.input || "0");
     return isFinite(v) ? v : 0;
   }
 
-  function convertedValue() {
-    var v = currentValue();
-    return state.side === "local" ? v * homePerLocal() : v / homePerLocal();
+  function inputCur() { return state.side === "local" ? state.local : state.home; }
+  function convCur() { return state.side === "local" ? state.home : state.local; }
+
+  function toLocal(v) {
+    return state.side === "local" ? v : v / homePerLocal();
+  }
+
+  /* 세금·할인·팁 → 최종 여행지 통화 금액 */
+  function computeAdjust(localValue) {
+    var a = state.adj;
+    var d = Math.max(0, Math.min(90, a.discount || 0));
+    var listed = localValue;
+    var discountAmt = listed * d / 100;
+    var discounted = listed - discountAmt;
+
+    var taxAmt = 0;
+    if (a.taxMode === "included" && a.taxRate > 0) taxAmt = discounted * a.taxRate / (100 + a.taxRate);
+    else if (a.taxMode === "excluded" && a.taxRate > 0) taxAmt = discounted * a.taxRate / 100;
+
+    var subtotal = a.taxMode === "excluded" ? discounted + taxAmt : discounted;
+    var tipAmt = (a.tipRate > 0) ? subtotal * a.tipRate / 100 : 0;
+    var total = subtotal + tipAmt;
+
+    return {
+      listed: listed, discountAmt: discountAmt, discounted: discounted,
+      taxAmt: taxAmt, subtotal: subtotal, tipAmt: tipAmt, total: total,
+      taxMode: a.taxMode, taxRate: a.taxRate,
+      active: d > 0 || a.taxMode !== "none" || tipAmt > 0
+    };
   }
 
   function renderRate() {
     $("rateText").textContent = "1 " + state.local + " = " + fmtRate(homePerLocal()) + " " + state.home;
     var when = timeText(state.rateMeta.ts);
-    $("rateSub").textContent = rateLabel() + (when ? " · " + t("updated") + " " + when : "");
+    var label = rateLabel();
+    if (state.rateMeta.source === "seed" && when) label = t("rateFallback") + " (" + when + ")";
+    else if (when) label = label + " · " + t("updated") + " " + when;
+    $("rateSub").textContent = label;
   }
 
   function renderDisplay() {
-    var mainCur = state.side === "local" ? state.local : state.home;
-    var convCur = state.side === "local" ? state.home : state.local;
+    var mainCur = inputCur();
+    var outCur = convCur();
 
-    var mainText = groupInput(state.input);
-    var amt = $("amtMain");
-    amt.textContent = mainText;
-    amt.classList.toggle("is-long", mainText.length > 10 && mainText.length <= 14);
-    amt.classList.toggle("is-xlong", mainText.length > 14);
+    $("amtMain").textContent = fmtRaw(state.input, mainCur);
     $("curMain").textContent = mainCur;
 
-    var conv = convertedValue();
-    $("amtConv").textContent = fmt(conv, convCur);
-    $("curConv").textContent = convCur;
-    var convBox = $("amtConv").parentNode;
-    if (convBox) convBox.classList.toggle("is-zero", conv <= 0);
+    var v = currentValue();
+    var adj = computeAdjust(toLocal(v));
+    /* 입력이 내 나라 돈이어도 세금·할인은 여행지 돈 기준으로 계산해 다시 내 나라 돈으로 되돌린다 */
+    var outValue = state.side === "local" ? adj.total * homePerLocal() : adj.total / homePerLocal();
+
+    var outText = fmt(outValue, outCur);
+    var el = $("amtConv");
+    el.textContent = outText;
+    fitAmount(el, 46, 21);
+    el.classList.toggle("is-zero", !(outValue > 0));
+
+    /* 보조줄: 할인·세금·팁이 걸렸을 때만 */
+    var sub = $("heroSub");
+    if (adj.active && v > 0) {
+      var bits = [];
+      var changed = adj.discountAmt > 0 || (adj.taxMode === "excluded" && adj.taxAmt > 0) || adj.tipAmt > 0;
+      if (changed) {
+        bits.push(fmt(adj.listed, state.local));
+        if (adj.discountAmt > 0) bits.push("−" + fmt(adj.discountAmt, state.local));
+        if (adj.taxMode === "excluded" && adj.taxAmt > 0) bits.push("+" + fmt(adj.taxAmt, state.local));
+        if (adj.tipAmt > 0) bits.push("+" + fmt(adj.tipAmt, state.local));
+        bits.push("= " + fmt(adj.total, state.local));
+      } else {
+        bits.push(fmt(adj.total, state.local));
+      }
+      if (adj.taxMode === "included" && adj.taxAmt > 0) {
+        bits.push("· " + t("tax") + " " + fmt(adj.taxAmt, state.local) + " " + t("taxIncludedShort"));
+      }
+      sub.textContent = bits.join(" ");
+      sub.hidden = false;
+    } else {
+      sub.hidden = true;
+      sub.textContent = "";
+    }
 
     var localOn = state.side === "local";
     $("segLocal").classList.toggle("is-on", localOn);
@@ -382,7 +543,34 @@
     $("segLocal").setAttribute("aria-pressed", localOn ? "true" : "false");
     $("segHome").setAttribute("aria-pressed", localOn ? "false" : "true");
 
-    renderTax();
+    renderAdjBadges();
+  }
+
+  /* 금액이 카드 폭보다 길면 글자를 줄여 한 줄에 담는다 (…로 잘리지 않게) */
+  function fitAmount(el, maxPx, minPx) {
+    var host = el.parentElement;
+    if (!host) return;
+    var hostW = host.clientWidth;
+    if (!hostW) return;
+    /* 옆의 ≈ 기호와 간격만큼 빼고, 금액이 쓸 수 있는 폭을 구한다 */
+    var sib = el.previousElementSibling;
+    var gap = 0;
+    try { gap = parseFloat(getComputedStyle(host).columnGap) || 0; } catch (e) { gap = 0; }
+    var sibW = sib ? sib.getBoundingClientRect().width + gap : 0;
+    var avail = hostW - sibW - 6;
+    if (avail <= 20) return;
+
+    el.style.fontSize = maxPx + "px";
+    /* 잘린 채로도 실제 글자 폭을 재려면 Range를 쓴다 (scrollWidth는 overflow:hidden에서 부정확) */
+    for (var pass = 0; pass < 3; pass++) {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var textW = range.getBoundingClientRect().width;
+      range.detach && range.detach();
+      if (!textW || textW <= avail) break;
+      var cur = parseFloat(el.style.fontSize) || maxPx;
+      el.style.fontSize = Math.max(minPx, Math.floor(cur * avail / textW)) + "px";
+    }
   }
 
   function buzz(ms) {
@@ -408,53 +596,142 @@
     renderDisplay();
   }
 
-  function fillLocal(v) {
-    if (!isFinite(v) || v <= 0) { state.input = ""; renderDisplay(); return; }
+  function fillLocal(v, curCode) {
+    if (curCode && curCode !== state.local && state.rates[curCode] && curInfo(curCode).code) {
+      state.local = curCode;
+      safeSet(LS.local, state.local);
+      resetTaxForCurrency();
+      renderCurrencies();
+    }
+    if (!isFinite(v) || v <= 0) { state.input = ""; renderDisplay(); renderRate(); return; }
     state.side = "local";
     var d = decOf(state.local);
     state.input = d === 0 ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+    renderRate();
     renderDisplay();
   }
-
-  /* 입력 통화가 바뀌면 같은 금액을 새 통화로 다시 적는다 (¥12,000 → ₩101,594) */
-  function inputCur() { return state.side === "local" ? state.local : state.home; }
 
   function reExpress(fromCur) {
     var toCur = inputCur();
     if (!fromCur || fromCur === toCur) return;
     var v = currentValue();
     if (!(v > 0)) return;
-    var r = state.rates || FALLBACK;
+    var r = state.rates || SEED;
     if (!r[fromCur] || !r[toCur]) return;
     var out = v * (r[toCur] / r[fromCur]);
     var d = decOf(toCur);
     state.input = d === 0 ? String(Math.round(out)) : String(Math.round(out * 100) / 100);
   }
 
-  /* ── 택스프리 (한국 결제) ──────────────── */
-  function renderTax() {
-    var isKRW = state.local === "KRW";
-    $("taxRow").hidden = !isKRW;
-    if (!isKRW) return;
+  /* ── 세금·팁·할인 UI ──────────────────── */
+  function saveAdj() {
+    safeSet(LS.adj, JSON.stringify(state.adj));
+  }
 
-    var localVal = state.side === "local" ? currentValue() : currentValue() / homePerLocal();
-    var round = function (x) { return x >= 1000 ? Math.round(x / 100) * 100 : Math.round(x); };
+  function chip(label, on, onClick, extraClass) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "adj-chip" + (on ? " is-on" : "") + (extraClass ? " " + extraClass : "");
+    b.textContent = label;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.addEventListener("click", onClick);
+    return b;
+  }
 
-    if (!(localVal > 0)) {
-      $("taxVal").textContent = "—";
-      $("netVal").textContent = "—";
-    } else {
-      var lo = localVal * 0.064, hi = localVal * 0.077;
-      $("taxVal").textContent = "₩" + num(round(lo)) + " ~ ₩" + num(round(hi));
-      $("netVal").textContent = "₩" + num(round(localVal - hi)) + " ~ ₩" + num(round(localVal - lo));
+  function buildAdjUI() {
+    var preset = TAX_PRESET[state.local] || DEFAULT_TAX;
+    var a = state.adj;
+
+    /* 할인 */
+    var dc = $("discountChips");
+    dc.innerHTML = "";
+    [0, 10, 20, 30, 40, 50].forEach(function (p) {
+      dc.appendChild(chip(p === 0 ? t("none") : p + "%", a.discount === p, function () {
+        a.discount = p; saveAdj(); buildAdjUI(); renderDisplay();
+      }));
+    });
+
+    /* 세금 포함 여부 */
+    var tm = $("taxModes");
+    tm.innerHTML = "";
+    [["none", t("taxNone")], ["included", t("taxIncluded")], ["excluded", t("taxExcluded")]].forEach(function (p) {
+      tm.appendChild(chip(p[1], a.taxMode === p[0], function () {
+        a.taxMode = p[0];
+        if (p[0] !== "none" && !a.taxRate) a.taxRate = preset.rate;
+        saveAdj(); buildAdjUI(); renderDisplay();
+      }));
+    });
+
+    /* 세율 */
+    var tc = $("taxChips");
+    tc.innerHTML = "";
+    var rates = (preset.rates || []).slice();
+    if (rates.indexOf(a.taxRate) < 0 && a.taxRate) rates.push(a.taxRate);
+    rates.sort(function (x, y) { return x - y; });
+    rates.forEach(function (r) {
+      tc.appendChild(chip(r + "%", a.taxMode !== "none" && a.taxRate === r, function () {
+        a.taxRate = r;
+        if (a.taxMode === "none") a.taxMode = preset.mode;
+        saveAdj(); buildAdjUI(); renderDisplay();
+      }, a.taxMode === "none" ? "is-dim" : ""));
+    });
+
+    /* 팁 — 미국·캐나다·멕시코만 */
+    var tipRow = $("tipRow");
+    var showTip = !!TIP_CURR[state.local];
+    tipRow.hidden = !showTip;
+    if (showTip) {
+      var tp = $("tipChips");
+      tp.innerHTML = "";
+      [0, 15, 18, 20].forEach(function (p) {
+        tp.appendChild(chip(p === 0 ? t("none") : p + "%", a.tipRate === p, function () {
+          a.tipRate = p; saveAdj(); buildAdjUI(); renderDisplay();
+        }));
+      });
+    } else if (a.tipRate) {
+      a.tipRate = 0;
+      saveAdj();
     }
-    $("taxNet").hidden = !state.taxOn || !(localVal > 0);
-    $("taxBtn").setAttribute("aria-pressed", state.taxOn ? "true" : "false");
+
+    $("adjNote").textContent = t("adjNote");
+    $("adjBtn").setAttribute("aria-expanded", state.adjOpen ? "true" : "false");
+    $("adjBody").hidden = !state.adjOpen;
+    renderAdjBadges();
+  }
+
+  function renderAdjBadges() {
+    var a = state.adj;
+    var box = $("adjBadges");
+    box.innerHTML = "";
+    if (a.discount > 0) {
+      var b1 = document.createElement("span");
+      b1.className = "badge";
+      b1.textContent = "−" + a.discount + "%";
+      box.appendChild(b1);
+    }
+    if (a.taxMode !== "none") {
+      var b2 = document.createElement("span");
+      b2.className = "badge is-jade";
+      b2.textContent = (a.taxMode === "included" ? t("taxIncludedShort") : t("taxExcludedShort")) + " " + a.taxRate + "%";
+      box.appendChild(b2);
+    }
+    if (a.tipRate > 0) {
+      var b3 = document.createElement("span");
+      b3.className = "badge";
+      b3.textContent = t("tip") + " " + a.tipRate + "%";
+      box.appendChild(b3);
+    }
+    if (!box.children.length) {
+      var off = document.createElement("span");
+      off.className = "badge is-off";
+      off.textContent = t("none");
+      box.appendChild(off);
+    }
   }
 
   /* ── 스캔 · OCR ────────────────────────── */
   var TESS_VER = "5.1.1";
-  var ocrWorker = null, ocrLoading = null, progressCb = null, previewUrl = null;
+  var ocrWorker = null, ocrLoading = null, progressCb = null;
 
   function loadScriptOnce(src) {
     if (window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -482,16 +759,17 @@
       })
       .then(function (w) {
         return w.setParameters({
-          tessedit_char_whitelist: "0123456789.,",
+          tessedit_char_whitelist: "0123456789.,'$€£¥₩₫đ฿₹₺₽₱₪%HKNTUSACRM",
           tessedit_pageseg_mode: "11",
-          preserve_interword_spaces: "0"
+          preserve_interword_spaces: "0",
+          user_defined_dpi: "300"
         }).then(function () { ocrWorker = w; return w; });
       })
       .catch(function (e) { ocrLoading = null; throw e; });
     return ocrLoading;
   }
 
-  /* 사진을 OCR이 좋아하는 크기로만 맞춘다 — 회색·대비 처리는 실측에서 오히려 숫자를 잃었다 */
+  /* 사진 → OCR용 캔버스 (긴 변 1400~2000px) */
   function prepCanvas(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file);
@@ -499,15 +777,19 @@
       img.onload = function () {
         try {
           var w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
-          var scale = 1, longest = Math.max(w0, h0);
-          if (longest > 1600) scale = 1600 / longest;
-          else if (longest < 900) scale = Math.min(2, 900 / longest);
+          var longest = Math.max(w0, h0);
+          var scale = 1;
+          if (longest > 2000) scale = 2000 / longest;
+          else if (longest < 1200) scale = Math.min(2.2, 1400 / longest);
           var w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
           var c = document.createElement("canvas");
           c.width = w; c.height = h;
-          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          var ctx = c.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, w, h);
           URL.revokeObjectURL(url);
-          resolve(c);
+          resolve({ canvas: c, w: w, h: h });
         } catch (err) { URL.revokeObjectURL(url); reject(err); }
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("img")); };
@@ -515,113 +797,108 @@
     });
   }
 
-  function extractCandidates(data) {
-    var found = {};
-    function push(v, conf, raw) {
-      if (!isFinite(v) || v < 1 || v > 99999999) return;
-      v = v >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
-      var prev = found[v];
-      if (!prev || prev.conf < conf) found[v] = { v: v, conf: conf, raw: raw };
+  /* 두 번째 시도용: 흑백 + 대비 늘이기 (어두운 배경이면 반전) */
+  function grayCanvas(canvas) {
+    var c = document.createElement("canvas");
+    c.width = canvas.width; c.height = canvas.height;
+    var ctx = c.getContext("2d");
+    ctx.drawImage(canvas, 0, 0);
+    var img = ctx.getImageData(0, 0, c.width, c.height);
+    var d = img.data, i, sum = 0;
+    var gray = new Uint8ClampedArray(d.length / 4);
+    for (i = 0; i < d.length; i += 4) {
+      var g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
+      gray[i / 4] = g; sum += g;
     }
-    var words = (data && data.words) || [];
-    var i, w, txt, digits, conf;
-
-    for (i = 0; i < words.length; i++) {
-      w = words[i];
-      if (!w || !w.text) continue;
-      txt = String(w.text).trim().replace(/\s+/g, "");
-      if (!/^\d[\d.,]*\d?$/.test(txt)) continue;
-      conf = typeof w.confidence === "number" ? w.confidence : 45;
-      digits = txt.replace(/[^\d]/g, "");
-      if (!digits || digits.length > 8) continue;
-      push(parseFloat(digits), conf, txt);
-      if (/[.,]\d{1,2}$/.test(txt)) push(parseFloat(txt.replace(",", ".")), conf - 12, txt);
+    var mean = sum / gray.length;
+    var invert = mean < 110;
+    for (i = 0; i < d.length; i += 4) {
+      var v = gray[i / 4];
+      v = (v - 40) * 255 / 175;          /* 40~215 구간을 0~255로 */
+      if (invert) v = 255 - v;
+      v = v < 0 ? 0 : v > 255 ? 255 : v;
+      d[i] = d[i + 1] = d[i + 2] = v;
     }
-
-    /* 붙어 있는 숫자 낱말 합치기: "12" + "000" = 12000 */
-    for (i = 0; i < words.length - 1; i++) {
-      var a = words[i], b = words[i + 1];
-      if (!a || !b || !a.text || !b.text) continue;
-      var ta = String(a.text).trim(), tb = String(b.text).trim();
-      if (!/^\d{1,4}$/.test(ta) || !/^\d{1,4}$/.test(tb)) continue;
-      var joined = ta + tb;
-      if (joined.length > 8) continue;
-      var c2 = Math.min(
-        typeof a.confidence === "number" ? a.confidence : 45,
-        typeof b.confidence === "number" ? b.confidence : 45
-      ) - 10;
-      push(parseFloat(joined), c2, ta + " " + tb);
-    }
-
-    if (!Object.keys(found).length && data && data.text) {
-      var m = String(data.text).match(/\d[\d.,]{0,10}/g) || [];
-      m.forEach(function (s) {
-        var dg = s.replace(/[^\d]/g, "");
-        if (dg && dg.length <= 8) push(parseFloat(dg), 40, s);
-      });
-    }
-
-    var arr = Object.keys(found).map(function (k) { return found[k]; });
-    arr.sort(function (x, y) { return (y.conf - x.conf) || (String(y.v).length - String(x.v).length); });
-    return arr.slice(0, 8);
+    ctx.putImageData(img, 0, 0);
+    return c;
   }
 
-  /* 두 번 읽기: 흩어진 숫자(psm 11) → 안 되면 한 덩이(psm 6) */
-  function recognizeCandidates(worker, canvas) {
-    return worker.setParameters({ tessedit_pageseg_mode: "11" })
+  function recognizeOnce(worker, canvas, psm, whitelist) {
+    var params = { tessedit_pageseg_mode: String(psm) };
+    if (whitelist) params.tessedit_char_whitelist = "0123456789.,'$€£¥₩₫đ฿₹₺₽₱₪%HKNTUSACRM";
+    return worker.setParameters(params)
       .then(function () { return worker.recognize(canvas); })
       .then(function (out) {
-        var c = extractCandidates(out && out.data);
-        if (c.length) return c;
-        return worker.setParameters({ tessedit_pageseg_mode: "6" })
-          .then(function () { return worker.recognize(canvas); })
-          .then(function (out2) { return extractCandidates(out2 && out2.data); });
+        var data = out && out.data;
+        var cands = P.buildCandidates ? P.buildCandidates(data, canvas.width, canvas.height, { prefer: state.local }) : [];
+        return { cands: cands, text: (data && data.text) || "", W: canvas.width, H: canvas.height };
       });
   }
 
-  function renderChips(cands, target) {
-    var box = $(target || "scanChips");
-    box.innerHTML = "";
-    if (!cands || !cands.length) { box.hidden = true; return; }
-    box.hidden = false;
-    var limit = target === "chips" ? 4 : 8;
-    cands.slice(0, limit).forEach(function (c) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "chip";
-      b.textContent = num(c.v, decOf(state.local));
-      b.addEventListener("click", function () {
-        fillLocal(c.v);
-        Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (x) { x.classList.remove("is-used"); });
-        b.classList.add("is-used");
-        if (!$("scanSheet").hidden) closeSheet("scanSheet");
+  /* 세 번까지 시도: 숫자만(psm 11) → 문장(psm 6) → 흑백 반전(psm 11) */
+  function recognizeAll(worker, canvas) {
+    return recognizeOnce(worker, canvas, 11, true)
+      .then(function (r1) {
+        if (r1.cands.length) return r1;
+        return recognizeOnce(worker, canvas, 6, false).then(function (r2) {
+          if (r2.cands.length) return r2;
+          var g = grayCanvas(canvas);
+          return recognizeOnce(worker, g, 11, true).then(function (r3) {
+            return { cands: r3.cands, text: r2.text + " " + r3.text + " " + r1.text };
+          });
+        });
       });
-      box.appendChild(b);
-    });
+  }
+
+  function clearScanUI() {
+    $("spots").innerHTML = "";
+    $("scanChips").innerHTML = "";
+    $("scanChips").hidden = true;
+    $("pickBar").hidden = true;
+    $("scanCur").hidden = true;
+    $("scanMsg").classList.remove("is-error");
+    scan.cands = [];
+    scan.pick = -1;
+    scan.hint = null;
+  }
+
+  /* 사진이 화면에 놓인 실제 크기 = 하이라이트 좌표계가 되도록 틀을 픽셀로 맞춘다 */
+  function layoutShot() {
+    var img = $("shot");
+    if (!img.naturalWidth) return;
+    var wrap = $("shotWrap"), frame = $("shotFrame");
+    var availW = Math.max(80, wrap.clientWidth - 12);
+    var availH = Math.max(80, window.innerHeight * 0.44 - 12);
+    var scale = Math.min(availW / img.naturalWidth, availH / img.naturalHeight);
+    frame.style.width = Math.round(img.naturalWidth * scale) + "px";
+    frame.style.height = Math.round(img.naturalHeight * scale) + "px";
+  }
+
+  function setShot(file) {
+    if (scan.url) { try { URL.revokeObjectURL(scan.url); } catch (e) {} }
+    scan.url = URL.createObjectURL(file);
+    var shot = $("shot");
+    shot.onload = layoutShot;
+    shot.src = scan.url;
   }
 
   function handleScan(file) {
     if (!file) return;
     openSheet("scanSheet");
-    $("scanChips").hidden = true;
-    $("scanChips").innerHTML = "";
-    $("chips").hidden = true;
-    $("scanMsg").textContent = "";
-
-    if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} }
-    previewUrl = URL.createObjectURL(file);
-
-    var shot = $("shot");
-    shot.onload = function () {
-      var r = shot.naturalWidth / shot.naturalHeight;
-      r = Math.min(1.4, Math.max(0.6, r));
-      $("shotWrap").style.aspectRatio = String(r);
-    };
-    shot.src = previewUrl;
-
+    clearScanUI();
+    setShot(file);
     $("shotLoading").hidden = false;
     $("scanStatus").textContent = t("scanPreparing");
+    $("scanMsg").textContent = "";
 
+    if (scan.broken) {
+      $("shotLoading").hidden = true;
+      $("scanMsg").textContent = t("scanFail");
+      $("scanMsg").classList.add("is-error");
+      return;
+    }
+
+    scan.busy = true;
     progressCb = function (m) {
       if (!m) return;
       if (m.status === "recognizing text" && typeof m.progress === "number") {
@@ -630,24 +907,169 @@
     };
 
     Promise.all([ensureWorker(), prepCanvas(file)])
-      .then(function (res) { return recognizeCandidates(res[0], res[1]); })
-      .then(function (cands) {
+      .then(function (res) { return recognizeAll(res[0], res[1].canvas); })
+      .then(function (out) {
+        scan.busy = false;
         progressCb = null;
         $("shotLoading").hidden = true;
-        state.lastCands = (cands && cands.length) ? cands : null;
-        if (cands && cands.length) {
+        var cands = out.cands || [];
+        scan.cands = cands;
+        scan.W = out.W || 0; scan.H = out.H || 0;
+        state.lastCands = cands.length ? cands : null;
+
+        var det = P.detectCurrency ? P.detectCurrency(out.text || "", state.local) : null;
+        scan.hint = det;
+        scan.text = out.text || "";
+
+        if (cands.length) {
           $("scanMsg").textContent = t("scanFound");
-          renderChips(cands, "scanChips");
+          renderSpots();
+          renderScanChips();
+          selectCandidate(0);
           renderChips(cands, "chips");
         } else {
           $("scanMsg").textContent = t("scanNone");
         }
+        updateScanCur();
       })
       .catch(function () {
+        scan.busy = false;
         progressCb = null;
+        scan.broken = true;
         $("shotLoading").hidden = true;
         $("scanMsg").textContent = t("scanFail");
+        $("scanMsg").classList.add("is-error");
+        updateScanCur();
       });
+  }
+
+  function spotStyle(c, on) {
+    var pad = 0.004;
+    var x = Math.max(0, c.nx - pad), y = Math.max(0, c.ny - pad);
+    var w = Math.min(1 - x, Math.max(c.nw + pad * 2, 0.06));
+    var h = Math.min(1 - y, Math.max(c.nh + pad * 2, 0.045));
+    return "left:" + (x * 100).toFixed(2) + "%;top:" + (y * 100).toFixed(2) + "%;" +
+           "width:" + (w * 100).toFixed(2) + "%;height:" + (h * 100).toFixed(2) + "%;";
+  }
+
+  function renderSpots() {
+    var box = $("spots");
+    box.innerHTML = "";
+    scan.cands.forEach(function (c, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "spot" + (i === scan.pick ? " is-on" : "");
+      b.setAttribute("style", spotStyle(c, i === scan.pick));
+      b.setAttribute("aria-label", (i + 1) + ". " + fmt(c.value, scan.hint && scan.hint.code ? scan.hint.code : state.local));
+      var n = document.createElement("span");
+      n.className = "spot-n";
+      n.textContent = String(i + 1);
+      b.appendChild(n);
+      b.addEventListener("click", function () { selectCandidate(i); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderScanChips() {
+    var box = $("scanChips");
+    box.innerHTML = "";
+    if (!scan.cands.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var code = scan.hint && scan.hint.code ? scan.hint.code : state.local;
+    scan.cands.slice(0, 8).forEach(function (c, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (i === scan.pick ? " is-used" : "");
+      b.appendChild(document.createTextNode(fmt(c.value, code)));
+      if (c.merged || c.ambiguous) {
+        var s = document.createElement("small");
+        s.textContent = c.raw;
+        b.appendChild(s);
+      }
+      b.addEventListener("click", function () { selectCandidate(i); });
+      box.appendChild(b);
+    });
+  }
+
+  function selectCandidate(i) {
+    if (i < 0 || i >= scan.cands.length) return;
+    scan.pick = i;
+    var c = scan.cands[i];
+    Array.prototype.forEach.call($("spots").children, function (el, k) {
+      el.classList.toggle("is-on", k === i);
+    });
+    Array.prototype.forEach.call($("scanChips").children, function (el, k) {
+      el.classList.toggle("is-used", k === i);
+    });
+    var code = scan.hint && scan.hint.code ? scan.hint.code : state.local;
+    var localVal = c.value;
+    if (code !== state.local && state.rates[code] && state.rates[state.local]) {
+      localVal = c.value * (state.rates[state.local] / state.rates[code]);
+    }
+    $("pickAmt").textContent = fmt(c.value, code);
+    $("pickSub").textContent = "≈ " + fmt(localVal * homePerLocal(), state.home);
+    $("pickBar").hidden = false;
+    buzz(5);
+  }
+
+  function updateScanCur() {
+    var el = $("scanCur");
+    if (!scan.hint || !scan.cands.length) { el.hidden = true; el.innerHTML = ""; return; }
+    var code = scan.hint.code;
+    el.hidden = false;
+    el.innerHTML = "";
+    var txt = document.createElement("span");
+    txt.textContent = t("scanCurFound").replace("{sym}", scan.hint.sym) + " ";
+    el.appendChild(txt);
+    var b = document.createElement("b");
+    b.textContent = code;
+    el.appendChild(b);
+    if (code !== state.local) {
+      var hint = document.createElement("span");
+      hint.textContent = " · " + t("scanCurSwap").replace("{cur}", code);
+      el.appendChild(hint);
+    }
+  }
+
+  function applyPick() {
+    if (scan.pick < 0 || !scan.cands.length) return;
+    var c = scan.cands[scan.pick];
+    var code = scan.hint && scan.hint.code ? scan.hint.code : state.local;
+    fillLocal(c.value, code);
+    renderChips(scan.cands, "chips");
+    closeSheet("scanSheet");
+  }
+
+  /* 테스트·디버그용: 인식 결과를 밖에서 볼 수 있게 (동작에는 영향 없음) */
+  window.__srDebug = function () {
+    return { cands: scan.cands, dims: { W: scan.W, H: scan.H }, hint: scan.hint, pick: scan.pick,
+             text: scan.text || "", matches: (scan.hint && scan.hint.matches) || [] };
+  };
+
+  function renderLastChips() {
+    if (state.lastCands && state.lastCands.length) renderChips(state.lastCands, "chips");
+  }
+
+  function renderChips(cands, target) {
+    var box = $(target || "chips");
+    box.innerHTML = "";
+    if (!cands || !cands.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var code = (scan.hint && scan.hint.code) ? scan.hint.code : state.local;
+    var limit = target === "chips" ? 4 : 8;
+    cands.slice(0, limit).forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.appendChild(document.createTextNode(fmt(c.value, code)));
+      b.addEventListener("click", function () {
+        fillLocal(c.value, code);
+        Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (x) { x.classList.remove("is-used"); });
+        b.classList.add("is-used");
+        if (!$("scanSheet").hidden) closeSheet("scanSheet");
+      });
+      box.appendChild(b);
+    });
   }
 
   /* ── 초기화 ───────────────────────────── */
@@ -664,8 +1086,8 @@
   }
 
   function wire() {
-    $("homeBtn").addEventListener("click", function () { sheetRole = "home"; buildCurList(""); $("curSearch").value = ""; openSheet("curSheet"); });
-    $("localBtn").addEventListener("click", function () { sheetRole = "local"; buildCurList(""); $("curSearch").value = ""; openSheet("curSheet"); });
+    $("homeBtn").addEventListener("click", function () { sheetRole = "home"; buildPopRow(); buildCurList(""); $("curSearch").value = ""; openSheet("curSheet"); });
+    $("localBtn").addEventListener("click", function () { sheetRole = "local"; buildPopRow(); buildCurList(""); $("curSearch").value = ""; openSheet("curSheet"); });
     $("swapBtn").addEventListener("click", function () {
       var old = inputCur();
       var tmp = state.home;
@@ -674,6 +1096,7 @@
       reExpress(old);
       safeSet(LS.home, state.home);
       safeSet(LS.local, state.local);
+      resetTaxForCurrency();
       renderCurrencies(); renderRate(); renderDisplay();
     });
     $("rateRefresh").addEventListener("click", function () { loadRates(true); });
@@ -684,7 +1107,19 @@
     });
 
     Array.prototype.forEach.call(document.querySelectorAll(".key[data-key]"), function (k) {
-      k.addEventListener("click", function () { pressKey(k.getAttribute("data-key")); });
+      var key = k.getAttribute("data-key");
+      k.addEventListener("click", function () { pressKey(key); });
+      if (key === "del") {
+        var timer = null;
+        var start = function () {
+          timer = setTimeout(function () { state.input = ""; renderDisplay(); timer = null; }, 550);
+        };
+        var stop = function () { if (timer) { clearTimeout(timer); timer = null; } };
+        k.addEventListener("pointerdown", start);
+        k.addEventListener("pointerup", stop);
+        k.addEventListener("pointerleave", stop);
+        k.addEventListener("pointercancel", stop);
+      }
     });
     $("segLocal").addEventListener("click", function () { var old = inputCur(); state.side = "local"; reExpress(old); renderDisplay(); });
     $("segHome").addEventListener("click", function () { var old = inputCur(); state.side = "home"; reExpress(old); renderDisplay(); });
@@ -694,23 +1129,66 @@
     $("camInput").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; handleScan(f); });
     $("libInput").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; handleScan(f); });
     $("scanAgain").addEventListener("click", function () { $("camInput").click(); });
-    $("scanClose").addEventListener("click", function () { closeSheet("scanSheet"); });
-    $("scanDone").addEventListener("click", function () { closeSheet("scanSheet"); });
-
-    $("taxBtn").addEventListener("click", function () {
-      state.taxOn = !state.taxOn;
-      safeSet(LS.tax, state.taxOn ? "1" : "0");
-      renderTax();
+    $("scanDirect").addEventListener("click", function () {
+      closeSheet("scanSheet");
+      var kp = $("keypad");
+      kp.classList.remove("is-attn");
+      void kp.offsetWidth;
+      kp.classList.add("is-attn");
     });
+    $("scanClose").addEventListener("click", function () { closeSheet("scanSheet"); });
+    $("pickGo").addEventListener("click", applyPick);
+
+    $("adjBtn").addEventListener("click", function () {
+      state.adjOpen = !state.adjOpen;
+      safeSet(LS.adjOpen, state.adjOpen ? "1" : "0");
+      $("adjBody").hidden = !state.adjOpen;
+      $("adjBtn").setAttribute("aria-expanded", state.adjOpen ? "true" : "false");
+    });
+
+    $("themeBtn").addEventListener("click", function () {
+      var next = effectiveTheme(state.theme) === "dark" ? "light" : "dark";
+      safeSet(LS.theme, next);
+      applyTheme(next);
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (!$("curSheet").hidden) closeSheet("curSheet");
+        else if (!$("scanSheet").hidden) closeSheet("scanSheet");
+      }
+    });
+
+    window.addEventListener("online", function () { loadRates(false); });
+    window.addEventListener("resize", function () { if (!$("scanSheet").hidden) layoutShot(); });
   }
 
   function init() {
     buildLangSelect();
+
+    var savedTheme = safeGet(LS.theme);
+    applyTheme(savedTheme === "light" || savedTheme === "dark" ? savedTheme : "auto");
+
     pickDefaults();
-    state.taxOn = safeGet(LS.tax) === "1";
+    state.adjOpen = safeGet(LS.adjOpen) === "1";
+    try {
+      var adj = JSON.parse(safeGet(LS.adj) || "null");
+      if (adj && typeof adj === "object") {
+        state.adj.discount = Number(adj.discount) || 0;
+        state.adj.taxMode = adj.taxMode === "included" || adj.taxMode === "excluded" ? adj.taxMode : "none";
+        state.adj.taxRate = Number(adj.taxRate) || (TAX_PRESET[state.local] || DEFAULT_TAX).rate;
+        state.adj.tipRate = Number(adj.tipRate) || 0;
+      } else {
+        state.adj.taxRate = (TAX_PRESET[state.local] || DEFAULT_TAX).rate;
+      }
+    } catch (e) {
+      state.adj.taxRate = (TAX_PRESET[state.local] || DEFAULT_TAX).rate;
+    }
+
     applyLang(detectedLang());
     renderCurrencies();
     wire();
+    buildAdjUI();
     renderRate();
     renderDisplay();
     loadRates(false);

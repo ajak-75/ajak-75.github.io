@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ko" dir="ltr">
+<html lang="ko" dir="ltr" data-theme="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SnapRate — 여행 가격표 스캔 · 환율 계산</title>
-<meta name="description" content="여행지 가격표를 찍으면 숫자를 읽어 내 나라 돈으로 바로 바꿔 줍니다. 큰 키패드로 1초 수정, 한국 결제엔 택스프리까지. 설치 없이 브라우저에서, 16개 언어.">
+<meta name="description" content="여행지 가격표를 찍으면 숫자를 읽어 내 나라 돈으로 바꿔 줍니다. 통화 기호·콤마·소수점까지 읽고, 일본 소비세·미국 팁·할인까지 한 화면에서. 설치 없이 브라우저에서.">
 <meta name="theme-color" content="#FBF7EE">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://open.er-api.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://open.er-api.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="canonical" href="https://ajak-75.github.io/snap-rate/">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ajak Studio">
 <meta property="og:title" content="SnapRate — 여행 가격표 스캔 · 환율 계산">
-<meta property="og:description" content="가격표를 찍으면 숫자를 읽고, 내 나라 돈으로 바로 바꿔 줍니다.">
+<meta property="og:description" content="가격표를 찍으면 숫자를 읽고, 세금·팁·할인까지 넣어 내 나라 돈으로 바꿔 줍니다.">
 <meta property="og:url" content="https://ajak-75.github.io/snap-rate/">
 <meta property="og:image" content="https://ajak-75.github.io/snap-rate/icon-512.png">
 <meta property="og:image:width" content="512">
@@ -22,14 +22,14 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="SnapRate — 여행 가격표 스캔 · 환율 계산">
-<meta name="twitter:description" content="가격표를 찍으면 숫자를 읽고, 내 나라 돈으로 바로 바꿔 줍니다.">
+<meta name="twitter:description" content="가격표를 찍으면 숫자를 읽고, 세금·팁·할인까지 넣어 내 나라 돈으로 바꿔 줍니다.">
 <meta name="twitter:image" content="https://ajak-75.github.io/snap-rate/icon-512.png">
 
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=7">
+<link rel="stylesheet" href="./styles.css?v=9">
 </head>
 <body>
 <div class="shell">
@@ -48,11 +48,17 @@
         <span class="brand-sub" data-i18n="brandSub">가격표 스캔 · 환율 계산</span>
       </span>
     </div>
-    <label class="lang-wrap">
-      <span class="sr-only" data-i18n="langLabel">언어</span>
-      <select id="langSelect" class="lang-select" aria-label="Language" data-i18n-aria="langLabel"></select>
-      <svg class="lang-caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
-    </label>
+    <div class="head-tools">
+      <button type="button" class="icon-btn theme-btn" id="themeBtn" aria-label="화면 테마 바꾸기" data-i18n-aria="themeToggle">
+        <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.1" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.4 8.4 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
+      </button>
+      <label class="lang-wrap">
+        <span class="sr-only" data-i18n="langLabel">언어</span>
+        <select id="langSelect" class="lang-select" aria-label="Language" data-i18n-aria="langLabel"></select>
+        <svg class="lang-caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+      </label>
+    </div>
   </header>
 
   <main class="main">
@@ -82,7 +88,7 @@
         </div>
       </div>
       <div class="rate-meta">
-        <p class="rate-line"><span id="rateText">1 JPY = 8.47 KRW</span><span class="dot" aria-hidden="true">·</span><span class="rate-sub" id="rateSub">—</span></p>
+        <p class="rate-line"><span id="rateText">1 JPY = 8.19 KRW</span><span class="dot" aria-hidden="true">·</span><span class="rate-sub" id="rateSub">—</span></p>
         <button type="button" class="rate-refresh" id="rateRefresh" aria-label="환율 새로고침" data-i18n-aria="rateRefresh">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
         </button>
@@ -102,21 +108,35 @@
         </button>
       </div>
 
-      <div class="display">
-        <p class="disp-main"><span class="disp-amt" id="amtMain">0</span><span class="disp-cur" id="curMain">JPY</span></p>
-        <p class="disp-conv"><span class="approx" aria-hidden="true">≈</span> <span id="amtConv">₩0</span> <span class="conv-cur" id="curConv">KRW</span></p>
+      <div class="hero">
+        <p class="hero-in"><span id="amtMain">0</span><span class="hero-code" id="curMain">JPY</span></p>
+        <p class="hero-out" id="heroOut"><span class="hero-approx" aria-hidden="true">≈</span><span id="amtConv">₩0</span></p>
+        <p class="hero-sub" id="heroSub" hidden></p>
       </div>
 
-      <div class="tax" id="taxRow" hidden>
-        <button type="button" class="tax-toggle" id="taxBtn" aria-pressed="false">
-          <span class="tax-mark" aria-hidden="true">%</span>
-          <span class="tax-label" data-i18n="taxLabel">택스프리 환급 예상</span>
-          <span class="tax-val" id="taxVal">—</span>
-          <span class="switch" aria-hidden="true"><i></i></span>
+      <!-- 실전 계산: 세금 · 팁 · 할인 -->
+      <div class="adj" id="adj">
+        <button type="button" class="adj-head" id="adjBtn" aria-expanded="false" aria-controls="adjBody">
+          <span class="adj-mark" aria-hidden="true">%</span>
+          <span class="adj-title" data-i18n="adjTitle">세금·팁·할인</span>
+          <span class="adj-badges" id="adjBadges"></span>
+          <svg class="adj-caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>
         </button>
-        <div class="tax-net" id="taxNet" hidden>
-          <p class="net-line"><span data-i18n="taxNet">실구매가</span> <b id="netVal">—</b></p>
-          <p class="tax-note" data-i18n="taxNote">부가세 10%가 포함된 가격에서 수수료를 뺀 대략의 범위예요. 매장·금액에 따라 달라집니다.</p>
+        <div class="adj-body" id="adjBody" hidden>
+          <div class="adj-row">
+            <span class="adj-label" data-i18n="discount">할인</span>
+            <div class="adj-chips" id="discountChips" role="group" aria-label="할인" data-i18n-aria="discount"></div>
+          </div>
+          <div class="adj-row">
+            <span class="adj-label" data-i18n="tax">세금</span>
+            <div class="adj-modes" id="taxModes" role="group" aria-label="세금 포함 여부" data-i18n-aria="tax"></div>
+            <div class="adj-chips" id="taxChips" role="group" aria-label="세율" data-i18n-aria="tax"></div>
+          </div>
+          <div class="adj-row" id="tipRow" hidden>
+            <span class="adj-label" data-i18n="tip">팁</span>
+            <div class="adj-chips" id="tipChips" role="group" aria-label="팁" data-i18n-aria="tip"></div>
+          </div>
+          <p class="adj-note" id="adjNote"></p>
         </div>
       </div>
 
@@ -170,6 +190,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
     </div>
+    <p class="pop-title" data-i18n="popular">여행에서 많이 쓰는 통화</p>
+    <div class="pop-row" id="popRow"></div>
     <div class="search-wrap">
       <input id="curSearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="통화 검색" data-i18n-ph="searchPlaceholder">
     </div>
@@ -187,18 +209,36 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
     </div>
+
     <div class="shot-wrap" id="shotWrap">
-      <img id="shot" alt="">
+      <div class="shot-frame" id="shotFrame">
+        <img id="shot" alt="">
+        <div class="spots" id="spots"></div>
+      </div>
       <div class="shot-loading" id="shotLoading">
         <span class="spin" aria-hidden="true"></span>
         <p id="scanStatus">…</p>
       </div>
     </div>
-    <p class="scan-msg" id="scanMsg" data-i18n="scanTip">가격표의 숫자가 화면에 크게 보이게 찍어 주세요.</p>
+
+    <div class="scan-info">
+      <p class="scan-msg" id="scanMsg" data-i18n="scanTip">가격표의 숫자가 화면에 크게 보이게 찍어 주세요.</p>
+      <p class="scan-cur" id="scanCur" hidden></p>
+    </div>
+
     <div class="chips chips-scan" id="scanChips" hidden></div>
+
+    <div class="pickbar" id="pickBar" hidden>
+      <div class="pick-info">
+        <span class="pick-amt" id="pickAmt">—</span>
+        <span class="pick-sub" id="pickSub"></span>
+      </div>
+      <button type="button" class="btn btn-scan pick-go" id="pickGo" data-i18n="pickGo">이 금액으로</button>
+    </div>
+
     <div class="scan-actions">
+      <button type="button" class="btn btn-line" id="scanDirect" data-i18n="scanDirect">직접 입력</button>
       <button type="button" class="btn btn-line" id="scanAgain" data-i18n="scanAgain">다시 찍기</button>
-      <button type="button" class="btn btn-line" id="scanDone" data-i18n="close">닫기</button>
     </div>
   </div>
 </div>
@@ -206,7 +246,8 @@
 <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
 <input type="file" id="libInput" accept="image/*" hidden>
 
-<script src="./i18n.js?v=5"></script>
-<script src="./app.js?v=9"></script>
+<script src="./parse.js?v=3"></script>
+<script src="./i18n.js?v=7"></script>
+<script src="./app.js?v=11"></script>
 </body>
 </html>

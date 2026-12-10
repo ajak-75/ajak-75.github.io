@@ -490,11 +490,290 @@ window.KOMI_POP_I18N_EXTRA = {
   }
 };
 
+/* ------------------------------------------------------------------
+   특수 블록 · 이동 제한 · 연쇄 콤보 문구 (2차 추가분, 12개 언어)
+   ------------------------------------------------------------------ */
+window.KOMI_POP_I18N_V2 = {
+  ko: {
+    moves: '이동', limitMoves: '이동 {n}회', limitTime: '{n}초',
+    movesBonus: '남은 이동 보너스', boostMoves: '+{n} 이동',
+    comboWord: '콤보 ×{n}!', chainWord: '연쇄 ×{n}!', movesLow: '이동 {n}회 남았어요!',
+    tipRow: '줄 폭탄! 탭하면 한 줄이 사라져요', tipBlast: '3×3 폭탄! 탭하면 주변이 터져요',
+    tipRainbow: '무지개 폭탄! 탭하면 크게 터져요',
+    how3: '5개를 이으면 3×3 폭탄, 7개 이상은 무지개 폭탄',
+    how4: '4개는 줄 폭탄 — 특수 블록은 탭해서 터뜨려요',
+    special: '특수 블록', popLine: '한 줄 클리어!',
+    failTitleMoves: '이동을 다 썼어요!',
+    failDescMoves: '이동 안에 목표를 채우지 못했어요. 다시 도전해요!'
+  },
+  en: {
+    moves: 'Moves', limitMoves: '{n} moves', limitTime: '{n} sec',
+    movesBonus: 'Moves bonus', boostMoves: '+{n} moves',
+    comboWord: 'COMBO ×{n}!', chainWord: 'CHAIN ×{n}!', movesLow: '{n} moves left!',
+    tipRow: 'Line bomb! Tap to clear a line', tipBlast: '3×3 bomb! Tap to blast around it',
+    tipRainbow: 'Rainbow bomb! Tap for a big blast',
+    how3: 'Link 5 for a 3×3 bomb, 7+ for a rainbow bomb',
+    how4: 'Link 4 for a line bomb — tap specials to fire them',
+    special: 'Special', popLine: 'LINE CLEAR!',
+    failTitleMoves: 'Out of moves!',
+    failDescMoves: 'You didn’t meet the goals within the moves. Try again!'
+  },
+  ja: {
+    moves: '手数', limitMoves: '{n}手', limitTime: '{n}秒',
+    movesBonus: '残り手数ボーナス', boostMoves: '+{n}手',
+    comboWord: 'コンボ×{n}！', chainWord: '連鎖×{n}！', movesLow: '残り{n}手！',
+    tipRow: 'ラインボム！タップで一列消える', tipBlast: '3×3ボム！タップで周りが弾ける',
+    tipRainbow: 'レインボーボム！タップで大きく弾ける',
+    how3: '5つで3×3ボム、7つ以上でレインボーボム',
+    how4: '4つでラインボム — 特殊ブロックはタップで発動',
+    special: '特殊', popLine: '一列クリア！',
+    failTitleMoves: '手数がなくなりました',
+    failDescMoves: '手数内に目標を達成できませんでした。もう一度！'
+  },
+  zh: {
+    moves: '步数', limitMoves: '{n}步', limitTime: '{n}秒',
+    movesBonus: '剩余步数奖励', boostMoves: '+{n}步',
+    comboWord: '连击×{n}！', chainWord: '连锁×{n}！', movesLow: '还剩{n}步！',
+    tipRow: '线条炸弹！点击清除一行', tipBlast: '3×3炸弹！点击炸开周围',
+    tipRainbow: '彩虹炸弹！点击大爆炸',
+    how3: '连5颗得3×3炸弹，7颗以上得彩虹炸弹',
+    how4: '连4颗得线条炸弹 — 点击特殊块引爆',
+    special: '特殊', popLine: '清除一行！',
+    failTitleMoves: '步数用完了！',
+    failDescMoves: '没能在步数内完成目标，再试一次！'
+  },
+  'zh-tw': {
+    moves: '步數', limitMoves: '{n}步', limitTime: '{n}秒',
+    movesBonus: '剩餘步數獎勵', boostMoves: '+{n}步',
+    comboWord: '連擊×{n}！', chainWord: '連鎖×{n}！', movesLow: '還剩{n}步！',
+    tipRow: '線條炸彈！點擊清除一行', tipBlast: '3×3炸彈！點擊炸開周圍',
+    tipRainbow: '彩虹炸彈！點擊大爆炸',
+    how3: '連5顆得3×3炸彈，7顆以上得彩虹炸彈',
+    how4: '連4顆得線條炸彈 — 點擊特殊塊引爆',
+    special: '特殊', popLine: '清除一行！',
+    failTitleMoves: '步數用完了！',
+    failDescMoves: '沒能在步數內完成目標，再試一次！'
+  },
+  es: {
+    moves: 'Movimientos', limitMoves: '{n} movimientos', limitTime: '{n} s',
+    movesBonus: 'Bonus de movimientos', boostMoves: '+{n} movimientos',
+    comboWord: '¡COMBO ×{n}!', chainWord: '¡CADENA ×{n}!', movesLow: '¡Quedan {n} movimientos!',
+    tipRow: '¡Bomba de línea! Toca para borrar una línea', tipBlast: '¡Bomba 3×3! Toca para explotar alrededor',
+    tipRainbow: '¡Bomba arcoíris! Toca para una gran explosión',
+    how3: 'Une 5 para una bomba 3×3 y 7+ para una arcoíris',
+    how4: 'Une 4 para una bomba de línea: toca las especiales',
+    special: 'Especial', popLine: '¡LÍNEA BORRADA!',
+    failTitleMoves: '¡Sin movimientos!',
+    failDescMoves: 'No completaste los objetivos con esos movimientos. ¡Otra vez!'
+  },
+  fr: {
+    moves: 'Coups', limitMoves: '{n} coups', limitTime: '{n} s',
+    movesBonus: 'Bonus de coups', boostMoves: '+{n} coups',
+    comboWord: 'COMBO ×{n} !', chainWord: 'CHAÎNE ×{n} !', movesLow: 'Plus que {n} coups !',
+    tipRow: 'Bombe ligne ! Touchez pour effacer une ligne', tipBlast: 'Bombe 3×3 ! Touchez pour exploser autour',
+    tipRainbow: 'Bombe arc-en-ciel ! Touchez pour une grosse explosion',
+    how3: 'Reliez 5 pour une bombe 3×3, 7+ pour une arc-en-ciel',
+    how4: 'Reliez 4 pour une bombe ligne — touchez les blocs spéciaux',
+    special: 'Spécial', popLine: 'LIGNE EFFACÉE !',
+    failTitleMoves: 'Plus de coups !',
+    failDescMoves: 'Objectifs non atteints dans le nombre de coups. Réessayez !'
+  },
+  de: {
+    moves: 'Züge', limitMoves: '{n} Züge', limitTime: '{n} Sek.',
+    movesBonus: 'Züge-Bonus', boostMoves: '+{n} Züge',
+    comboWord: 'COMBO ×{n}!', chainWord: 'KETTE ×{n}!', movesLow: 'Nur noch {n} Züge!',
+    tipRow: 'Linienbombe! Tippen löscht eine Linie', tipBlast: '3×3-Bombe! Tippen sprengt die Umgebung',
+    tipRainbow: 'Regenbogenbombe! Tippen für eine große Explosion',
+    how3: '5 verbinden = 3×3-Bombe, 7+ = Regenbogenbombe',
+    how4: '4 verbinden = Linienbombe — Spezialsteine antippen',
+    special: 'Spezial', popLine: 'LINIE FREI!',
+    failTitleMoves: 'Keine Züge mehr!',
+    failDescMoves: 'Ziele nicht in den Zügen geschafft. Nochmal!'
+  },
+  pt: {
+    moves: 'Jogadas', limitMoves: '{n} jogadas', limitTime: '{n} s',
+    movesBonus: 'Bônus de jogadas', boostMoves: '+{n} jogadas',
+    comboWord: 'COMBO ×{n}!', chainWord: 'CORRENTE ×{n}!', movesLow: 'Restam {n} jogadas!',
+    tipRow: 'Bomba de linha! Toque para limpar uma linha', tipBlast: 'Bomba 3×3! Toque para explodir em volta',
+    tipRainbow: 'Bomba arco-íris! Toque para uma grande explosão',
+    how3: 'Junte 5 para uma bomba 3×3, 7+ para uma arco-íris',
+    how4: 'Junte 4 para uma bomba de linha — toque nos especiais',
+    special: 'Especial', popLine: 'LINHA LIMPA!',
+    failTitleMoves: 'Sem jogadas!',
+    failDescMoves: 'Não concluiu os objetivos nas jogadas. Tente de novo!'
+  },
+  ru: {
+    moves: 'Ходы', limitMoves: '{n} ходов', limitTime: '{n} с',
+    movesBonus: 'Бонус за ходы', boostMoves: '+{n} ходов',
+    comboWord: 'КОМБО ×{n}!', chainWord: 'ЦЕПЬ ×{n}!', movesLow: 'Осталось {n} ходов!',
+    tipRow: 'Линейная бомба! Нажмите, чтобы стереть линию', tipBlast: 'Бомба 3×3! Нажмите, чтобы взорвать вокруг',
+    tipRainbow: 'Радужная бомба! Нажмите для большого взрыва',
+    how3: 'Соедините 5 — бомба 3×3, 7+ — радужная бомба',
+    how4: 'Соедините 4 — линейная бомба. Особые блоки нажимайте',
+    special: 'Особый', popLine: 'ЛИНИЯ СТЁРТА!',
+    failTitleMoves: 'Ходы кончились!',
+    failDescMoves: 'Цели не выполнены за отведённые ходы. Ещё раз!'
+  },
+  id: {
+    moves: 'Langkah', limitMoves: '{n} langkah', limitTime: '{n} dtk',
+    movesBonus: 'Bonus langkah', boostMoves: '+{n} langkah',
+    comboWord: 'KOMBO ×{n}!', chainWord: 'RANTAI ×{n}!', movesLow: 'Sisa {n} langkah!',
+    tipRow: 'Bom garis! Ketuk untuk menghapus satu baris', tipBlast: 'Bom 3×3! Ketuk untuk meledakkan sekitarnya',
+    tipRainbow: 'Bom pelangi! Ketuk untuk ledakan besar',
+    how3: 'Sambungkan 5 untuk bom 3×3, 7+ untuk bom pelangi',
+    how4: 'Sambungkan 4 untuk bom garis — ketuk blok spesial',
+    special: 'Spesial', popLine: 'BARIS BERSIH!',
+    failTitleMoves: 'Langkah habis!',
+    failDescMoves: 'Target belum selesai dalam langkah. Coba lagi!'
+  },
+  vi: {
+    moves: 'Lượt', limitMoves: '{n} lượt', limitTime: '{n} giây',
+    movesBonus: 'Thưởng lượt còn lại', boostMoves: '+{n} lượt',
+    comboWord: 'COMBO ×{n}!', chainWord: 'CHUỖI ×{n}!', movesLow: 'Còn {n} lượt!',
+    tipRow: 'Bom hàng! Chạm để xoá một hàng', tipBlast: 'Bom 3×3! Chạm để nổ xung quanh',
+    tipRainbow: 'Bom cầu vồng! Chạm để nổ lớn',
+    how3: 'Nối 5 được bom 3×3, 7+ được bom cầu vồng',
+    how4: 'Nối 4 được bom hàng — chạm khối đặc biệt để nổ',
+    special: 'Đặc biệt', popLine: 'XOÁ HÀNG!',
+    failTitleMoves: 'Hết lượt!',
+    failDescMoves: 'Chưa đạt mục tiêu trong số lượt. Thử lại nhé!'
+  }
+};
+
+/* ------------------------------------------------------------------
+   라운드 진행 · 최종 라운드 그랜드 클리어 문구 (3차 추가분, 12개 언어)
+   ------------------------------------------------------------------ */
+window.KOMI_POP_I18N_V3 = {
+  ko: {
+    roundWord: '라운드', roundOf: '라운드 {n} / {total}', roundsLabel: '라운드',
+    clearTitle: '라운드 클리어!',
+    finalTag: 'FINAL', freeTag: '자유',
+    finalTitle: '그랜드 클리어!',
+    finalDesc: '20라운드, 최종 라운드까지 모두 깼어요! 코미와 모모의 여정을 축하해요.',
+    restartRounds: '1라운드부터 다시', freeChallenge: '자유 도전',
+    popFinal: '최종 라운드 클리어!',
+    modeStage: '라운드', nextStage: '다음 라운드'
+  },
+  en: {
+    roundWord: 'ROUND', roundOf: 'ROUND {n} / {total}', roundsLabel: 'Rounds',
+    clearTitle: 'ROUND CLEAR!',
+    finalTag: 'FINAL', freeTag: 'FREE',
+    finalTitle: 'GRAND CLEAR!',
+    finalDesc: 'You cleared all 20 rounds, right up to the final round. Congratulations!',
+    restartRounds: 'Play from round 1', freeChallenge: 'Free challenge',
+    popFinal: 'FINAL ROUND CLEAR!',
+    modeStage: 'Rounds', nextStage: 'Next round'
+  },
+  ja: {
+    roundWord: 'ラウンド', roundOf: 'ラウンド {n} / {total}', roundsLabel: 'ラウンド',
+    clearTitle: 'ラウンドクリア！',
+    finalTag: 'FINAL', freeTag: 'フリー',
+    finalTitle: 'グランドクリア！',
+    finalDesc: '20ラウンド、最終ラウンドまで全部クリア！コミとモモの旅を一緒にお祝いしよう。',
+    restartRounds: '1ラウンドから', freeChallenge: 'フリーチャレンジ',
+    popFinal: '最終ラウンドクリア！',
+    modeStage: 'ラウンド', nextStage: '次のラウンド'
+  },
+  zh: {
+    roundWord: '轮次', roundOf: '第 {n} 轮 / 共 {total} 轮', roundsLabel: '轮次',
+    clearTitle: '过关！',
+    finalTag: '最终', freeTag: '自由',
+    finalTitle: '大通关！',
+    finalDesc: '20关全部通关，一直到最终关！恭喜你和科米、莫莫走到最后。',
+    restartRounds: '从第1轮重新开始', freeChallenge: '自由挑战',
+    popFinal: '最终轮通关！',
+    modeStage: '闯关', nextStage: '下一轮'
+  },
+  'zh-tw': {
+    roundWord: '輪次', roundOf: '第 {n} 輪 / 共 {total} 輪', roundsLabel: '輪次',
+    clearTitle: '過關！',
+    finalTag: '最終', freeTag: '自由',
+    finalTitle: '大通關！',
+    finalDesc: '20關全部通關，一直到最終關！恭喜你和科米、莫莫走到最後。',
+    restartRounds: '從第1輪重新開始', freeChallenge: '自由挑戰',
+    popFinal: '最終輪通關！',
+    modeStage: '闖關', nextStage: '下一輪'
+  },
+  es: {
+    roundWord: 'RONDA', roundOf: 'RONDA {n} / {total}', roundsLabel: 'Rondas',
+    clearTitle: '¡RONDA SUPERADA!',
+    finalTag: 'FINAL', freeTag: 'LIBRE',
+    finalTitle: '¡VICTORIA FINAL!',
+    finalDesc: '¡Completaste las 20 rondas hasta la ronda final! Enhorabuena.',
+    restartRounds: 'Jugar desde la ronda 1', freeChallenge: 'Desafío libre',
+    popFinal: '¡RONDA FINAL SUPERADA!',
+    modeStage: 'Rondas', nextStage: 'Siguiente ronda'
+  },
+  fr: {
+    roundWord: 'MANCHE', roundOf: 'MANCHE {n} / {total}', roundsLabel: 'Manches',
+    clearTitle: 'MANCHE RÉUSSIE !',
+    finalTag: 'FINALE', freeTag: 'LIBRE',
+    finalTitle: 'VICTOIRE FINALE !',
+    finalDesc: 'Vous avez terminé les 20 manches, jusqu’à la manche finale ! Bravo !',
+    restartRounds: 'Rejouer depuis la manche 1', freeChallenge: 'Défi libre',
+    popFinal: 'MANCHE FINALE RÉUSSIE !',
+    modeStage: 'Manches', nextStage: 'Manche suivante'
+  },
+  de: {
+    roundWord: 'RUNDE', roundOf: 'RUNDE {n} / {total}', roundsLabel: 'Runden',
+    clearTitle: 'RUNDE GESCHAFFT!',
+    finalTag: 'FINALE', freeTag: 'FREI',
+    finalTitle: 'GROSSER SIEG!',
+    finalDesc: 'Du hast alle 20 Runden bis zur letzten Runde geschafft! Glückwunsch!',
+    restartRounds: 'Ab Runde 1 spielen', freeChallenge: 'Freie Herausforderung',
+    popFinal: 'LETZTE RUNDE GESCHAFFT!',
+    modeStage: 'Runden', nextStage: 'Nächste Runde'
+  },
+  pt: {
+    roundWord: 'RODADA', roundOf: 'RODADA {n} / {total}', roundsLabel: 'Rodadas',
+    clearTitle: 'RODADA CONCLUÍDA!',
+    finalTag: 'FINAL', freeTag: 'LIVRE',
+    finalTitle: 'VITÓRIA FINAL!',
+    finalDesc: 'Você completou as 20 rodadas até a rodada final! Parabéns!',
+    restartRounds: 'Jogar desde a rodada 1', freeChallenge: 'Desafio livre',
+    popFinal: 'RODADA FINAL CONCLUÍDA!',
+    modeStage: 'Rodadas', nextStage: 'Próxima rodada'
+  },
+  ru: {
+    roundWord: 'РАУНД', roundOf: 'РАУНД {n} / {total}', roundsLabel: 'Раунды',
+    clearTitle: 'РАУНД ПРОЙДЕН!',
+    finalTag: 'ФИНАЛ', freeTag: 'СВОБОДНО',
+    finalTitle: 'ПОЛНАЯ ПОБЕДА!',
+    finalDesc: 'Пройдены все 20 раундов, включая финальный! Поздравляем!',
+    restartRounds: 'Начать с раунда 1', freeChallenge: 'Свободный режим',
+    popFinal: 'ФИНАЛЬНЫЙ РАУНД ПРОЙДЕН!',
+    modeStage: 'Раунды', nextStage: 'Следующий раунд'
+  },
+  id: {
+    roundWord: 'RONDE', roundOf: 'RONDE {n} / {total}', roundsLabel: 'Ronde',
+    clearTitle: 'RONDE SELESAI!',
+    finalTag: 'FINAL', freeTag: 'BEBAS',
+    finalTitle: 'KEMENANGAN AKHIR!',
+    finalDesc: 'Kamu menyelesaikan 20 ronde sampai ronde terakhir! Selamat!',
+    restartRounds: 'Mulai dari ronde 1', freeChallenge: 'Tantangan bebas',
+    popFinal: 'RONDE TERAKHIR SELESAI!',
+    modeStage: 'Ronde', nextStage: 'Ronde berikutnya'
+  },
+  vi: {
+    roundWord: 'VÒNG', roundOf: 'VÒNG {n} / {total}', roundsLabel: 'Vòng',
+    clearTitle: 'QUA VÒNG!',
+    finalTag: 'CUỐI', freeTag: 'TỰ DO',
+    finalTitle: 'ĐẠI THẮNG!',
+    finalDesc: 'Bạn đã hoàn thành cả 20 vòng, đến tận vòng cuối cùng! Chúc mừng!',
+    restartRounds: 'Chơi lại từ vòng 1', freeChallenge: 'Thử thách tự do',
+    popFinal: 'HOÀN THÀNH VÒNG CUỐI!',
+    modeStage: 'Vòng', nextStage: 'Vòng tiếp theo'
+  }
+};
+
 (function () {
-  var X = window.KOMI_POP_I18N_EXTRA || {};
   var base = window.KOMI_POP_I18N || {};
-  for (var code in X) {
-    if (!base[code]) continue;
-    for (var k in X[code]) base[code][k] = X[code][k];
+  var bags = [window.KOMI_POP_I18N_EXTRA || {}, window.KOMI_POP_I18N_V2 || {}, window.KOMI_POP_I18N_V3 || {}];
+  for (var s = 0; s < bags.length; s++) {
+    var X = bags[s];
+    for (var code in X) {
+      if (!base[code]) continue;
+      for (var k in X[code]) base[code][k] = X[code][k];
+    }
   }
 })();

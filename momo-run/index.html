@@ -29,7 +29,7 @@
 <link rel="icon" href="./icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=18">
+<link rel="stylesheet" href="./styles.css?v=20">
 </head>
 <body>
 
@@ -80,6 +80,26 @@
         <div class="fever-label" data-i18n="fever">피버</div>
         <div class="fever-bar"><div class="fever-fill" id="feverFill"></div></div>
       </div>
+
+      <!-- 아이템 남은 시간 게이지 (획득했을 때만 보인다) -->
+      <div class="power-row" id="powerRow">
+        <div class="pwr" id="pwrMagnet" hidden>
+          <span class="pwr-ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 4.4h4.1v7.9a2.3 2.3 0 0 0 4.6 0V4.4h4.1v7.9a6.4 6.4 0 0 1-12.8 0z"/></svg>
+          </span>
+          <span class="pwr-meter"><b id="pwrMagnetFill"></b></span>
+        </div>
+        <div class="pwr pwr-shield" id="pwrShield" hidden>
+          <span class="pwr-ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19 6v6.1c0 4.3-3 7.3-7 8.7-4-1.4-7-4.4-7-8.7V6z"/><path d="m8.8 12.1 2.3 2.3 4.2-4.4"/></svg>
+          </span>
+          <span class="pwr-meter"><b id="pwrShieldFill"></b></span>
+        </div>
+        <div class="pwr pwr-double" id="pwrDouble" hidden>
+          <span class="pwr-ico pwr-ico-x2">×2</span>
+          <span class="pwr-meter"><b id="pwrDoubleFill"></b></span>
+        </div>
+      </div>
     </div>
 
     <!-- ── 터치 조작 ──────────────────────────────────── -->
@@ -108,11 +128,13 @@
           <div class="howto-item"><span class="hi j">▲</span><span data-i18n="howtoJump">점프 · 두 번 누르면 2단 점프</span></div>
           <div class="howto-item"><span class="hi s">▼</span><span data-i18n="howtoSlide">슬라이드 · 꾹 누르면 더 길게 숙여요</span></div>
           <div class="howto-item"><span class="hi f">★</span><span data-i18n="howtoFood">길거리 음식을 먹으면 점수·코인·콤보!</span></div>
+          <div class="howto-item"><span class="hi p">◆</span><span data-i18n="howtoPower">아이템: 간식 자석 · 보호막 · 2배 부스터</span></div>
         </div>
 
         <div class="title-btns">
           <button class="btn btn-main" id="btnPlay" type="button" data-i18n="play">달리기 시작</button>
           <button class="btn btn-ghost" id="btnStages" type="button" data-i18n="stages">지역 선택</button>
+          <button class="btn btn-ghost btn-slim" id="btnShop" type="button" data-i18n="wardrobe">코스튬 · 트로피</button>
         </div>
 
         <div class="title-meta">
@@ -146,12 +168,14 @@
           <div><em data-i18n="earned">이번 판</em><b id="clearCoins">0</b></div>
           <div><em data-i18n="best">최고</em><b id="clearBest">0</b></div>
         </div>
+        <p class="bonus-line" id="clearBonus" hidden></p>
         <div class="record-banner" id="clearRecordBanner" hidden>
           <span class="record-badge" id="clearRecordBadge" hidden><i>★</i><b data-i18n="newRecordBadge">NEW RECORD!</b><i>★</i></span>
           <span class="record-gap" id="clearRecordGap"></span>
           <img class="celebrate-art" id="celebrateArt" alt="" data-i18n-alt="celebrateAlt" hidden>
         </div>
         <p class="unlock-line" id="clearUnlock" hidden></p>
+        <p class="fresh-line" id="clearFresh" hidden></p>
         <div class="result-btns">
           <button class="btn btn-main" id="btnNext" type="button" data-i18n="nextStage">다음 지역</button>
           <button class="btn btn-ghost" id="btnRetryClear" type="button" data-i18n="retry">다시 달리기</button>
@@ -175,9 +199,29 @@
           <span class="record-badge small" id="overRecordBadge" hidden><b data-i18n="newRecordBadge">NEW RECORD!</b></span>
           <span class="record-gap" id="overRecordGap"></span>
         </div>
+        <p class="fresh-line" id="overFresh" hidden></p>
         <div class="result-btns">
           <button class="btn btn-main" id="btnRetryOver" type="button" data-i18n="retry">다시 달리기</button>
           <button class="btn btn-ghost" id="btnOverList" type="button" data-i18n="stageList">지역 목록</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 코스튬 · 트로피 ─────────────────────────────── -->
+    <section class="screen screen-shop" id="screenShop" hidden>
+      <div class="shop-head">
+        <button class="round-btn back-btn" id="btnShopBack" type="button" data-i18n-aria="back">←</button>
+        <h2 data-i18n="wardrobe">코스튬 · 트로피</h2>
+        <span class="store-mini"><b id="shopFoods">0</b> <em data-i18n="food">음식</em></span>
+      </div>
+      <div class="shop-scroll">
+        <div class="shop-sec">
+          <h3 data-i18n="costumes">코스튬</h3>
+          <div class="skin-grid" id="skinGrid"></div>
+        </div>
+        <div class="shop-sec">
+          <h3><span data-i18n="trophies">트로피</span> <em class="trophy-count" id="trophyCount"></em></h3>
+          <div class="trophy-grid" id="trophyGrid"></div>
         </div>
       </div>
     </section>
@@ -200,7 +244,7 @@
   </div>
 </div>
 
-<script src="./i18n.js?v=3"></script>
-<script src="./game.js?v=32"></script>
+<script src="./i18n.js?v=4"></script>
+<script src="./game.js?v=43"></script>
 </body>
 </html>

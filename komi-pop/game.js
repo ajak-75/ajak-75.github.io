@@ -22,6 +22,12 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* '이동 {n}회'처럼 숫자를 끼워 넣는 문구 */
+  function tf(key, vars) {
+    var s = t(key);
+    for (var k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
+    return s;
+  }
 
   /* =========================================================
      1. 저장 값 · 언어
@@ -272,6 +278,30 @@
     tone(880, 0.16, 'sine', 0.09, 1560, 0.08);
     vibe(12);
   }
+  /* 줄 폭탄이 생길 때 · 3×3 폭발 · 한 줄 지우기 */
+  function sfxSpecialDrop(kind) {
+    if (kind === 'blast') {
+      tone(420, 0.12, 'square', 0.06, 240);
+      tone(700, 0.14, 'triangle', 0.07, 980, 0.06);
+    } else {
+      tone(740, 0.12, 'triangle', 0.08, 1180);
+      tone(1180, 0.12, 'sine', 0.06, 1560, 0.07);
+    }
+    vibe(14);
+  }
+  function sfxBlast() {
+    kick(1.15);
+    tone(200, 0.34, 'sawtooth', 0.13, 60);
+    noise(0.3, 0.16, 1600);
+    noise(0.2, 0.08, 420, 0.02);
+    vibe([18, 12, 30]);
+  }
+  function sfxLine() {
+    tone(1400, 0.22, 'sawtooth', 0.1, 180);
+    noise(0.24, 0.1, 2600, 0, true);
+    kick(0.85);
+    vibe([25, 18]);
+  }
   function sfxFever() {
     var notes = [523, 659, 784, 1047, 1319];
     for (var i = 0; i < notes.length; i++) tone(notes[i], 0.3, 'sine', 0.11, null, i * 0.075);
@@ -343,6 +373,7 @@
   var clearPanel = $('clearPanel');
   var failPanel = $('failPanel');
   var overPanel = $('overPanel');
+  var finalPanel = $('finalPanel');
   var scoreEl = $('score');
   var bestEl = $('best');
   var bestStat = $('bestStat');
@@ -350,11 +381,16 @@
   var coinValEl = $('coinVal');
   var timeLeftEl = $('timeLeft');
   var timeRing = $('timeRing');
+  var ringCap = $('ringCap');
+  var limitLine = $('limitLine');
+  var boostTimeName = $('boostTimeName');
+  var clearBonusK = $('clearBonusK');
   var comboChip = $('comboChip');
   var comboVal = $('comboVal');
   var feverBar = $('feverBar');
   var feverFill = $('feverFill');
   var finalScoreEl = $('finalScore');
+  var finalRoundScoreEl = $('finalRoundScore');
   var recordLine = $('recordLine');
   var stCombo = $('stCombo');
   var stChain = $('stChain');
@@ -364,12 +400,15 @@
   var againBtn = $('againBtn');
   var goalBar = $('goalBar');
   var stageNumEl = $('stageNum');
+  var stageTotalEl = $('stageTotal');
   var goalList = $('goalList');
   var starGauge = $('starGauge');
   var modeTabs = $('modeTabs');
   var stageCard = $('stageCard');
   var sandboxCard = $('sandboxCard');
   var introStageNum = $('introStageNum');
+  var introStageTotal = $('introStageTotal');
+  var introStageFinal = $('introStageFinal');
   var introGoals = $('introGoals');
   var introStars = $('introStars');
   var introCoin = $('introCoin');
@@ -398,7 +437,17 @@
   var menuFailBtn = $('menuFailBtn');
   var failStageEl = $('failStage');
   var failGoals = $('failGoals');
+  var failTitleEl = $('failTitle');
+  var failDescEl = $('failDesc');
   var failScoreEl = $('failScore');
+  var finalEyebrowEl = $('finalEyebrow');
+  var finalStarsRow = $('finalStarsRow');
+  var finalStarsEl = $('finalStars');
+  var finalCoinsEl = $('finalCoins');
+  var finalClearedEl = $('finalCleared');
+  var finalRestartBtn = $('finalRestartBtn');
+  var finalFreeBtn = $('finalFreeBtn');
+  var finalMenuBtn = $('finalMenuBtn');
 
   /* =========================================================
      3-1. 화면 고정 — 인앱 브라우저(카카오톡·네이버 등) 대응
@@ -471,6 +520,7 @@
   var S_STARS = 'komi_pop_stars_v1';
   var S_COINS = 'komi_pop_coins_v1';
   var S_BADGE = 'komi_pop_badge_v1';
+  var TOTAL_ROUNDS = 20;        /* 1라운드 ~ 20라운드(최종 라운드) */
 
   var starsOf = recallJSON(S_STARS, {});
   if (!starsOf || typeof starsOf !== 'object') starsOf = {};
@@ -480,7 +530,8 @@
   var coinsNew = false;
   if (isNaN(coinBalance) || coinBalance < 0) { coinBalance = 100; coinsNew = true; }
   var maxStage = Math.max(1, parseInt(recall(S_CUR) || '1', 10) || 1);
-  var stageNo = Math.min(maxStage, topStage());
+  /* 앱을 다시 열면 20라운드(최종 라운드)까지는 그 지점에서, 그 뒤 자유 도전은 20라운드에서 시작한다 */
+  var stageNo = Math.min(maxStage, TOTAL_ROUNDS);
   if (coinsNew) saveCoins();
 
   function saveStars() { store(S_STARS, JSON.stringify(starsOf)); }
@@ -488,52 +539,79 @@
   function saveBadges() { store(S_BADGE, JSON.stringify(badgeSet)); }
   function saveStage() { store(S_CUR, String(maxStage)); }
 
-  /* 손으로 설계한 15개 스테이지 */
-  var HAND = [
+  /* ------------------------------------------------------------------
+     라운드 구조 — 1라운드 → 20라운드(최종 라운드).
+     20라운드를 깨면 그랜드 클리어 엔딩이 나오고, 그 뒤는 자유 도전(21라운드~)이다.
+
+     설계 철칙: **미션이 있는 라운드에는 점수 목표를 함께 두지 않는다.**
+     얼음·구슬·특수·콤보 같은 미션을 다 채우면 그 순간 클리어다.
+     점수 목표는 점수 전용 라운드(10·16라운드)에만, 그것도 쾌적하게 닿는 낮은 값으로 둔다.
+     time(초) 또는 moves(이동 횟수) 중 하나로 제한한다.
+     ------------------------------------------------------------------ */
+
+  /* 손으로 설계한 20개 라운드 */
+  var ROUNDS = [
+    /* 1~5: 기본기 — 구슬 이어 터뜨리기 */
     { time: 45, goals: [{ kind: 'bead', type: 1, need: 10 }] },
-    { time: 50, goals: [{ kind: 'bead', type: 4, need: 14 }, { kind: 'combo', need: 2 }] },
-    { time: 50, goals: [{ kind: 'score', need: 800 }] },
-    { time: 55, goals: [{ kind: 'bomb', need: 1 }, { kind: 'score', need: 500 }] },
-    { time: 55, goals: [{ kind: 'ice', need: 6 }, { kind: 'bead', type: 2, need: 12 }] },
-    { time: 50, goals: [{ kind: 'bead', type: 0, need: 18 }] },
-    { time: 55, goals: [{ kind: 'combo', need: 4 }, { kind: 'score', need: 1200 }] },
-    { time: 60, goals: [{ kind: 'ice', need: 10 }, { kind: 'bead', type: 3, need: 15 }] },
-    { time: 55, goals: [{ kind: 'bomb', need: 2 }, { kind: 'score', need: 900 }] },
-    { time: 55, goals: [{ kind: 'score', need: 2000 }] },
-    { time: 60, goals: [{ kind: 'ice', need: 14 }, { kind: 'combo', need: 5 }] },
-    { time: 60, goals: [{ kind: 'bead', type: 3, need: 20 }, { kind: 'bomb', need: 2 }] },
-    { time: 55, goals: [{ kind: 'score', need: 3000 }] },
-    { time: 60, goals: [{ kind: 'ice', need: 18 }, { kind: 'score', need: 2500 }] },
-    { time: 65, goals: [{ kind: 'bomb', need: 3 }, { kind: 'score', need: 4000 }] }
+    { time: 50, goals: [{ kind: 'bead', type: 4, need: 12 }, { kind: 'combo', need: 2 }] },
+    { time: 45, goals: [{ kind: 'bead', type: 0, need: 14 }] },
+    { time: 50, goals: [{ kind: 'special', need: 2 }] },
+    { time: 55, goals: [{ kind: 'ice', need: 6 }, { kind: 'bead', type: 2, need: 8 }] },
+    /* 6~10: 얼음·콤보·이동 제한, 가운데 점수 라운드 */
+    { time: 50, goals: [{ kind: 'bead', type: 3, need: 15 }] },
+    { time: 55, goals: [{ kind: 'combo', need: 4 }] },
+    { time: 60, goals: [{ kind: 'ice', need: 10 }, { kind: 'bead', type: 1, need: 10 }] },
+    { moves: 24, goals: [{ kind: 'bead', type: 0, need: 10 }, { kind: 'special', need: 1 }] },
+    { time: 50, goals: [{ kind: 'score', need: 700 }] },
+    /* 11~15: 얼음이 늘고 폭탄이 등장 */
+    { time: 60, goals: [{ kind: 'ice', need: 12 }, { kind: 'combo', need: 4 }] },
+    { time: 60, goals: [{ kind: 'bead', type: 3, need: 18 }, { kind: 'bomb', need: 2 }] },
+    { moves: 26, goals: [{ kind: 'ice', need: 8 }] },
+    { time: 65, goals: [{ kind: 'ice', need: 14 }, { kind: 'special', need: 2 }] },
+    { time: 65, goals: [{ kind: 'bomb', need: 3 }, { kind: 'bead', type: 4, need: 14 }] },
+    /* 16~19: 후반 — 점수 라운드 하나, 그 뒤로는 미션만 */
+    { time: 60, goals: [{ kind: 'score', need: 1000 }] },
+    { time: 70, goals: [{ kind: 'ice', need: 16 }, { kind: 'bead', type: 0, need: 12 }] },
+    { time: 70, goals: [{ kind: 'special', need: 3 }, { kind: 'combo', need: 5 }] },
+    { time: 75, goals: [{ kind: 'ice', need: 16 }, { kind: 'bead', type: 2, need: 12 }] },
+    /* 20: 최종 라운드 — 얼음과 특수 블록을 모두 써야 하는 피날레 */
+    { time: 85, goals: [{ kind: 'ice', need: 14 }, { kind: 'special', need: 3 }], final: true }
   ];
 
-  /* 16탄부터는 자동 생성 — 끝없이 도전 */
+  /* 21라운드부터는 자동 생성 — 라운드 클리어 이후의 자유 도전(점수 목표 없음) */
   function autoStage(n) {
-    var k = n - 15;
+    var k = n - TOTAL_ROUNDS;
     var bump = Math.floor((k - 1) / 5);
-    var time = Math.max(48, 65 - Math.floor(k / 3));
-    var p = (n - 16) % 5;
+    var time = Math.max(55, 75 - Math.floor(k / 3));
+    var p = (n - 21) % 5;
     var goals;
     if (p === 0) {
-      goals = [{ kind: 'score', need: 3500 + bump * 600 }, { kind: 'bead', type: (n * 2) % 5, need: Math.min(32, 18 + bump * 2) }];
+      goals = [{ kind: 'bead', type: (n * 2) % 5, need: Math.min(30, 16 + bump * 2) }, { kind: 'combo', need: 4 + Math.min(4, bump) }];
     } else if (p === 1) {
-      goals = [{ kind: 'ice', need: Math.min(30, 12 + bump * 2) }, { kind: 'combo', need: 4 + Math.min(4, bump) }];
+      goals = [{ kind: 'ice', need: Math.min(26, 12 + bump * 2) }, { kind: 'combo', need: 4 + Math.min(4, bump) }];
     } else if (p === 2) {
-      goals = [{ kind: 'bomb', need: 2 + Math.min(3, bump) }, { kind: 'score', need: 3000 + bump * 500 }];
+      goals = [{ kind: 'special', need: 2 + Math.min(3, bump) }, { kind: 'bomb', need: 1 + Math.min(2, bump) }];
     } else if (p === 3) {
-      goals = [{ kind: 'ice', need: Math.min(30, 16 + bump * 2) }, { kind: 'score', need: 3800 + bump * 600 }];
+      goals = [{ kind: 'ice', need: Math.min(26, 14 + bump * 2) }, { kind: 'bead', type: (n + 1) % 5, need: Math.min(26, 14 + bump * 2) }];
     } else {
       goals = [
-        { kind: 'bead', type: n % 5, need: Math.min(34, 22 + bump * 2) },
-        { kind: 'bead', type: (n + 2) % 5, need: Math.min(30, 16 + bump * 2) }
+        { kind: 'bead', type: n % 5, need: Math.min(30, 20 + bump * 2) },
+        { kind: 'bead', type: (n + 2) % 5, need: Math.min(26, 14 + bump * 2) }
       ];
     }
+    /* 5판마다 한 번은 이동 횟수로 제한한다 */
+    if (p === 4) return { moves: 26 + Math.min(8, bump * 2), goals: goals, auto: true };
     return { time: time, goals: goals, auto: true };
   }
 
   function stageDef(n) {
-    if (n >= 1 && n <= HAND.length) return HAND[n - 1];
+    if (n >= 1 && n <= ROUNDS.length) return ROUNDS[n - 1];
     return autoStage(n);
+  }
+
+  /* 표시용 — '3 / 20', 21라운드부터는 '21 / ∞' */
+  function roundTotalText(n) {
+    return n <= TOTAL_ROUNDS ? '/ ' + TOTAL_ROUNDS : '/ ∞';
   }
 
   /* 도감 배지 — 마일스톤 스테이지 최초 클리어 시 해금 */
@@ -573,6 +651,7 @@
     { key: 'pink', file: 'chars/bead-4.webp', color: '#EF5DA8' }
   ];
   var MAX_BEADS = 50;
+  var MAX_SPECIALS = 6;          /* 줄·3×3 블록이 판을 점령하지 않도록 동시에 6개까지만 */
   var GRAV = 2100;
   var REST = 0.16;
   var FEVER_DUR = 10;
@@ -726,6 +805,9 @@
   var finishing = false, finishDelay = 0;
   var boostBomb = false, boostTime = false;
   var starsWon = 0, coinsWon = 0, bonusWon = 0, appearedBadge = null;
+  var movesMode = false, moveLimit = 0, movesLeft = 0, lastMoves = -1, endTimer = 0;
+  var specialsPopped = 0, lineClears = 0, fxChain = 0, fxTimer = 0, tipped = {};
+  var beams = [];
   var albumOpen = false;
   var lastHint = 0;
 
@@ -758,7 +840,7 @@
 
     for (var i = 0; i < beads.length; i++) {
       var b = beads[i];
-      b.r = b.bomb ? R * 1.16 : R;
+      b.r = b.bomb ? R * 1.16 : (b.sp === 'blast' ? R * 1.06 : R);
       b.x = clamp(b.x, left + b.r, right - b.r);
       b.y = clamp(b.y, -b.r * 3, floorY - b.r);
     }
@@ -766,11 +848,47 @@
 
   function makeBead(type, x, y, bomb) {
     return {
-      id: ++uid, type: type, bomb: !!bomb, ice: false,
+      id: ++uid, type: type, bomb: !!bomb, sp: null, colorType: type, ice: false,
       x: x, y: y, vx: 0, vy: 0,
       r: bomb ? R * 1.16 : R,
       scale: 1, flash: 0, crack: 0
     };
+  }
+
+  /* 특수 블록 — 줄(row·col)과 3×3(blast). 무지개(rainbow)는 기존 황금 폭탄(bomb)을 쓴다. */
+  function makeSpecial(kind, x, y, colorType) {
+    var b = makeBead(-1, x, y, false);
+    b.sp = kind;
+    b.colorType = (colorType >= 0 && colorType < TYPES.length) ? colorType : 0;
+    b.r = R * (kind === 'blast' ? 1.06 : 1);
+    return b;
+  }
+
+  function specialCount() {
+    var c = 0;
+    for (var i = 0; i < beads.length; i++) if (beads[i].bomb || beads[i].sp) c++;
+    return c;
+  }
+
+  function spawnSpecial(kind, x, y, colorType) {
+    if (kind === 'rainbow') { dropBomb(x, y); return; }
+    if (specialCount() >= MAX_SPECIALS) return;
+    var b = makeSpecial(kind, clamp(x, left + R, right - R),
+      clamp(y, R * 2.2, floorY - R * 1.2), colorType);
+    b.vy = -70;
+    b.scale = 0.3;
+    beads.push(b);
+    var col = kind === 'blast' ? '#FF8A1A' : TYPES[b.colorType].color;
+    waves.push({ x: b.x, y: b.y, r: R * 0.4, r1: R * 2.1, t: 0, dur: 0.45, color: col });
+    sfxSpecialDrop(kind);
+    tipSpecial(kind);
+  }
+
+  function tipSpecial(kind) {
+    if (tipped[kind]) return;
+    tipped[kind] = 1;
+    var key = (kind === 'row' || kind === 'col') ? 'tipRow' : kind === 'blast' ? 'tipBlast' : 'tipRainbow';
+    pushPop(t(key), W / 2, H * 0.17, '#6D3BBF', 19);
   }
 
   function fillBoard() {
@@ -905,7 +1023,7 @@
         }
         return;
       }
-      if (cand.bomb || cand.type !== chainType) continue;
+      if (cand.bomb || cand.sp || cand.type !== chainType) continue;
       var dd = Math.hypot(cand.x - last.x, cand.y - last.y);
       if (dd > (cand.r + last.r) * 1.8) continue;
       chain.push(cand);
@@ -939,9 +1057,9 @@
     if (b) qaEv.hits++;
     if (!b) return;
     try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
-    if (b.bomb) {
-      b.exploded = true;
-      boomQueue.push({ b: b, t: 0 });
+    if (b.bomb || b.sp) {
+      queueSpecial(b, 0);
+      sfxClick();
       return;
     }
     dragging = true;
@@ -1000,8 +1118,14 @@
     var tp = TYPES[chainType] || TYPES[0];
     var gain = 0;
 
-    var cx = 0, cy = 0;
-    for (i = 0; i < n; i++) { cx += chain[i].x; cy += chain[i].y; }
+    var cx = 0, cy = 0, minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (i = 0; i < n; i++) {
+      cx += chain[i].x; cy += chain[i].y;
+      if (chain[i].x < minX) minX = chain[i].x;
+      if (chain[i].x > maxX) maxX = chain[i].x;
+      if (chain[i].y < minY) minY = chain[i].y;
+      if (chain[i].y > maxY) maxY = chain[i].y;
+    }
     cx /= n; cy /= n;
 
     if (np > 0) {
@@ -1018,6 +1142,7 @@
       addFever(5 + np * 1.4);
       pending = Math.min(14, pending + np);
       spawnTimer = Math.min(spawnTimer, 0.02);
+      if (movesMode) useMove();
     }
 
     for (i = 0; i < np; i++) {
@@ -1046,15 +1171,23 @@
       }
     }
 
+    /* 연결 길이에 따라 특수 블록을 만든다 — 4: 줄, 5~6: 3×3, 7+: 무지개 */
+    if (np >= 4) {
+      var horiz = (maxX - minX) >= (maxY - minY);
+      if (np >= 7) spawnSpecial('rainbow', cx, cy, chainType);
+      else if (np >= 5) spawnSpecial('blast', cx, cy, chainType);
+      else spawnSpecial(horiz ? 'row' : 'col', cx, cy, chainType);
+    }
+
     if (np > 0) {
       texts.push({
         x: cx, y: cy - R * 0.45, text: '+' + fmt(gain), t: 0, dur: 0.9,
         color: tp.color, size: 16 + Math.min(9, np)
       });
-      if (np >= 4) {
-        var word = np >= 7 ? t('popAmazing') : np === 6 ? t('popGreat') : t('popGood');
-        var wsize = np >= 7 ? 27 : 30;
-        pushPop(word, cx, cy - R * 1.7, '#E22F76', wsize);
+      var word = np >= 7 ? t('popAmazing') : np >= 5 ? t('popGreat') : np >= 4 ? t('popGood') : '';
+      if (word) pushPop(word, cx, cy - R * 1.9, '#E22F76', np >= 7 ? 27 : 30);
+      if (combo >= 2) {
+        pushPop(tf('comboWord', { n: combo }), cx, cy - R * (word ? 3.5 : 2.7), '#C2185B', 20 + Math.min(8, combo * 2));
       }
       sfxPop(np);
       shake(0.16 + Math.min(0.26, np * 0.014), 3 + Math.min(7, np));
@@ -1062,7 +1195,6 @@
       shake(0.18, 4);
     }
 
-    if (np >= bombThreshold()) dropBomb(cx);
     if (combo >= 2) pulseCombo();
     else hideCombo();
 
@@ -1076,17 +1208,65 @@
   /* =========================================================
      9. 폭탄 · 피버
      ========================================================= */
-  function bombThreshold() {
-    var g = goalOf('bomb');
-    return g ? 6 : 7;
-  }
-
-  function dropBomb(x) {
-    var b = makeBead(-1, clamp(x, left + R * 1.4, right - R * 1.4), -R * 1.8, true);
-    b.vy = 90;
+  function dropBomb(x, y) {
+    var fromSky = (y == null);
+    var b = makeBead(-1, clamp(x, left + R * 1.4, right - R * 1.4),
+      fromSky ? -R * 1.8 : clamp(y, R * 1.6, floorY - R * 1.2), true);
+    b.sp = 'rainbow';
+    b.vy = fromSky ? 90 : -50;
     b.scale = 0.3;
     beads.push(b);
     sfxBombDrop();
+    tipSpecial('rainbow');
+  }
+
+  /* 한 구슬을 판에서 없애고 파편·유령을 남긴다 */
+  function removeBead(o, color) {
+    var idx = beads.indexOf(o);
+    if (idx >= 0) beads.splice(idx, 1);
+    ghosts.push({ x: o.x, y: o.y, r: o.r, type: o.type, bomb: !!o.bomb, t: 0, dur: 0.34, delay: 0 });
+    burst(o.x, o.y, color || (o.bomb ? '#FFD75E' : TYPES[Math.max(0, o.type)].color), 5);
+    if (!o.bomb && o.type >= 0) poppedByType[o.type] = (poppedByType[o.type] || 0) + 1;
+  }
+
+  /* 이미 터진 특수 블록은 다시 큐에 넣지 않는다 */
+  function queueSpecial(b, delay) {
+    if (b._fired) return;
+    for (var i = 0; i < boomQueue.length; i++) if (boomQueue[i].b === b) return;
+    boomQueue.push({ b: b, t: delay || 0 });
+  }
+
+  /* 연쇄 폭발 카운터 — 1.15초 안에 이어 터지면 연쇄 ×n */
+  function bumpFxChain(x, y) {
+    if (fxTimer > 0) fxChain++; else fxChain = 1;
+    fxTimer = 1.15;
+    if (fxChain >= 2) {
+      pushPop(tf('chainWord', { n: fxChain }), x, y - R * (1.05 + Math.min(1.2, fxChain * 0.12)), '#6D3BBF', 18 + Math.min(10, fxChain * 2));
+      tone(520 + fxChain * 80, 0.12, 'triangle', 0.08);
+      addFever(4 + fxChain * 2);
+    }
+  }
+
+  function fireSpecial(b) {
+    if (b._fired) return;
+    b._fired = true;
+    bumpFxChain(b.x, b.y);
+    if (!b.bomb && b.sp === 'blast') { doBlast(b); return; }
+    if (!b.bomb && (b.sp === 'row' || b.sp === 'col')) { doLine(b, b.sp); return; }
+    doExplode(b);
+  }
+
+  /* 이동 제한 스테이지에서 한 수를 쓴다 */
+  function useMove() {
+    movesLeft = Math.max(0, movesLeft - 1);
+    lastMoves = -1;
+    updateTimerUI();
+    if (movesLeft === 3 || movesLeft === 1) {
+      pushPop(tf('movesLow', { n: movesLeft }), W / 2, H * 0.24, '#D3174A', 21);
+      sfxTick();
+      shake(0.18, 4);
+    }
+    if (movesLeft <= 0 && state === 'play' && !finishing) endTimer = 0.6;
   }
 
   function doExplode(b) {
@@ -1100,18 +1280,13 @@
       var d = Math.hypot(o.x - b.x, o.y - b.y);
       if (d > rad) continue;
       if (o.ice) { crackIce(o, false); continue; }
-      beads.splice(i, 1);
-      ghosts.push({ x: o.x, y: o.y, r: o.r, type: o.type, bomb: o.bomb, t: 0, dur: 0.34, delay: 0 });
-      burst(o.x, o.y, o.bomb ? '#FFD75E' : TYPES[Math.max(0, o.type)].color, 5);
-      if (!o.bomb) poppedByType[o.type] = (poppedByType[o.type] || 0) + 1;
+      removeBead(o, o.bomb ? '#FFD75E' : null);
       killed++;
-      if (o.bomb && !o.exploded) {
-        o.exploded = true;
-        boomQueue.push({ b: o, t: 0.14 });
-      }
+      if (o.bomb || o.sp) queueSpecial(o, 0.14);
     }
 
     bombsPopped++;
+    specialsPopped++;
     var gain = Math.round((20 + killed * 18) * (feverLeft > 0 ? 2 : 1));
     score += gain;
     poppedTotal += killed;
@@ -1129,6 +1304,83 @@
     sfxBomb();
 
     pending = Math.min(22, pending + killed);
+    spawnTimer = Math.min(spawnTimer, 0.05);
+    updateScoreUI();
+    bumpEl(scoreEl);
+    refreshGoals();
+  }
+
+  /* 3×3 폭탄 — 주변 3줄×3칸을 한 번에 터뜨린다 */
+  function doBlast(b) {
+    var idx = beads.indexOf(b);
+    if (idx >= 0) beads.splice(idx, 1);
+    var rx = R * 2.18, ry = R * 1.95;
+    var killed = 0;
+
+    for (var i = beads.length - 1; i >= 0; i--) {
+      var o = beads[i];
+      if (Math.abs(o.x - b.x) > rx || Math.abs(o.y - b.y) > ry) continue;
+      if (o.ice) { crackIce(o, false); continue; }
+      removeBead(o, '#FFB65C');
+      killed++;
+      if (o.bomb || o.sp) queueSpecial(o, 0.1);
+    }
+
+    bombsPopped++;
+    specialsPopped++;
+    var gain = Math.round((30 + killed * 16) * (feverLeft > 0 ? 2 : 1));
+    score += gain;
+    poppedTotal += killed;
+    pushPop(t('popBoom'), b.x, b.y - R * 1.15, '#E87400', 27);
+    texts.push({ x: b.x, y: b.y + R * 0.55, text: '+' + fmt(gain), t: 0, dur: 0.95, color: '#D97706', size: 20 });
+    waves.push({ x: b.x, y: b.y, r: R * 0.5, r1: R * 2.6, t: 0, dur: 0.5, color: '#FFA23D' });
+    waves.push({ x: b.x, y: b.y, r: R * 0.2, r1: R * 3.2, t: 0, dur: 0.72, color: '#FFE0A8' });
+    for (var c = 0; c < 24; c++) burst(b.x, b.y, c % 3 ? '#FFC46B' : '#FFF0C9', 1, c % 4 === 0);
+    flash = Math.max(flash, 0.5);
+    shake(0.42, 11);
+    sfxBlast();
+    pending = Math.min(20, pending + killed);
+    spawnTimer = Math.min(spawnTimer, 0.05);
+    updateScoreUI();
+    bumpEl(scoreEl);
+    refreshGoals();
+  }
+
+  /* 줄 폭탄 — 가로 또는 세로 한 줄을 통째로 지운다 */
+  function doLine(b, dir) {
+    var idx = beads.indexOf(b);
+    if (idx >= 0) beads.splice(idx, 1);
+    var band = R * 1.06;
+    var killed = 0;
+
+    for (var i = beads.length - 1; i >= 0; i--) {
+      var o = beads[i];
+      var off = dir === 'row' ? Math.abs(o.y - b.y) : Math.abs(o.x - b.x);
+      if (off > band) continue;
+      if (o.ice) { crackIce(o, false); continue; }
+      removeBead(o, null);
+      killed++;
+      if (o.bomb || o.sp) queueSpecial(o, 0.1);
+    }
+
+    specialsPopped++;
+    lineClears++;
+    var col = TYPES[b.colorType] ? TYPES[b.colorType].color : '#FF5D9B';
+    var gain = Math.round((25 + killed * 14) * (feverLeft > 0 ? 2 : 1));
+    score += gain;
+    poppedTotal += killed;
+    pushPop(t('popLine'), b.x, b.y - R * 1.2, '#B0468F', 26);
+    texts.push({ x: b.x, y: b.y + R * 0.6, text: '+' + fmt(gain), t: 0, dur: 0.95, color: col, size: 20 });
+    if (dir === 'row') beams.push({ x0: 0, y0: b.y, x1: W, y1: b.y, t: 0, dur: 0.44, color: col });
+    else beams.push({ x0: b.x, y0: 0, x1: b.x, y1: H, t: 0, dur: 0.44, color: col });
+    for (var s = 0; s < 18; s++) {
+      var px = dir === 'row' ? rnd(0, W) : b.x;
+      var py = dir === 'row' ? b.y : rnd(0, H);
+      burst(px, py, s % 2 ? col : '#FFFFFF', 1, s % 5 === 0);
+    }
+    shake(0.3, 8);
+    sfxLine();
+    pending = Math.min(20, pending + killed);
     spawnTimer = Math.min(spawnTimer, 0.05);
     updateScoreUI();
     bumpEl(scoreEl);
@@ -1250,7 +1502,7 @@
      ========================================================= */
   function nextType() {
     var counts = [0, 0, 0, 0, 0], i;
-    for (i = 0; i < beads.length; i++) if (!beads[i].bomb) counts[beads[i].type]++;
+    for (i = 0; i < beads.length; i++) if (!beads[i].bomb && beads[i].type >= 0) counts[beads[i].type]++;
     var min = Infinity;
     for (i = 0; i < counts.length; i++) if (counts[i] < min) min = counts[i];
     var pool = [];
@@ -1319,6 +1571,7 @@
       case 'combo': return comboPeak;
       case 'bomb': return bombsPopped;
       case 'ice': return iceBroken;
+      case 'special': return specialsPopped;
     }
     return 0;
   }
@@ -1331,6 +1584,7 @@
     if (g.kind === 'bomb') return '<img class="goal-ico" src="./chars/bomb.webp" alt="" width="16" height="16">';
     if (g.kind === 'ice') return '<i class="goal-glyph ice">❄</i>';
     if (g.kind === 'score') return '<i class="goal-glyph star">★</i>';
+    if (g.kind === 'special') return '<i class="goal-glyph special">✦</i>';
     return '<i class="goal-glyph combo">×</i>';
   }
   function buildGoalChips(container, list) {
@@ -1381,8 +1635,13 @@
     }
   }
 
+  function limitFrac() {
+    if (movesMode) return moveLimit > 0 ? movesLeft / moveLimit : 0;
+    return timeLimit > 0 ? timeLeft / timeLimit : 0;
+  }
+
   function starPreview() {
-    var frac = timeLimit > 0 ? timeLeft / timeLimit : 0;
+    var frac = limitFrac();
     return frac >= 0.45 ? 3 : frac >= 0.22 ? 2 : 1;
   }
   function paintStars(el, n, animate) {
@@ -1417,12 +1676,33 @@
   }
 
   function updateTimerUI() {
+    if (movesMode) {
+      if (movesLeft === lastMoves) return;
+      lastMoves = movesLeft;
+      var mv = Math.max(0, movesLeft);
+      timeLeftEl.textContent = String(mv);
+      timeRing.style.setProperty('--p', clamp((moveLimit ? mv / moveLimit : 0) * 100, 0, 100).toFixed(1));
+      timeRing.classList.add('moves', 'has-cap');
+      timeRing.classList.toggle('low', mv <= 3);
+      if (ringCap) { ringCap.hidden = false; ringCap.textContent = t('moves'); }
+      timeRing.setAttribute('aria-label', tf('limitMoves', { n: mv }));
+      if (MODE === 'stage' && state === 'play' && !finishing) paintStarGauge();
+      if (mv <= 3 && mv > 0) {
+        timeRing.classList.remove('tick');
+        void timeRing.offsetWidth;
+        timeRing.classList.add('tick');
+      }
+      return;
+    }
+    timeRing.classList.remove('moves', 'has-cap');
+    if (ringCap) ringCap.hidden = true;
     var sec = Math.ceil(timeLeft);
     if (sec === lastSec) return;
     lastSec = sec;
     timeLeftEl.textContent = sec;
     timeRing.style.setProperty('--p', clamp((timeLeft / timeLimit) * 100, 0, 100).toFixed(1));
     timeRing.classList.toggle('low', timeLeft <= 10);
+    timeRing.setAttribute('aria-label', tf('limitTime', { n: sec }));
     if (MODE === 'stage' && state === 'play' && !finishing) paintStarGauge();
     if (timeLeft <= 5 && sec > 0) {
       timeRing.classList.remove('tick');
@@ -1448,6 +1728,9 @@
       boostTimeBtn.setAttribute('aria-pressed', boostTime ? 'true' : 'false');
       boostTimeBtn.classList.toggle('off', !boostTime && coinBalance < needT);
     }
+    /* 이동 제한 스테이지에서는 +10초가 +3이동으로 바뀐다 */
+    if (boostTimeBtn) boostTimeBtn.classList.toggle('moves-mode', movesMode);
+    if (boostTimeName) boostTimeName.textContent = movesMode ? tf('boostMoves', { n: 3 }) : t('boostTime');
   }
 
   function paintModeTabs() {
@@ -1467,7 +1750,11 @@
   function paintIntroStage() {
     var def = stageDef(stageNo);
     if (stageNumEl) stageNumEl.textContent = stageNo;
+    if (stageTotalEl) stageTotalEl.textContent = roundTotalText(stageNo);
     if (introStageNum) introStageNum.textContent = stageNo;
+    if (introStageTotal) introStageTotal.textContent = roundTotalText(stageNo);
+    if (introStageFinal) introStageFinal.hidden = stageNo !== TOTAL_ROUNDS;
+    movesMode = MODE === 'stage' && !!def.moves;
     if (introGoals) {
       var tmp = def.goals.map(function (g) { return { kind: g.kind, type: g.type, need: g.need }; });
       buildGoalChips(introGoals, tmp);
@@ -1484,11 +1771,21 @@
     }
     if (starGauge) paintStars(starGauge, 3, false);
     paintBoosters();
+    if (limitLine) limitLine.hidden = MODE !== 'stage';
     if (MODE === 'stage') {
-      /* 시작 화면에서도 제한시간·목표를 실제값으로 보여 준다 */
-      var tl = def.time + (boostTime ? 10 : 0);
-      if (timeLimit !== tl || timeLeft !== tl) {
-        timeLimit = tl; timeLeft = tl; lastSec = -1;
+      /* 시작 화면에서도 제한시간/이동 횟수·목표를 실제값으로 보여 준다 */
+      if (movesMode) {
+        moveLimit = def.moves + (boostTime ? 3 : 0);
+        movesLeft = moveLimit;
+        timeLimit = 0; timeLeft = 0;
+      } else {
+        timeLimit = def.time + (boostTime ? 10 : 0);
+        timeLeft = timeLimit;
+      }
+      lastSec = -1; lastMoves = -1;
+      if (limitLine) {
+        limitLine.classList.toggle('moves', movesMode);
+        limitLine.textContent = movesMode ? tf('limitMoves', { n: moveLimit }) : tf('limitTime', { n: timeLimit });
       }
       updateTimerUI();
       buildGoalChips(goalList, tmpGoals(def));
@@ -1522,22 +1819,33 @@
         html += '<div class="badge' + (got ? ' got' : '') + '">' +
           '<span class="badge-ico"><img src="' + b.img + '" alt="" width="34" height="34"></span>' +
           '<span class="badge-name">' + (got ? t(b.key) : t('locked')) + '</span>' +
-          '<span class="badge-stage">' + t('stageWord') + ' ' + b.stage + '</span>' +
+          '<span class="badge-stage">' + t('roundWord') + ' ' + b.stage + '</span>' +
           '</div>';
       }
       badgeGrid.innerHTML = html;
     }
 
     if (stageGrid) {
-      var top = Math.max(maxStage, 1);
+      /* 1라운드~20라운드(최종 라운드)를 항상 다 보여 준다 — 끝이 보이는 진행 표 */
+      var opened = Math.max(maxStage, 1);
+      var last = Math.max(TOTAL_ROUNDS, opened);
       var out = '';
-      for (var n = 1; n <= top; n++) {
+      for (var n = 1; n <= last; n++) {
         var st = starsOf[n] || 0;
-        var cls = n === stageNo ? 'stage-cell cur' : 'stage-cell';
-        out += '<button type="button" class="' + cls + '" data-stage="' + n + '">' +
-          '<b>' + n + '</b><span class="cell-stars">' + starText(st) + '</span></button>';
+        var isLast = n === TOTAL_ROUNDS;
+        var cls = 'stage-cell' + (n === stageNo ? ' cur' : '') + (isLast ? ' final' : '') + (n > opened ? ' locked' : '');
+        var tag = isLast ? '<span class="cell-final">' + t('finalTag') + '</span>' : '';
+        if (n <= opened) {
+          out += '<button type="button" class="' + cls + '" data-stage="' + n + '">' +
+            '<b>' + n + '</b>' + tag + '<span class="cell-stars">' + starText(st) + '</span></button>';
+        } else {
+          out += '<div class="' + cls + '"><b>' + n + '</b>' + tag +
+            '<span class="cell-stars">' + t('locked') + '</span></div>';
+        }
       }
-      out += '<div class="stage-cell next"><b>' + (top + 1) + '</b><span class="cell-stars">' + t('locked') + '</span></div>';
+      if (opened > TOTAL_ROUNDS) {
+        out += '<div class="stage-cell next"><b>∞</b><span class="cell-stars">' + t('freeTag') + '</span></div>';
+      }
       stageGrid.innerHTML = out;
       stageGrid.onclick = function (ev) {
         var el = ev.target;
@@ -1561,10 +1869,12 @@
 
   function repaintAfterLang() {
     if (goalList) paintGoalChips();
+    if (ringCap && movesMode) ringCap.textContent = t('moves');
     if (introPanel && !introPanel.hidden) paintIntroStage();
     if (albumModal && !albumModal.hidden) paintAlbum();
     if (clearPanel && !clearPanel.hidden) paintClearPanel();
     if (failPanel && !failPanel.hidden) paintFailPanel();
+    if (finalPanel && !finalPanel.hidden) paintFinalPanel();
   }
 
   /* =========================================================
@@ -1574,7 +1884,9 @@
     score = 0; combo = 0; comboT = 0; maxCombo = 1; comboPeak = 0; maxChain = 0; poppedTotal = 0;
     feverGauge = 0; feverLeft = 0; lastSec = -1;
     pending = 0; spawnTimer = 0;
-    iceBroken = 0; bombsPopped = 0;
+    iceBroken = 0; bombsPopped = 0; specialsPopped = 0; lineClears = 0;
+    fxChain = 0; fxTimer = 0; endTimer = 0; lastMoves = -1;
+    beams.length = 0;
     poppedByType = [0, 0, 0, 0, 0];
     finishing = false; finishDelay = 0;
     acc = 0;
@@ -1592,8 +1904,16 @@
     if (num) stageNo = num;
     var def = stageDef(stageNo);
     resetRound();
-    timeLimit = def.time + (boostTime ? 10 : 0);
-    timeLeft = timeLimit;
+    movesMode = !!def.moves;
+    if (movesMode) {
+      moveLimit = def.moves + (boostTime ? 3 : 0);
+      movesLeft = moveLimit;
+      timeLimit = 0; timeLeft = 0;
+    } else {
+      moveLimit = 0; movesLeft = 0;
+      timeLimit = def.time + (boostTime ? 10 : 0);
+      timeLeft = timeLimit;
+    }
     goals = def.goals.map(function (g) {
       return { kind: g.kind, type: (g.type == null ? -1 : g.type), need: g.need };
     });
@@ -1606,6 +1926,7 @@
     boostBomb = false; boostTime = false;
 
     stageNumEl.textContent = stageNo;
+    if (stageTotalEl) stageTotalEl.textContent = roundTotalText(stageNo);
     paintStarGauge();
     paintModeTabs();
     updateCoinUI();
@@ -1621,6 +1942,7 @@
     if (!ready) return;
     MODE = 'sandbox';
     resetRound();
+    movesMode = false; moveLimit = 0; movesLeft = 0;
     goals = [];
     timeLimit = 60;
     timeLeft = 60;
@@ -1640,6 +1962,7 @@
     if (clearPanel) clearPanel.hidden = which !== 'clear';
     if (failPanel) failPanel.hidden = which !== 'fail';
     if (overPanel) overPanel.hidden = which !== 'over';
+    if (finalPanel) finalPanel.hidden = which !== 'final';
   }
 
   function showIntro() {
@@ -1654,7 +1977,7 @@
     updateCoinUI();
     paintStarGauge();
     if (bestIntroEl) bestIntroEl.textContent = fmt(best);
-    if (MODE === 'stage') { goalBar.hidden = false; stageNumEl.textContent = stageNo; }
+    if (MODE === 'stage') { goalBar.hidden = false; stageNumEl.textContent = stageNo; if (stageTotalEl) stageTotalEl.textContent = roundTotalText(stageNo); }
   }
 
   function finishStage() {
@@ -1663,9 +1986,9 @@
     dragging = false;
     chain = []; chainType = -1;
 
-    var frac = timeLimit > 0 ? timeLeft / timeLimit : 0;
+    var frac = limitFrac();
     starsWon = frac >= 0.45 ? 3 : frac >= 0.22 ? 2 : 1;
-    bonusWon = Math.round(timeLeft * 8);
+    bonusWon = movesMode ? Math.round(movesLeft * 15) : Math.round(timeLeft * 8);
     score += bonusWon;
 
     var prev = starsOf[stageNo] || 0;
@@ -1682,22 +2005,59 @@
     if (bd && !badgeSet[bd.id]) { badgeSet[bd.id] = 1; saveBadges(); appearedBadge = bd; }
 
     paintStarGauge();
-    paintClearPanel();
-    overlay.hidden = false;
-    setPanel('clear');
     updateScoreUI();
     updateCoinUI();
+    overlay.hidden = false;
+
+    /* 20라운드(최종 라운드)를 깨면 그랜드 클리어 엔딩 */
+    if (stageNo === TOTAL_ROUNDS) {
+      paintFinalPanel();
+      setPanel('final');
+      sfxClear();
+      for (var f = 0; f < 80; f++) confetti();
+      for (var g = 0; g < 3; g++) {
+        waves.push({ x: rnd(W * 0.2, W * 0.8), y: rnd(H * 0.2, H * 0.6), r: R, r1: R * 9, t: 0, dur: 1.1, color: '#FFD75E' });
+      }
+      flash = Math.max(flash, 0.6);
+      pushPop(t('popFinal'), W / 2, H * 0.38, '#C98206', 24);
+      return;
+    }
+
+    paintClearPanel();
+    setPanel('clear');
     sfxClear();
     for (var i = 0; i < 46; i++) confetti();
     flash = Math.max(flash, 0.4);
     pushPop(t('popClear'), W / 2, H * 0.4, '#E22F76', 26);
   }
 
+  /* 20라운드까지 모은 별·클리어 수 */
+  function totalStarsUpTo(maxN) {
+    var total = 0;
+    for (var n = 1; n <= maxN; n++) total += starsOf[n] || 0;
+    return total;
+  }
+  function clearedCountUpTo(maxN) {
+    var c = 0;
+    for (var n = 1; n <= maxN; n++) if ((starsOf[n] || 0) > 0) c++;
+    return c;
+  }
+
+  function paintFinalPanel() {
+    if (finalEyebrowEl) finalEyebrowEl.textContent = tf('roundOf', { n: TOTAL_ROUNDS, total: TOTAL_ROUNDS });
+    if (finalStarsRow) paintStars(finalStarsRow, starsWon, true);
+    if (finalRoundScoreEl) finalRoundScoreEl.textContent = fmt(score);
+    if (finalStarsEl) finalStarsEl.textContent = fmt(totalStarsUpTo(TOTAL_ROUNDS));
+    if (finalCoinsEl) finalCoinsEl.textContent = fmt(coinBalance);
+    if (finalClearedEl) finalClearedEl.textContent = clearedCountUpTo(TOTAL_ROUNDS) + ' / ' + TOTAL_ROUNDS;
+  }
+
   function paintClearPanel() {
-    if (clearStageEl) clearStageEl.textContent = t('stageWord') + ' ' + stageNo;
+    if (clearStageEl) clearStageEl.textContent = tf('roundOf', { n: stageNo, total: TOTAL_ROUNDS });
     if (clearScoreEl) clearScoreEl.textContent = fmt(score);
     if (clearStarsEl) paintStars(clearStarsEl, starsWon, true);
     if (clearCoinsEl) clearCoinsEl.textContent = '+' + fmt(coinsWon);
+    if (clearBonusK) clearBonusK.textContent = movesMode ? t('movesBonus') : t('timeBonus');
     if (clearBonusEl) clearBonusEl.textContent = '+' + fmt(bonusWon);
     if (clearBadgeEl) {
       if (appearedBadge) {
@@ -1715,6 +2075,9 @@
     dragging = false;
     chain = []; chainType = -1;
     timeLeft = 0;
+    movesLeft = 0;
+    lastMoves = -1;
+    endTimer = 0;
     feverLeft = 0;
     feverGauge = 0;
     updateTimerUI();
@@ -1726,7 +2089,9 @@
   }
 
   function paintFailPanel() {
-    if (failStageEl) failStageEl.textContent = t('stageWord') + ' ' + stageNo;
+    if (failStageEl) failStageEl.textContent = tf('roundOf', { n: stageNo, total: TOTAL_ROUNDS });
+    if (failTitleEl) failTitleEl.textContent = movesMode ? t('failTitleMoves') : t('failTitle');
+    if (failDescEl) failDescEl.textContent = movesMode ? t('failDescMoves') : t('failDesc');
     if (failScoreEl) failScoreEl.textContent = fmt(score);
     if (failGoals) {
       var tmp = goals.map(function (g) { return { kind: g.kind, type: g.type, need: g.need }; });
@@ -1747,6 +2112,7 @@
       case 'combo': return comboPeak;
       case 'bomb': return bombsPopped;
       case 'ice': return iceBroken;
+      case 'special': return specialsPopped;
     }
     return 0;
   }
@@ -1793,6 +2159,16 @@
   if (menuClearBtn) menuClearBtn.addEventListener('click', function () { sfxClick(); showIntro(); });
   if (menuFailBtn) menuFailBtn.addEventListener('click', function () { sfxClick(); showIntro(); });
 
+  /* 그랜드 클리어(최종 라운드) 엔딩 버튼 */
+  if (finalRestartBtn) finalRestartBtn.addEventListener('click', function () { sfxClick(); startStage(1); });
+  if (finalFreeBtn) finalFreeBtn.addEventListener('click', function () {
+    sfxClick();
+    var n = TOTAL_ROUNDS + 1;
+    if (n > maxStage) { maxStage = n; saveStage(); }
+    startStage(n);
+  });
+  if (finalMenuBtn) finalMenuBtn.addEventListener('click', function () { sfxClick(); showIntro(); });
+
   if (modeTabs) modeTabs.addEventListener('click', function (ev) {
     var el = ev.target;
     while (el && el !== modeTabs && !(el.getAttribute && el.getAttribute('data-mode'))) el = el.parentNode;
@@ -1802,15 +2178,18 @@
     if (MODE === 'stage') refundBoosters();
     MODE = m === 'sandbox' ? 'sandbox' : 'stage';
     sfxClick();
-    if (state === 'intro') {
-      /* 모드를 바꾸면 시작 화면 시계도 그 모드 기준으로 */
-      timeLimit = MODE === 'stage' ? stageDef(stageNo).time : 60;
-      timeLeft = timeLimit;
-      lastSec = -1;
+    paintModeTabs();
+    if (MODE === 'stage') {
+      /* 모드를 바꾸면 시작 화면의 링도 그 모드 기준으로 */
+      paintIntroStage();
+    } else {
+      movesMode = false;
+      moveLimit = 0; movesLeft = 0;
+      timeLimit = 60;
+      timeLeft = 60;
+      lastSec = -1; lastMoves = -1;
       updateTimerUI();
     }
-    paintModeTabs();
-    if (MODE === 'stage') paintIntroStage();
   });
 
   function refundBoosters() {
@@ -1875,7 +2254,7 @@
       if (albumOpen) return;
       if (state === 'play') { ev.preventDefault(); shuffle(); }
       else if (state === 'intro') { ev.preventDefault(); if (MODE === 'stage') startStage(stageNo); else startSandbox(); }
-      else if (state === 'clear') { ev.preventDefault(); var nn = stageNo + 1; if (nn > maxStage) { maxStage = nn; saveStage(); } startStage(nn); }
+      else if (state === 'clear') { ev.preventDefault(); if (finalPanel && !finalPanel.hidden) return; var nn = stageNo + 1; if (nn > maxStage) { maxStage = nn; saveStage(); } startStage(nn); }
       else if (state === 'fail') { ev.preventDefault(); if (MODE === 'stage') startStage(stageNo); else startSandbox(); }
     }
   });
@@ -1907,12 +2286,21 @@
         finishDelay -= dt;
         if (finishDelay <= 0) finishStage();
       } else {
-        timeLeft -= dt;
-        updateTimerUI();
-        if (timeLeft <= 0) {
-          timeLeft = 0;
-          if (MODE === 'stage') failStage(); else endSandbox();
+        if (movesMode) {
+          /* 이동 제한 — 마지막 수의 폭발을 보여 준 뒤 실패 판정 */
+          if (endTimer > 0) {
+            endTimer -= dt;
+            if (endTimer <= 0) { movesLeft = 0; failStage(); }
+          }
         } else {
+          timeLeft -= dt;
+          updateTimerUI();
+          if (timeLeft <= 0) {
+            timeLeft = 0;
+            if (MODE === 'stage') failStage(); else endSandbox();
+          }
+        }
+        if (state === 'play') {
           if (combo > 0) {
             comboT -= dt;
             if (comboT <= 0) { combo = 0; hideCombo(); }
@@ -1932,7 +2320,7 @@
         if (boomQueue[i].t <= 0) {
           var bb = boomQueue[i].b;
           boomQueue.splice(i, 1);
-          if (beads.indexOf(bb) >= 0) doExplode(bb);
+          fireSpecial(bb);
         }
       }
     }
@@ -1962,6 +2350,14 @@
     for (i = waves.length - 1; i >= 0; i--) {
       waves[i].t += dt;
       if (waves[i].t >= waves[i].dur) waves.splice(i, 1);
+    }
+    for (i = beams.length - 1; i >= 0; i--) {
+      beams[i].t += dt;
+      if (beams[i].t >= beams[i].dur) beams.splice(i, 1);
+    }
+    if (fxTimer > 0) {
+      fxTimer = Math.max(0, fxTimer - dt);
+      if (fxTimer === 0) fxChain = 0;
     }
     if (shakeT > 0) { shakeT = Math.max(0, shakeT - dt); if (shakeT === 0) shakeMag = 0; }
     if (flash > 0) flash = Math.max(0, flash - dt * 2.6);
@@ -2053,6 +2449,90 @@
     ctx.restore();
   }
 
+  /* 무지개 폭탄 테두리 — 7개 이상 연결의 보상 */
+  function drawRainbowRing(b, now) {
+    var cols = ['#FF4E92', '#FFA23D', '#FFE45C', '#5BD6A0', '#4FA8FF', '#A46BFF'];
+    ctx.save();
+    ctx.lineWidth = 3;
+    for (var i = 0; i < 6; i++) {
+      var a0 = now / 460 + i * TAU / 6;
+      ctx.beginPath();
+      ctx.globalAlpha = 0.82;
+      ctx.strokeStyle = cols[i];
+      ctx.arc(b.x, b.y, b.r * 1.34, a0, a0 + TAU / 7.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* 줄 폭탄(row/col) · 3×3 폭탄(blast) */
+  function drawSpecial(b, now, s) {
+    var r = b.r * s;
+    if (b.sp === 'blast') {
+      drawBeadSprite(beadCache.bomb, b.x, b.y, s * 0.84);
+      var d = b.r * 1.0;
+      ctx.save();
+      ctx.strokeStyle = '#FF7A1A';
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.9;
+      roundRect(ctx, b.x - d, b.y - d, d * 2, d * 2, b.r * 0.4);
+      ctx.stroke();
+      ctx.globalAlpha = 0.32 + 0.24 * Math.sin(now / 190);
+      ctx.strokeStyle = '#FFC46B';
+      ctx.lineWidth = 2;
+      roundRect(ctx, b.x - d * 1.2, b.y - d * 1.2, d * 2.4, d * 2.4, b.r * 0.5);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    var col = TYPES[b.colorType >= 0 ? b.colorType : 0].color;
+    ctx.save();
+    drawBeadSprite(beadCache[b.colorType >= 0 ? b.colorType : 0], b.x, b.y, s);
+
+    /* 지워질 방향을 색 띠로 보여 준다 */
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r * 0.99, 0, TAU);
+    ctx.clip();
+    ctx.globalAlpha = 0.66;
+    ctx.fillStyle = col;
+    if (b.sp === 'row') roundRect(ctx, b.x - r * 1.15, b.y - r * 0.3, r * 2.3, r * 0.6, r * 0.3);
+    else roundRect(ctx, b.x - r * 0.3, b.y - r * 1.15, r * 0.6, r * 2.3, r * 0.3);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = '900 ' + Math.round(r * 1.02) + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var glyph = b.sp === 'row' ? '↔' : '↕';
+    ctx.lineWidth = Math.max(3, r * 0.24);
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    ctx.shadowColor = 'rgba(80,20,60,.35)';
+    ctx.shadowBlur = 5;
+    ctx.strokeText(glyph, b.x, b.y + r * 0.02);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(glyph, b.x, b.y + r * 0.02);
+    ctx.restore();
+
+    ctx.lineWidth = Math.max(2, r * 0.09);
+    ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r * 0.99, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = 0.5 + 0.3 * Math.sin(now / 240 + b.id);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r * 1.14, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render(now) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -2090,7 +2570,15 @@
       var s = b.scale;
       var ci = inChain[b.id];
       if (ci) s *= 1.1;
-      drawBeadSprite(b.bomb ? beadCache.bomb : beadCache[b.type], b.x, b.y, s);
+      if (b.bomb) {
+        drawBeadSprite(beadCache.bomb, b.x, b.y, s);
+        drawBombRing(b, now);
+        drawRainbowRing(b, now);
+      } else if (b.sp) {
+        drawSpecial(b, now, s);
+      } else {
+        drawBeadSprite(beadCache[b.type], b.x, b.y, s);
+      }
       if (b.flash > 0) {
         ctx.save();
         ctx.globalAlpha = b.flash * 0.8;
@@ -2102,7 +2590,6 @@
         ctx.restore();
       }
       if (b.ice) drawIce(b, now);
-      if (b.bomb) drawBombRing(b, now);
     }
 
     for (i = 0; i < ghosts.length; i++) {
@@ -2131,6 +2618,26 @@
       ctx.lineWidth = 9 * (1 - wk) + 1;
       ctx.beginPath();
       ctx.arc(wv.x, wv.y, wv.r + (wv.r1 - wv.r) * wk, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 줄 폭탄이 지나간 자리 — 가로/세로 빛줄기 */
+    for (i = 0; i < beams.length; i++) {
+      var bm = beams[i];
+      var bk = bm.t / bm.dur;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = (1 - bk) * 0.85;
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 22 * (1 - bk) + 3;
+      ctx.beginPath();
+      ctx.moveTo(bm.x0, bm.y0);
+      ctx.lineTo(bm.x1, bm.y1);
+      ctx.stroke();
+      ctx.globalAlpha = (1 - bk) * 0.95;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 7 * (1 - bk) + 1;
       ctx.stroke();
       ctx.restore();
     }
@@ -2340,30 +2847,72 @@
       errors: window.__KOMI_ERR || [], step: window.__KOMI_STEP || '',
       info: function () {
         return {
-          state: state, mode: MODE, stage: stageNo, maxStage: maxStage,
+          state: state, mode: MODE, stage: stageNo, maxStage: maxStage, totalRounds: TOTAL_ROUNDS,
           score: score, combo: combo, maxCombo: maxCombo, maxChain: maxChain,
           popped: poppedTotal, time: timeLeft, timeLimit: timeLimit,
+          movesMode: movesMode, movesLeft: movesLeft, moveLimit: moveLimit, endTimer: endTimer,
           fever: feverLeft, gauge: feverGauge,
           beads: beads.length, pending: pending, R: R, W: W, H: H, chain: chain.length,
           goals: goals.map(function (g) { return { kind: g.kind, need: g.need, got: goalGot(g) }; }),
           ice: iceBroken, iceOnBoard: iceOnBoard(), bombs: bombsPopped,
+          specials: specialsPopped, lines: lineClears, onBoard: specialCount(), fxChain: fxChain,
           coins: coinBalance, starsWon: starsWon, coinsWon: coinsWon,
           starsOf: starsOf, badges: Object.keys(badgeSet),
           finishing: finishing, albumOpen: albumOpen,
           panels: {
             intro: !introPanel.hidden, clear: !clearPanel.hidden,
-            fail: !failPanel.hidden, over: !overPanel.hidden, album: albumModal ? !albumModal.hidden : false
+            fail: !failPanel.hidden, over: !overPanel.hidden,
+            final: finalPanel ? !finalPanel.hidden : false,
+            album: albumModal ? !albumModal.hidden : false
           },
           ev: qaEv
         };
       },
       beads: function () {
-        return beads.map(function (b) { return { x: b.x, y: b.y, r: b.r, type: b.type, bomb: b.bomb, ice: b.ice }; });
+        return beads.map(function (b) { return { x: b.x, y: b.y, r: b.r, type: b.type, bomb: b.bomb, ice: b.ice, sp: b.sp, colorType: b.colorType }; });
+      },
+      tapSpecial: function (kind) {
+        for (var i = 0; i < beads.length; i++) {
+          var b = beads[i];
+          if (kind === 'rainbow' ? b.bomb : b.sp === kind) { fireSpecial(b); return { x: b.x, y: b.y }; }
+        }
+        return null;
+      },
+      moves: function (n) { movesLeft = n; lastMoves = -1; updateTimerUI(); },
+      spawn: function (kind) { spawnSpecial(kind, W * 0.5, H * 0.5, 0); },
+      /* n개짜리 같은 종류 연결 경로의 좌표 — 실제 포인터로 끌어 보는 검수용 */
+      pathOf: function (n, type) {
+        var pool = [], i;
+        for (i = 0; i < beads.length; i++) {
+          var b = beads[i];
+          if (b.bomb || b.sp || b.type < 0) continue;
+          pool.push(b);
+        }
+        if (!pool.length) return null;
+        if (type == null) type = pool[(Math.random() * pool.length) | 0].type;
+        var seeds = pool.filter(function (b) { return b.type === type; });
+        for (var s = 0; s < seeds.length; s++) {
+          var cur = seeds[s], list = [cur], used = [cur];
+          if (beadAt(cur.x, cur.y, 1.06) !== cur) continue;
+          while (list.length < n) {
+            var next = null, bd = 1e9;
+            for (var j = 0; j < seeds.length; j++) {
+              var c = seeds[j];
+              if (used.indexOf(c) >= 0) continue;
+              var d = Math.hypot(c.x - cur.x, c.y - cur.y);
+              if (d < bd && d < (c.r + cur.r) * 1.8) { bd = d; next = c; }
+            }
+            if (!next) break;
+            list.push(next); used.push(next); cur = next;
+          }
+          if (list.length >= n) return list.map(function (b) { return [b.x, b.y]; });
+        }
+        return null;
       },
       drag: function (pts) {
         if (!pts || !pts.length) return null;
         var b = beadAt(pts[0][0], pts[0][1], 1.06);
-        if (!b || b.bomb) return null;
+        if (!b || b.bomb || b.sp) return null;
         chain = [b]; chainType = b.type; dragging = true;
         dragLast = { x: pts[0][0], y: pts[0][1] };
         for (var i = 1; i < pts.length; i++) {
@@ -2400,11 +2949,7 @@
       },
       tapBomb: function () {
         for (var i = 0; i < beads.length; i++) {
-          if (beads[i].bomb) {
-            beads[i].exploded = true;
-            boomQueue.push({ b: beads[i], t: 0 });
-            return true;
-          }
+          if (beads[i].bomb) { fireSpecial(beads[i]); return true; }
         }
         return false;
       },

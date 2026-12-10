@@ -194,5 +194,59 @@ window.AJAK_STUDIO_APPS = [
       th: 'เกมจับคู่ฟรีบนเว็บ ปล่อยบับเบิลโคมิและโมโม่ รวมคู่ที่เหมือนกันในแต่ละสาย แล้วรวมบับเบิลมงกุฎสององค์เป็นตำนาน ไม่ต้องติดตั้ง สมุดสะสมและสถิติเก็บไว้ในเครื่อง',
       ar: 'لعبة ويب مجانية: أسقط فقاعات كۆمي ومومو، وادمج المتشابهين في كل سلالة، ثم اجمع التاجين لتصل إلى الأسطورة. بلا تثبيت، وتبقى المجموعة وأفضل نتيجة على جهازك.'
     }
+  },
+  {
+    id: 'snap-rate',
+    name: 'SnapRate',
+    status: 'live',
+    category: 'Travel · Currency',
+    url: 'https://ajak-75.github.io/snap-rate/',
+    icon: './apps/snap-rate.png?v=1',
+    icon2x: './apps/snap-rate-512.png?v=1',
+    iconBg: 'transparent',
+    desc: {
+      ko: '여행지 가격표를 카메라로 읽어 내 돈으로 바꿔 주는 앱. 큰 숫자 키패드와 양방향 실시간 환율, 한국 택스프리 계산을 한 화면에 담았습니다. 회원가입 없이 브라우저에서 바로 열립니다.',
+      en: 'Point the camera at a price tag abroad and read it in your own money. A large keypad, two-way live exchange rates and Korean tax-free refunds on one screen — no sign-up, right in the browser.',
+      ja: '旅先の値札をカメラで読み、自分の通貨にすぐ換算。大きな数字キーパッドと双方向のリアルタイム為替、韓国の免税計算までを一画面に。登録なしでブラウザですぐ開けます。',
+      zh: '用相机读取旅途中的价签，立刻换算成自己的货币。大号数字键盘、双向实时汇率与韩国退税计算集于一屏。免注册，浏览器打开即用。',
+      'zh-tw': '用相機讀取旅途中的價標，立刻換算成自己的貨幣。大號數字鍵盤、雙向即時匯率與韓國退稅計算集於一屏。免註冊，瀏覽器打開即用。',
+      es: 'Apunta la cámara al precio en el extranjero y léelo en tu moneda. Teclado grande, cambio en tiempo real en ambos sentidos y devolución de impuestos coreana en una sola pantalla, sin registro.',
+      fr: 'Visez une étiquette de prix à l’étranger et lisez-la dans votre monnaie. Grand clavier, taux de change en temps réel dans les deux sens et détaxe coréenne sur un seul écran, sans inscription.',
+      de: 'Preisschild im Ausland mit der Kamera lesen und sofort in eigener Währung sehen. Große Zifferntastatur, Live-Kurs in beide Richtungen und koreanische Tax-Free-Rückerstattung auf einem Bildschirm – ohne Anmeldung.',
+      pt: 'Aponte a câmera para o preço no exterior e leia em seu dinheiro. Teclado grande, câmbio ao vivo nos dois sentidos e restituição de impostos da Coreia numa só tela, sem cadastro.',
+      it: 'Inquadra il prezzo all’estero e leggilo nella tua valuta. Tastierino grande, cambio in tempo reale nei due sensi e rimborso tax free coreano in un’unica schermata, senza registrazione.',
+      ru: 'Наведите камеру на ценник за границей — и сразу увидите цену в своих деньгах. Крупная клавиатура, живой курс в обе стороны и корейский tax free на одном экране, без регистрации.',
+      id: 'Arahkan kamera ke label harga di luar negeri lalu lihat dalam uangmu. Keypad besar, kurs langsung dua arah, dan pengembalian pajak Korea dalam satu layar, tanpa mendaftar.',
+      vi: 'Chụp bảng giá ở nước ngoài là thấy ngay bằng tiền của bạn. Bàn phím số lớn, tỷ giá trực tiếp hai chiều và hoàn thuế Hàn Quốc trên cùng một màn hình, không cần đăng ký.',
+      th: 'ส่องป้ายราคาที่ต่างประเทศด้วยกล้องแล้วเห็นเป็นเงินของเราทันที แป้นตัวเลขใหญ่ อัตราแลกเปลี่ยนสดสองทาง และการขอคืนภาษีเกาหลีในหน้าเดียว ไม่ต้องสมัครสมาชิก',
+      ar: 'وجّه الكاميرا إلى بطاقة السعر في الخارج لتراها بعملتك. لوحة أرقام كبيرة، وسعر صرف حيّ في الاتجاهين، واسترداد ضريبة كوريا في شاشة واحدة، بلا تسجيل.'
+    }
+  },
+  {
+    id: 'kiddo-gallery',
+    name: 'Kiddo Gallery',
+    status: 'live',
+    category: 'Family · Art',
+    url: 'https://kiddo-gallery.pages.dev',
+    icon: './apps/kiddo-gallery.png?v=1',
+    icon2x: './apps/kiddo-gallery-512.png?v=1',
+    iconBg: 'transparent',
+    desc: {
+      ko: '아이의 그림과 만들기를 나무 액자에 걸어 두는 작은 미술관. 나이와 연도로 모아 감상하고, 마음에 드는 작품은 티셔츠·에코백 굿즈로 이어집니다. 300 DPI 인쇄 규격은 앱이 알아서 맞춥니다.',
+      en: 'A small gallery that hangs a child’s drawings and makes in real wooden frames. Browse by year and age, then turn a favourite into a T-shirt or tote bag — the 300 DPI print standard takes care of itself.',
+      ja: '子どもの絵や工作を木の額縁にかける小さな美術館。年と年齢ごとに集めて眺め、気に入った作品はTシャツやエコバッグに。300 DPIの印刷規格はアプリが整えます。',
+      zh: '把孩子的画作和手工挂进真实木框的小小美术馆。按年份与年龄归档欣赏，喜欢的作品还能做成T恤和帆布袋。300 DPI 印刷规格由应用自动处理。',
+      'zh-tw': '把孩子的畫作和手作掛進真實木框的小小美術館。依年份與年齡收藏欣賞，喜歡的作品還能做成T恤和帆布袋。300 DPI 印刷規格由應用自動處理。',
+      es: 'Una pequeña galería donde los dibujos y manualidades de un niño cuelgan en marcos de madera de verdad. Ordena por año y edad y convierte tu favorito en camiseta o bolsa: la app ajusta sola el estándar de impresión de 300 DPI.',
+      fr: 'Une petite galerie où les dessins et bricolages d’un enfant sont accrochés dans de vrais cadres en bois. Rangez-les par année et par âge, puis transformez un préféré en t-shirt ou tote bag : l’appli gère elle-même le standard d’impression 300 DPI.',
+      de: 'Eine kleine Galerie, in der Bilder und Basteleien eines Kindes in echten Holzrahmen hängen. Nach Jahr und Alter sortiert ansehen und ein Lieblingsstück in T-Shirt oder Beutel verwandeln – der 300-DPI-Druckstandard wird automatisch gehalten.',
+      pt: 'Uma pequena galeria onde os desenhos e trabalhos de uma criança ficam em molduras de madeira de verdade. Organize por ano e idade e transforme o favorito em camiseta ou ecobag: o padrão de impressão de 300 DPI o app ajusta sozinho.',
+      it: 'Una piccola galleria dove i disegni e i lavoretti di un bambino sono appesi in vere cornici di legno. Ordinali per anno ed età e trasforma il preferito in t-shirt o shopper: lo standard di stampa a 300 DPI lo gestisce l’app.',
+      ru: 'Маленькая галерея, где рисунки и поделки ребёнка висят в настоящих деревянных рамах. Собирайте их по годам и возрасту, а любимую работу превращайте в футболку или шоппер — стандарт печати 300 DPI приложение выдержит само.',
+      id: 'Galeri kecil tempat gambar dan karya anak tergantung di bingkai kayu sungguhan. Kumpulkan menurut tahun dan usia, lalu ubah karya favorit menjadi kaos atau tote bag — standar cetak 300 DPI diatur aplikasinya.',
+      vi: 'Một phòng tranh nhỏ nơi tranh vẽ và đồ thủ công của bé được treo trong khung gỗ thật. Xem theo năm và độ tuổi, rồi biến tác phẩm yêu thích thành áo thun hay tote bag — chuẩn in 300 DPI do ứng dụng tự lo.',
+      th: 'หอศิลป์เล็ก ๆ ที่ให้ภาพวาดและงานประดิษฐ์ของเด็ก ๆ แขวนอยู่ในกรอบไม้จริง เก็บตามปีและอายุ แล้วเปลี่ยนชิ้นที่ชอบเป็นเสื้อยืดหรือถุงผ้า มาตรฐานพิมพ์ 300 DPI แอปจัดการให้เอง',
+      ar: 'معرض صغير تُعلَّق فيه رسومات الطفل وأعماله في إطارات خشبية حقيقية. رتّبها حسب السنة والعمر، وحوّل العمل المفضّل إلى قميص أو حقيبة؛ والتطبيق يتولى معيار الطباعة 300 DPI بنفسه.'
+    }
   }
 ];
