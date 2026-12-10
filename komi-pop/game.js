@@ -1787,7 +1787,7 @@
   function showGoalBanner() {
     if (!goalBanner) return;
     if (goalBannerTitle) goalBannerTitle.textContent = t('goalDoneBanner');
-    if (goalBannerList) goalBannerList.textContent = goalsSummary();
+    if (goalBannerList) goalBannerList.textContent = goalsSummary() + ' ✓';
     goalBanner.hidden = false;
     goalBanner.classList.remove('in');
     void goalBanner.offsetWidth;
