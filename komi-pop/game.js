@@ -1672,6 +1672,8 @@
       if (wasIce) crackIce(b, true);
       removeBead(b, wasIce ? '#BFEBFF' : TYPES[Math.max(0, b.type)].color);
       poppedTotal++;
+      pending = Math.min(14, pending + 1);   /* 판 위 구슬 수를 일정하게 유지 */
+      spawnTimer = Math.min(spawnTimer, 0.05);
       score += 30;
       updateScoreUI();
       bumpEl(scoreEl);
