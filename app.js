@@ -22,7 +22,7 @@
 
   var APPS = window.AJAK_STUDIO_APPS || [];
   var BUILTIN = window.AJAK_STUDIO_I18N || {};
-  var CACHE_VER = '1';
+  var CACHE_VER = '2';
   var SOON_SLOTS = 1;                       /* 쇼케이스 끝에 놓는 '준비 중' 카드 수 */
 
   var LANGS = [
