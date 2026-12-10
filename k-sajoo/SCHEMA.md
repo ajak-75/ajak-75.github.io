@@ -18,7 +18,7 @@ KSajoo.compute({
   birthTime: '14:30',             // 'HH:mm' — timeUnknown 이면 생략 가능
   timeUnknown: false,             // true면 년·월·일 3주(6글자)로 계산
   timezone: 'Asia/Seoul',         // IANA 타임존 (기본 Asia/Seoul)
-  longitude: 126.978,             // 출생지 경도 (기본 126.978, 서울)
+  longitude: 126.978,             // 출생 국가 대표 경도 (기본 126.978, 대한민국)
   trueSolarTime: true,            // 진태양시 보정 (기본 true)
   calendarType: 'lunar',          // 'solar'(기본) | 'lunar'
   lunarLeap: false,               // calendarType='lunar'일 때 윤달 여부
@@ -31,7 +31,7 @@ KSajoo.compute({
 | 필드 | 형식 | 기본값 | 설명 |
 |---|---|---|---|
 | `birthDate` | `YYYY-MM-DD` | — | 생년월일. 양력은 1900~2100년, 음력은 1900~2050년 |
-| `birthTime` | `HH:mm` | — | 출생지 현지 시각 |
+| `birthTime` | `HH:mm` | — | 출생 국가 현지 시각 |
 | `timeUnknown` | boolean | `false` | 시간을 모르면 `true` |
 | `timezone` | IANA string | `Asia/Seoul` | 서머타임 자동 반영 |
 | `longitude` | number | `126.978` | 진태양시 경도 보정 |

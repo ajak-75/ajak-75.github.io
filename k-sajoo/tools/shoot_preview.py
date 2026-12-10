@@ -67,10 +67,18 @@ def main():
         page.wait_for_timeout(600)
         shot("k-sajoo-v2-home.png")
 
-        # 2) 명식 결과 (양력 1990-05-20 14:30 서울)
+        # 1-1) 출생 국가 셀렉트 — 라벨 '출생 국가'와 기본값 '대한민국'이 그대로 보이는지
+        page.evaluate("document.getElementById('formPanel').scrollIntoView({block:'start'})")
+        page.wait_for_timeout(400)
+        print("birth country label:", page.inner_text("label[for=place]"))
+        print("birth country value:", page.eval_on_selector("#place", "el => el.options[el.selectedIndex].textContent"))
+        print("country options:", page.eval_on_selector("#place", "el => el.options.length"))
+        shot("k-sajoo-v2-country.png")
+
+        # 2) 명식 결과 (양력 1990-05-20 14:30 대한민국)
         page.fill("#birthDate", "1990-05-20")
         page.fill("#birthTime", "14:30")
-        page.select_option("#place", "seoul")
+        page.select_option("#place", "kr")
         page.evaluate("document.getElementById('gender').value='male'")
         page.click("#formPanel button[type=submit]")
         page.wait_for_timeout(900)

@@ -11,70 +11,77 @@
   var ELEM_INDEX = { wood: 0, fire: 1, earth: 2, metal: 3, water: 4 };
   var GOD_INDEX = { bigyeon: 0, geopjae: 1, siksin: 2, sangwan: 3, pyeonjae: 4, jeongjae: 5, pyeongwan: 6, jeonggwan: 7, pyeonin: 8, jeongin: 9 };
 
-  /* 출생지 — IANA 타임존과 경도(진태양시 보정) */
-  var CITIES = [
-    { id: 'seoul', en: 'Seoul', ko: '서울', tz: 'Asia/Seoul', lon: 126.978 },
-    { id: 'busan', en: 'Busan', ko: '부산', tz: 'Asia/Seoul', lon: 129.075 },
-    { id: 'tokyo', en: 'Tokyo', ko: '도쿄', tz: 'Asia/Tokyo', lon: 139.6917 },
-    { id: 'osaka', en: 'Osaka', ko: '오사카', tz: 'Asia/Tokyo', lon: 135.5023 },
-    { id: 'beijing', en: 'Beijing', ko: '베이징', tz: 'Asia/Shanghai', lon: 116.4074 },
-    { id: 'shanghai', en: 'Shanghai', ko: '상하이', tz: 'Asia/Shanghai', lon: 121.4737 },
-    { id: 'hongkong', en: 'Hong Kong', ko: '홍콩', tz: 'Asia/Hong_Kong', lon: 114.1694 },
-    { id: 'taipei', en: 'Taipei', ko: '타이베이', tz: 'Asia/Taipei', lon: 121.5654 },
-    { id: 'singapore', en: 'Singapore', ko: '싱가포르', tz: 'Asia/Singapore', lon: 103.8198 },
-    { id: 'bangkok', en: 'Bangkok', ko: '방콕', tz: 'Asia/Bangkok', lon: 100.5018 },
-    { id: 'jakarta', en: 'Jakarta', ko: '자카르타', tz: 'Asia/Jakarta', lon: 106.8456 },
-    { id: 'manila', en: 'Manila', ko: '마닐라', tz: 'Asia/Manila', lon: 120.9842 },
-    { id: 'hanoi', en: 'Hanoi', ko: '하노이', tz: 'Asia/Ho_Chi_Minh', lon: 105.8342 },
-    { id: 'hochiminh', en: 'Ho Chi Minh City', ko: '호찌민', tz: 'Asia/Ho_Chi_Minh', lon: 106.6297 },
-    { id: 'kualalumpur', en: 'Kuala Lumpur', ko: '쿠알라룸푸르', tz: 'Asia/Kuala_Lumpur', lon: 101.6869 },
-    { id: 'newdelhi', en: 'New Delhi', ko: '뉴델리', tz: 'Asia/Kolkata', lon: 77.209 },
-    { id: 'mumbai', en: 'Mumbai', ko: '뭄바이', tz: 'Asia/Kolkata', lon: 72.8777 },
-    { id: 'kathmandu', en: 'Kathmandu', ko: '카트만두', tz: 'Asia/Kathmandu', lon: 85.324 },
-    { id: 'dhaka', en: 'Dhaka', ko: '다카', tz: 'Asia/Dhaka', lon: 90.4125 },
-    { id: 'ulaanbaatar', en: 'Ulaanbaatar', ko: '울란바토르', tz: 'Asia/Ulaanbaatar', lon: 106.9057 },
-    { id: 'tashkent', en: 'Tashkent', ko: '타슈켄트', tz: 'Asia/Tashkent', lon: 69.2401 },
-    { id: 'dubai', en: 'Dubai', ko: '두바이', tz: 'Asia/Dubai', lon: 55.2708 },
-    { id: 'riyadh', en: 'Riyadh', ko: '리야드', tz: 'Asia/Riyadh', lon: 46.6753 },
-    { id: 'istanbul', en: 'Istanbul', ko: '이스탄불', tz: 'Europe/Istanbul', lon: 28.9784 },
-    { id: 'tehran', en: 'Tehran', ko: '테헤란', tz: 'Asia/Tehran', lon: 51.389 },
-    { id: 'telaviv', en: 'Tel Aviv', ko: '텔아비브', tz: 'Asia/Jerusalem', lon: 34.7818 },
-    { id: 'london', en: 'London', ko: '런던', tz: 'Europe/London', lon: -0.1276 },
-    { id: 'paris', en: 'Paris', ko: '파리', tz: 'Europe/Paris', lon: 2.3522 },
-    { id: 'berlin', en: 'Berlin', ko: '베를린', tz: 'Europe/Berlin', lon: 13.405 },
-    { id: 'madrid', en: 'Madrid', ko: '마드리드', tz: 'Europe/Madrid', lon: -3.7038 },
-    { id: 'rome', en: 'Rome', ko: '로마', tz: 'Europe/Rome', lon: 12.4964 },
-    { id: 'amsterdam', en: 'Amsterdam', ko: '암스테르담', tz: 'Europe/Amsterdam', lon: 4.9041 },
-    { id: 'zurich', en: 'Zurich', ko: '취리히', tz: 'Europe/Zurich', lon: 8.5417 },
-    { id: 'stockholm', en: 'Stockholm', ko: '스톡홀름', tz: 'Europe/Stockholm', lon: 18.0686 },
-    { id: 'warsaw', en: 'Warsaw', ko: '바르샤바', tz: 'Europe/Warsaw', lon: 21.0122 },
-    { id: 'athens', en: 'Athens', ko: '아테네', tz: 'Europe/Athens', lon: 23.7275 },
-    { id: 'moscow', en: 'Moscow', ko: '모스크바', tz: 'Europe/Moscow', lon: 37.6173 },
-    { id: 'lisbon', en: 'Lisbon', ko: '리스본', tz: 'Europe/Lisbon', lon: -9.1393 },
-    { id: 'cairo', en: 'Cairo', ko: '카이로', tz: 'Africa/Cairo', lon: 31.2357 },
-    { id: 'lagos', en: 'Lagos', ko: '라고스', tz: 'Africa/Lagos', lon: 3.3792 },
-    { id: 'nairobi', en: 'Nairobi', ko: '나이로비', tz: 'Africa/Nairobi', lon: 36.8219 },
-    { id: 'johannesburg', en: 'Johannesburg', ko: '요하네스버그', tz: 'Africa/Johannesburg', lon: 28.0473 },
-    { id: 'casablanca', en: 'Casablanca', ko: '카사블랑카', tz: 'Africa/Casablanca', lon: -7.5898 },
-    { id: 'newyork', en: 'New York', ko: '뉴욕', tz: 'America/New_York', lon: -74.006 },
-    { id: 'losangeles', en: 'Los Angeles', ko: '로스앤젤레스', tz: 'America/Los_Angeles', lon: -118.2437 },
-    { id: 'chicago', en: 'Chicago', ko: '시카고', tz: 'America/Chicago', lon: -87.6298 },
-    { id: 'toronto', en: 'Toronto', ko: '토론토', tz: 'America/Toronto', lon: -79.3832 },
-    { id: 'vancouver', en: 'Vancouver', ko: '밴쿠버', tz: 'America/Vancouver', lon: -123.1207 },
-    { id: 'mexicocity', en: 'Mexico City', ko: '멕시코시티', tz: 'America/Mexico_City', lon: -99.1332 },
-    { id: 'saopaulo', en: 'São Paulo', ko: '상파울루', tz: 'America/Sao_Paulo', lon: -46.6333 },
-    { id: 'buenosaires', en: 'Buenos Aires', ko: '부에노스아이레스', tz: 'America/Argentina/Buenos_Aires', lon: -58.3816 },
-    { id: 'santiago', en: 'Santiago', ko: '산티아고', tz: 'America/Santiago', lon: -70.6693 },
-    { id: 'lima', en: 'Lima', ko: '리마', tz: 'America/Lima', lon: -77.0428 },
-    { id: 'bogota', en: 'Bogotá', ko: '보고타', tz: 'America/Bogota', lon: -74.0721 },
-    { id: 'sydney', en: 'Sydney', ko: '시드니', tz: 'Australia/Sydney', lon: 151.2093 },
-    { id: 'melbourne', en: 'Melbourne', ko: '멜버른', tz: 'Australia/Melbourne', lon: 144.9631 },
-    { id: 'auckland', en: 'Auckland', ko: '오클랜드', tz: 'Pacific/Auckland', lon: 174.7633 },
-    { id: 'honolulu', en: 'Honolulu', ko: '호놀룰루', tz: 'Pacific/Honolulu', lon: -157.8583 }
+  /* 출생 국가 — 도시가 아니라 나라 단위. IANA 타임존과 대표 경도(진태양시 보정).
+     미국·호주처럼 표준시가 갈리는 나라는 권역을 나눠 둔다. 첫 항목이 기본값이다. */
+  var COUNTRIES = [
+    { id: 'kr', region: 'KR', ko: '대한민국', en: 'South Korea', tz: 'Asia/Seoul', lon: 126.978 },
+    { id: 'jp', region: 'JP', ko: '일본', en: 'Japan', tz: 'Asia/Tokyo', lon: 139.6917 },
+    { id: 'cn', region: 'CN', ko: '중국', en: 'China', tz: 'Asia/Shanghai', lon: 116.4074 },
+    { id: 'tw', region: 'TW', ko: '대만', en: 'Taiwan', tz: 'Asia/Taipei', lon: 121.5654 },
+    { id: 'hk', region: 'HK', ko: '홍콩', en: 'Hong Kong', tz: 'Asia/Hong_Kong', lon: 114.1694 },
+    { id: 'sg', region: 'SG', ko: '싱가포르', en: 'Singapore', tz: 'Asia/Singapore', lon: 103.8198 },
+    { id: 'th', region: 'TH', ko: '태국', en: 'Thailand', tz: 'Asia/Bangkok', lon: 100.5018 },
+    { id: 'vn', region: 'VN', ko: '베트남', en: 'Vietnam', tz: 'Asia/Ho_Chi_Minh', lon: 105.8342 },
+    { id: 'id', region: 'ID', ko: '인도네시아', en: 'Indonesia', tz: 'Asia/Jakarta', lon: 106.8456 },
+    { id: 'ph', region: 'PH', ko: '필리핀', en: 'Philippines', tz: 'Asia/Manila', lon: 120.9842 },
+    { id: 'my', region: 'MY', ko: '말레이시아', en: 'Malaysia', tz: 'Asia/Kuala_Lumpur', lon: 101.6869 },
+    { id: 'in', region: 'IN', ko: '인도', en: 'India', tz: 'Asia/Kolkata', lon: 77.209 },
+    { id: 'bd', region: 'BD', ko: '방글라데시', en: 'Bangladesh', tz: 'Asia/Dhaka', lon: 90.4125 },
+    { id: 'np', region: 'NP', ko: '네팔', en: 'Nepal', tz: 'Asia/Kathmandu', lon: 85.324 },
+    { id: 'mm', region: 'MM', ko: '미얀마', en: 'Myanmar', tz: 'Asia/Yangon', lon: 96.1561 },
+    { id: 'kh', region: 'KH', ko: '캄보디아', en: 'Cambodia', tz: 'Asia/Phnom_Penh', lon: 104.9219 },
+    { id: 'mn', region: 'MN', ko: '몽골', en: 'Mongolia', tz: 'Asia/Ulaanbaatar', lon: 106.9057 },
+    { id: 'kz', region: 'KZ', ko: '카자흐스탄', en: 'Kazakhstan', tz: 'Asia/Almaty', lon: 76.8865 },
+    { id: 'uz', region: 'UZ', ko: '우즈베키스탄', en: 'Uzbekistan', tz: 'Asia/Tashkent', lon: 69.2401 },
+    { id: 'ae', region: 'AE', ko: '아랍에미리트', en: 'United Arab Emirates', tz: 'Asia/Dubai', lon: 55.2708 },
+    { id: 'sa', region: 'SA', ko: '사우디아라비아', en: 'Saudi Arabia', tz: 'Asia/Riyadh', lon: 46.6753 },
+    { id: 'il', region: 'IL', ko: '이스라엘', en: 'Israel', tz: 'Asia/Jerusalem', lon: 34.7818 },
+    { id: 'tr', region: 'TR', ko: '터키', en: 'Türkiye', tz: 'Europe/Istanbul', lon: 28.9784 },
+    { id: 'ir', region: 'IR', ko: '이란', en: 'Iran', tz: 'Asia/Tehran', lon: 51.389 },
+    { id: 'gb', region: 'GB', ko: '영국', en: 'United Kingdom', tz: 'Europe/London', lon: -0.1276 },
+    { id: 'ie', region: 'IE', ko: '아일랜드', en: 'Ireland', tz: 'Europe/Dublin', lon: -6.2603 },
+    { id: 'fr', region: 'FR', ko: '프랑스', en: 'France', tz: 'Europe/Paris', lon: 2.3522 },
+    { id: 'de', region: 'DE', ko: '독일', en: 'Germany', tz: 'Europe/Berlin', lon: 13.405 },
+    { id: 'es', region: 'ES', ko: '스페인', en: 'Spain', tz: 'Europe/Madrid', lon: -3.7038 },
+    { id: 'pt', region: 'PT', ko: '포르투갈', en: 'Portugal', tz: 'Europe/Lisbon', lon: -9.1393 },
+    { id: 'it', region: 'IT', ko: '이탈리아', en: 'Italy', tz: 'Europe/Rome', lon: 12.4964 },
+    { id: 'nl', region: 'NL', ko: '네덜란드', en: 'Netherlands', tz: 'Europe/Amsterdam', lon: 4.9041 },
+    { id: 'be', region: 'BE', ko: '벨기에', en: 'Belgium', tz: 'Europe/Brussels', lon: 4.3517 },
+    { id: 'ch', region: 'CH', ko: '스위스', en: 'Switzerland', tz: 'Europe/Zurich', lon: 8.5417 },
+    { id: 'at', region: 'AT', ko: '오스트리아', en: 'Austria', tz: 'Europe/Vienna', lon: 16.3738 },
+    { id: 'se', region: 'SE', ko: '스웨덴', en: 'Sweden', tz: 'Europe/Stockholm', lon: 18.0686 },
+    { id: 'no', region: 'NO', ko: '노르웨이', en: 'Norway', tz: 'Europe/Oslo', lon: 10.7522 },
+    { id: 'dk', region: 'DK', ko: '덴마크', en: 'Denmark', tz: 'Europe/Copenhagen', lon: 12.5683 },
+    { id: 'fi', region: 'FI', ko: '핀란드', en: 'Finland', tz: 'Europe/Helsinki', lon: 24.9384 },
+    { id: 'pl', region: 'PL', ko: '폴란드', en: 'Poland', tz: 'Europe/Warsaw', lon: 21.0122 },
+    { id: 'cz', region: 'CZ', ko: '체코', en: 'Czechia', tz: 'Europe/Prague', lon: 14.4378 },
+    { id: 'gr', region: 'GR', ko: '그리스', en: 'Greece', tz: 'Europe/Athens', lon: 23.7275 },
+    { id: 'ua', region: 'UA', ko: '우크라이나', en: 'Ukraine', tz: 'Europe/Kyiv', lon: 30.5234 },
+    { id: 'ru', region: 'RU', ko: '러시아', en: 'Russia', tz: 'Europe/Moscow', lon: 37.6173 },
+    { id: 'us-east', region: 'US', ko: '미국 (동부)', en: 'United States (Eastern)', tz: 'America/New_York', lon: -74.006, sub: 'usEast' },
+    { id: 'us-central', region: 'US', ko: '미국 (중부)', en: 'United States (Central)', tz: 'America/Chicago', lon: -87.6298, sub: 'usCentral' },
+    { id: 'us-mountain', region: 'US', ko: '미국 (산악)', en: 'United States (Mountain)', tz: 'America/Denver', lon: -104.9903, sub: 'usMountain' },
+    { id: 'us-west', region: 'US', ko: '미국 (서부)', en: 'United States (Western)', tz: 'America/Los_Angeles', lon: -118.2437, sub: 'usWest' },
+    { id: 'us-hawaii', region: 'US', ko: '미국 (하와이)', en: 'United States (Hawaii)', tz: 'Pacific/Honolulu', lon: -157.8583, sub: 'usHawaii' },
+    { id: 'ca', region: 'CA', ko: '캐나다', en: 'Canada', tz: 'America/Toronto', lon: -79.3832 },
+    { id: 'mx', region: 'MX', ko: '멕시코', en: 'Mexico', tz: 'America/Mexico_City', lon: -99.1332 },
+    { id: 'br', region: 'BR', ko: '브라질', en: 'Brazil', tz: 'America/Sao_Paulo', lon: -46.6333 },
+    { id: 'ar', region: 'AR', ko: '아르헨티나', en: 'Argentina', tz: 'America/Argentina/Buenos_Aires', lon: -58.3816 },
+    { id: 'cl', region: 'CL', ko: '칠레', en: 'Chile', tz: 'America/Santiago', lon: -70.6693 },
+    { id: 'pe', region: 'PE', ko: '페루', en: 'Peru', tz: 'America/Lima', lon: -77.0428 },
+    { id: 'co', region: 'CO', ko: '콜롬비아', en: 'Colombia', tz: 'America/Bogota', lon: -74.0721 },
+    { id: 'au-east', region: 'AU', ko: '호주 (동부)', en: 'Australia (Eastern)', tz: 'Australia/Sydney', lon: 151.2093, sub: 'auEast' },
+    { id: 'au-central', region: 'AU', ko: '호주 (중부)', en: 'Australia (Central)', tz: 'Australia/Adelaide', lon: 138.6007, sub: 'auCentral' },
+    { id: 'nz', region: 'NZ', ko: '뉴질랜드', en: 'New Zealand', tz: 'Pacific/Auckland', lon: 174.7633 },
+    { id: 'eg', region: 'EG', ko: '이집트', en: 'Egypt', tz: 'Africa/Cairo', lon: 31.2357 },
+    { id: 'za', region: 'ZA', ko: '남아프리카공화국', en: 'South Africa', tz: 'Africa/Johannesburg', lon: 28.0473 },
+    { id: 'ng', region: 'NG', ko: '나이지리아', en: 'Nigeria', tz: 'Africa/Lagos', lon: 3.3792 },
+    { id: 'ke', region: 'KE', ko: '케냐', en: 'Kenya', tz: 'Africa/Nairobi', lon: 36.8219 },
+    { id: 'ma', region: 'MA', ko: '모로코', en: 'Morocco', tz: 'Africa/Casablanca', lon: -7.5898 },
   ];
 
   var state = {
-    lang: 'ko', result: null, city: CITIES[0], resultCity: CITIES[0], preview: false,
+    lang: 'ko', result: null, country: COUNTRIES[0], resultCountry: COUNTRIES[0], preview: false,
     lastRequest: null, calendar: 'solar', partnerCalendar: 'solar', chemi: null, chemiMeta: null
   };
 
@@ -101,10 +108,36 @@
     return n;
   }
   function localeTag() { return state.lang === 'zh-tw' ? 'zh-TW' : state.lang; }
-  function cityLabel(city) { return state.lang === 'ko' ? city.ko : city.en; }
-  function cityById(id) {
-    for (var i = 0; i < CITIES.length; i++) if (CITIES[i].id === id) return CITIES[i];
-    return CITIES[0];
+  /* 국가 이름 — 한국어·영어는 데이터에 적힌 그대로, 나머지 언어는 브라우저의 지역 이름 표기를 쓴다. */
+  var regionNames = {};
+  function regionName(lang) {
+    if (regionNames[lang] === undefined) {
+      var dn = null;
+      try {
+        if (typeof Intl !== 'undefined' && Intl.DisplayNames) {
+          dn = new Intl.DisplayNames([lang === 'zh-tw' ? 'zh-TW' : lang], { type: 'region' });
+        }
+      } catch (e) { dn = null; }
+      regionNames[lang] = dn;
+    }
+    return regionNames[lang];
+  }
+  function countryLabel(c) {
+    if (state.lang === 'ko') return c.ko;
+    if (state.lang === 'en') return c.en;
+    var base = c.en;
+    var dn = regionName(state.lang);
+    if (dn) {
+      try {
+        var name = dn.of(c.region);
+        if (name && name !== c.region) base = name;
+      } catch (e) {}
+    }
+    return c.sub ? base + ' (' + ui(c.sub) + ')' : base;
+  }
+  function countryById(id) {
+    for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i].id === id) return COUNTRIES[i];
+    return COUNTRIES[0];
   }
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -183,24 +216,16 @@
 
   function buildPlaceSelect() {
     var sel = $('place');
-    var current = sel.value || state.city.id;
-    var priority = ['seoul', 'tokyo', 'newyork', 'london', 'beijing', 'shanghai', 'taipei', 'hongkong',
-      'singapore', 'bangkok', 'hanoi', 'jakarta', 'manila', 'sydney', 'paris', 'berlin', 'losangeles',
-      'toronto', 'dubai', 'istanbul'];
-    function rank(c) { var i = priority.indexOf(c.id); return i < 0 ? 99 : i; }
+    var current = countryById(sel.value || state.country.id).id;
     sel.innerHTML = '';
-    CITIES.slice().sort(function (a, b) {
-      var ra = rank(a), rb = rank(b);
-      if (ra !== rb) return ra - rb;
-      return cityLabel(a).localeCompare(cityLabel(b), localeTag());
-    }).forEach(function (c) {
+    COUNTRIES.forEach(function (c) {
       var o = document.createElement('option');
       o.value = c.id;
-      o.textContent = cityLabel(c);
+      o.textContent = countryLabel(c);
       sel.appendChild(o);
     });
     sel.value = current;
-    state.city = cityById(sel.value);
+    state.country = countryById(sel.value);
   }
 
   /* ── 달력 (양력 / 음력) ───────────────────────────────────── */
@@ -312,8 +337,8 @@
     var req = {
       birthTime: unknown ? null : timeVal,
       timeUnknown: unknown,
-      timezone: cityById($('place').value).tz,
-      longitude: cityById($('place').value).lon,
+      timezone: countryById($('place').value).tz,
+      longitude: countryById($('place').value).lon,
       trueSolarTime: (document.querySelector('input[name="timeBasis"]:checked') || {}).value !== 'standard',
       calendarType: calendar === 'solar' ? 'solar' : 'lunar',
       lunarLeap: calendar === 'lunarLeap',
@@ -335,8 +360,8 @@
 
     if (!unknown && !timeVal) { showError(ui('errTime')); return; }
 
-    var city = cityById($('place').value);
-    state.city = city;
+    var country = countryById($('place').value);
+    state.country = country;
 
     var result = K.compute(req);
     if (!result.ok) {
@@ -346,7 +371,7 @@
       else showError(ui('errDate'));
       return;
     }
-    state.resultCity = city;
+    state.resultCountry = country;
     state.lastRequest = req;
     render(result);
     if (scroll) $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -367,7 +392,7 @@
     panel.hidden = false;
 
     var when = result.meta.birthDate + (result.meta.birthTime ? ' · ' + result.meta.birthTime : '') +
-      ' · ' + cityLabel(state.resultCity);
+      ' · ' + countryLabel(state.resultCountry);
     $('resultSub').textContent = when;
 
     var lunarEl = $('resultLunar');
@@ -480,7 +505,7 @@
     row(L.detailKst, fmtTz(result.meta.kst, 'UTC') + ' (GMT+9)');
     row(L.detailSolar, prettySolar(result.meta.solarTime));
     row(L.detailOffset, fmtOffset(result.meta.offsetMinutes));
-    row(L.detailTerm, fmtTz(result.meta.term.at, result.meta.timezone) + ' (' + cityLabel(state.resultCity) + ')');
+    row(L.detailTerm, fmtTz(result.meta.term.at, result.meta.timezone) + ' (' + countryLabel(state.resultCountry) + ')');
 
     /* 궁합 자리 열기 — 명식이 바뀌면 이전 궁합은 지운다 */
     $('chemiBlock').hidden = false;
@@ -570,8 +595,8 @@
       timeUnknown: timeUnknown,
       calendarType: calendar === 'solar' ? 'solar' : 'lunar',
       lunarLeap: calendar === 'lunarLeap',
-      timezone: state.city.tz,
-      longitude: state.city.lon,
+      timezone: state.country.tz,
+      longitude: state.country.lon,
       refYear: new Date().getFullYear()
     };
   }
@@ -700,7 +725,7 @@
     var d = dict(), L = d.ui;
     var lines = [];
     lines.push('K-Sajoo · ' + L.summaryTitle);
-    lines.push(result.meta.birthDate + (result.meta.birthTime ? ' ' + result.meta.birthTime : '') + ' · ' + cityLabel(state.resultCity));
+    lines.push(result.meta.birthDate + (result.meta.birthTime ? ' ' + result.meta.birthTime : '') + ' · ' + countryLabel(state.resultCountry));
     if (result.meta.lunar) lines.push(vars(L.lunarBirth, { date: lunarLabel(result.meta.lunar) }));
     var names = [];
     ['year', 'month', 'day', 'hour'].forEach(function (k) {
@@ -853,7 +878,7 @@
 
     /* 생년월일 */
     ctx.fillStyle = soft; ctx.font = '400 24px ' + body;
-    var when = result.meta.birthDate + (result.meta.birthTime ? ' · ' + result.meta.birthTime : '') + ' · ' + cityLabel(state.resultCity);
+    var when = result.meta.birthDate + (result.meta.birthTime ? ' · ' + result.meta.birthTime : '') + ' · ' + countryLabel(state.resultCountry);
     ctx.fillText(when, x0, 254);
     if (result.meta.lunar) {
       ctx.fillStyle = soft; ctx.font = '400 20px ' + body;
@@ -1164,15 +1189,15 @@
     applyLang(state.lang, false);
     applyCalendar();
 
-    /* 기본 출생지: 기기 타임존과 같은 도시 */
+    /* 기본 출생 국가: 기기 타임존과 같은 나라 (같은 타임존이 여럿이면 목록에서 앞선 나라) */
     try {
       var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      for (var i = 0; i < CITIES.length; i++) if (CITIES[i].tz === tz) { $('place').value = CITIES[i].id; break; }
+      for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i].tz === tz) { $('place').value = COUNTRIES[i].id; break; }
     } catch (e) {}
-    state.city = cityById($('place').value);
+    state.country = countryById($('place').value);
 
     $('langSelect').addEventListener('change', function (e) { applyLang(e.target.value, true); });
-    $('place').addEventListener('change', function (e) { state.city = cityById(e.target.value); });
+    $('place').addEventListener('change', function (e) { state.country = countryById(e.target.value); });
 
     document.querySelectorAll('input[name="calendarType"]').forEach(function (r) {
       r.addEventListener('change', applyCalendar);
@@ -1231,9 +1256,9 @@
       document.body.classList.add('is-preview');
       $('birthDate').value = '1990-05-20';
       $('birthTime').value = '14:30';
-      $('place').value = 'seoul';
+      $('place').value = 'kr';
       $('gender').value = 'male';
-      state.city = cityById('seoul');
+      state.country = countryById('kr');
       var view = params.get('view');
       if (view === 'form') {
         document.body.classList.add('show-form');
