@@ -583,26 +583,26 @@
     /* 1~4 : 손맛 익히기 — 구슬을 세는 미션만 */
     { moves: 25, goals: [{ kind: 'pop', need: 40 }] },
     { moves: 26, goals: [{ kind: 'pop', need: 42 }, { kind: 'combo', need: 3 }] },
-    { moves: 26, goals: [{ kind: 'bead', type: 0, need: 20 }, { kind: 'pop', need: 30 }] },
+    { moves: 26, goals: [{ kind: 'bead', type: 0, need: 18 }, { kind: 'pop', need: 32 }] },
     { moves: 27, goals: [{ kind: 'special', need: 2 }, { kind: 'pop', need: 46 }] },
     /* 5~9 : 얼음 등장, 미션이 두 가지로 겹친다 */
     { moves: 27, goals: [{ kind: 'ice', need: 12 }, { kind: 'pop', need: 40 }] },
-    { moves: 28, goals: [{ kind: 'ice', need: 14 }, { kind: 'bead', type: 3, need: 22 }, { kind: 'pop', need: 20 }] },
+    { moves: 28, goals: [{ kind: 'ice', need: 14 }, { kind: 'bead', type: 3, need: 18 }, { kind: 'pop', need: 24 }] },
     { moves: 28, goals: [{ kind: 'combo', need: 4 }, { kind: 'pop', need: 55 }] },
-    { moves: 29, goals: [{ kind: 'ice', need: 18 }, { kind: 'bead', type: 1, need: 24 }, { kind: 'pop', need: 20 }] },
-    { moves: 29, goals: [{ kind: 'special', need: 3 }, { kind: 'bead', type: 0, need: 25 }, { kind: 'pop', need: 35 }] },
+    { moves: 29, goals: [{ kind: 'ice', need: 18 }, { kind: 'bead', type: 1, need: 20 }, { kind: 'pop', need: 24 }] },
+    { moves: 29, goals: [{ kind: 'special', need: 3 }, { kind: 'bead', type: 0, need: 20 }, { kind: 'pop', need: 40 }] },
     /* 10~14 : 목표 60~85개, 황금 폭탄 미션 시작 */
     { moves: 30, goals: [{ kind: 'ice', need: 20 }, { kind: 'special', need: 3 }, { kind: 'pop', need: 42 }] },
-    { moves: 30, goals: [{ kind: 'ice', need: 22 }, { kind: 'bead', type: 2, need: 26 }, { kind: 'pop', need: 25 }] },
+    { moves: 30, goals: [{ kind: 'ice', need: 22 }, { kind: 'bead', type: 2, need: 22 }, { kind: 'pop', need: 29 }] },
     { moves: 31, goals: [{ kind: 'ice', need: 18 }, { kind: 'bomb', need: 3 }, { kind: 'pop', need: 55 }] },
     { moves: 32, goals: [{ kind: 'ice', need: 26 }, { kind: 'special', need: 4 }, { kind: 'pop', need: 40 }] },
-    { moves: 32, goals: [{ kind: 'pop', need: 60 }, { kind: 'bead', type: 1, need: 24 }] },
+    { moves: 32, goals: [{ kind: 'pop', need: 64 }, { kind: 'bead', type: 1, need: 20 }] },
     /* 15~19 : 후반 — 세 가지 미션이 함께, 목표 80~90개 */
     { moves: 33, goals: [{ kind: 'ice', need: 24 }, { kind: 'bomb', need: 3 }, { kind: 'pop', need: 55 }] },
     { moves: 34, goals: [{ kind: 'special', need: 5 }, { kind: 'pop', need: 75 }] },
-    { moves: 34, goals: [{ kind: 'ice', need: 28 }, { kind: 'bead', type: 3, need: 28 }, { kind: 'pop', need: 30 }] },
+    { moves: 34, goals: [{ kind: 'ice', need: 28 }, { kind: 'bead', type: 3, need: 22 }, { kind: 'pop', need: 36 }] },
     { moves: 35, goals: [{ kind: 'ice', need: 26 }, { kind: 'special', need: 4 }, { kind: 'pop', need: 55 }] },
-    { moves: 36, goals: [{ kind: 'bead', type: 2, need: 34 }, { kind: 'ice', need: 28 }, { kind: 'pop', need: 30 }] },
+    { moves: 36, goals: [{ kind: 'bead', type: 2, need: 26 }, { kind: 'ice', need: 28 }, { kind: 'pop', need: 38 }] },
     /* 20 : 최종 라운드 — 목표 120개 피날레 */
     { moves: 40, goals: [{ kind: 'ice', need: 30 }, { kind: 'special', need: 5 }, { kind: 'pop', need: 85 }], final: true }
   ];
