@@ -122,8 +122,8 @@ window.AJAK_STUDIO_APPS = [
     status: 'live',
     category: 'Fortune · Global',
     url: 'https://ajak-75.github.io/k-sajoo/',
-    icon: './apps/k-sajoo.png?v=3',
-    icon2x: './apps/k-sajoo-512.png?v=3',
+    icon: './apps/k-sajoo.png?v=4',
+    icon2x: './apps/k-sajoo-512.png?v=4',
     iconBg: 'transparent',
     desc: {
       "ko": "태양의 24절기와 출생지의 시간으로 세우는 글로벌 만세력. 년·월·일·시 네 기둥과 오행의 균형을 11개 언어로 읽고, 결과 카드를 PNG로 저장하세요.",

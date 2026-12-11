@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""K-Sajoo 아이콘 생성 — 한지 바탕 + 인주 낙관. 한자 없이 한글 '사주'만."""
+"""(옛 아이콘) K-Sajoo 아이콘 생성 — 한지 바탕 + 인주 낙관. 한자 없이 한글 '사주'만.
+
+※ 지금 아이콘은 3D 클레이 스쿼클 버튼 원본에서 만든다 → make_icons_3d.py 를 쓴다.
+   이 스크립트를 다시 돌리면 아이콘이 평면 낙관으로 되돌아간다(앱 카드 아이콘까지 덮어씀).
+"""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import random
 from pathlib import Path
