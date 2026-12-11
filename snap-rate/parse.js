@@ -277,7 +277,11 @@
   }
 
   function scoreOf(c, ctx) {
-    var s = c.conf;
+    var conf = c.conf;
+    /* 글자 제한(숫자 화이트리스트) 모드에서 통화 글자를 못 읽으면 신뢰도가 5~10까지 떨어진다.
+       그런 값은 '못 읽음'으로 보고 중간값으로 올린다 — 가격 글씨 크기와 자릿수가 순위를 가른다. */
+    if (conf > 0 && conf < 12) conf = 45;
+    var s = conf;
     var v = c.value;
     var digits = String(Math.floor(v)).length;
     if (digits >= 3 && digits <= 6) s += 8;

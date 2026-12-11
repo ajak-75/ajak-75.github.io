@@ -7,7 +7,7 @@ const SHELL = [
   './',
   './index.html',
   './styles.css?v=9',
-  './parse.js?v=3',
+  './parse.js?v=4',
   './i18n.js?v=8',
   './app.js?v=12',
   './manifest.webmanifest',
