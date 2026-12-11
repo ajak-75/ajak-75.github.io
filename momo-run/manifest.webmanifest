@@ -1,12 +1,12 @@
 {
   "name": "MOMO ADVENTURE RUN — 모모의 어드벤처 런",
   "short_name": "MOMO RUN",
-  "description": "명동·북촌·남산·자갈치·제주를 달리는 가로형 2D 러너. 길거리 음식을 먹고 장애물을 피해 5개 지역을 클리어하세요.",
+  "description": "명동·북촌·남산·자갈치·제주를 달리는 세로 화면 2D 러너. 길거리 음식을 먹고 장애물을 피해 5개 지역을 클리어하세요. 폰은 세로, PC·태블릿은 세로 카드로 열립니다.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "portrait",
   "background_color": "#120D1C",
   "theme_color": "#FF5D9B",
   "icons": [

@@ -86,7 +86,7 @@
     adjOpen: false, lastCands: null, theme: "auto"
   };
 
-  var scan = { busy: false, cands: [], pick: -1, hint: null, broken: false, url: null, W: 0, H: 0 };
+  var scan = { busy: false, cands: [], pick: -1, hint: null, broken: false, url: null, W: 0, H: 0, token: 0, timer: 0 };   /* token: 지금 유효한 스캔 번호 — 늦게 끝난 예전 스캔 결과를 버리는 데 쓴다 */
 
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 사생활 모드 */ } }
@@ -824,8 +824,12 @@
   }
 
   function recognizeOnce(worker, canvas, psm, whitelist) {
-    var params = { tessedit_pageseg_mode: String(psm) };
-    if (whitelist) params.tessedit_char_whitelist = "0123456789.,'$€£¥₩₫đ฿₹₺₽₱₪%HKNTUSACRM";
+    /* 글자 제한은 매번 명시한다. Tesseract 는 setParameters 를 '합치기'로 처리해서,
+       두 번째 시도(문장 모드)에서 빼먹으면 첫 시도의 숫자 제한이 그대로 남는다. */
+    var params = {
+      tessedit_pageseg_mode: String(psm),
+      tessedit_char_whitelist: whitelist ? "0123456789.,'$€£¥₩₫đ฿₹₺₽₱₪%HKNTUSACRM" : ""
+    };
     return worker.setParameters(params)
       .then(function () { return worker.recognize(canvas); })
       .then(function (out) {
@@ -856,10 +860,21 @@
     $("scanChips").hidden = true;
     $("pickBar").hidden = true;
     $("scanCur").hidden = true;
+    $("shotLoading").hidden = true;          /* 앞선 스캔의 로딩 막이 남아 잠기지 않게 */
     $("scanMsg").classList.remove("is-error");
     scan.cands = [];
     scan.pick = -1;
     scan.hint = null;
+    scan.text = "";
+  }
+
+  /* 인식기가 죽었을 때(네트워크 끊김·워커 오류) 다음 스캔에서 새로 만들 수 있게 버린다 */
+  function discardWorker() {
+    var w = ocrWorker;
+    ocrWorker = null;
+    ocrLoading = null;
+    progressCb = null;
+    if (w && typeof w.terminate === "function") { try { w.terminate(); } catch (e) { /* 이미 끝남 */ } }
   }
 
   /* 사진이 화면에 놓인 실제 크기 = 하이라이트 좌표계가 되도록 틀을 픽셀로 맞춘다 */
@@ -879,7 +894,25 @@
     scan.url = URL.createObjectURL(file);
     var shot = $("shot");
     shot.onload = layoutShot;
+    shot.onerror = function () {
+      /* 사진을 못 열어도 스캔 화면에 갇히지 않게 — 메시지와 함께 키패드로 돌아간다 */
+      $("shotLoading").hidden = true;
+      $("scanMsg").textContent = t("scanFail");
+      $("scanMsg").classList.add("is-error");
+    };
     shot.src = scan.url;
+  }
+
+  function scanFailed(token) {
+    if (token !== scan.token) return;          /* 새 스캔이 시작됐으면 예전 실패는 조용히 버린다 */
+    if (scan.timer) { clearTimeout(scan.timer); scan.timer = 0; }
+    scan.busy = false;
+    progressCb = null;
+    scan.broken = true;
+    $("shotLoading").hidden = true;
+    $("scanMsg").textContent = t("scanFail");
+    $("scanMsg").classList.add("is-error");
+    updateScanCur();
   }
 
   function handleScan(file) {
@@ -891,24 +924,33 @@
     $("scanStatus").textContent = t("scanPreparing");
     $("scanMsg").textContent = "";
 
-    if (scan.broken) {
-      $("shotLoading").hidden = true;
-      $("scanMsg").textContent = t("scanFail");
-      $("scanMsg").classList.add("is-error");
-      return;
-    }
+    /* 실패 잠금을 두지 않는다 — 한 번 실패해도 다음 사진에서 새 워커로 다시 시도한다 */
+    if (scan.broken) discardWorker();
+    scan.broken = false;
 
+    var token = ++scan.token;                  /* 이 스캔만의 번호 */
     scan.busy = true;
     progressCb = function (m) {
-      if (!m) return;
-      if (m.status === "recognizing text" && typeof m.progress === "number") {
+      if (token !== scan.token) return;        /* 지난 스캔의 진행률이 새 화면을 덮지 않게 */
+      if (m && m.status === "recognizing text" && typeof m.progress === "number") {
         $("scanStatus").textContent = t("scanReading") + " " + Math.round(m.progress * 100) + "%";
       }
     };
 
+    /* 워커가 응답하지 않아도 화면이 영원히 "읽는 중…"에 잠기지 않게 30초 제한 */
+    if (scan.timer) clearTimeout(scan.timer);
+    scan.timer = setTimeout(function () {
+      scan.timer = 0;
+      if (token !== scan.token) return;
+      discardWorker();
+      scanFailed(token);
+    }, 30000);
+
     Promise.all([ensureWorker(), prepCanvas(file)])
       .then(function (res) { return recognizeAll(res[0], res[1].canvas); })
       .then(function (out) {
+        if (token !== scan.token) return;      /* 사용자가 그새 다른 사진을 찍었으면 이 결과는 버린다 */
+        if (scan.timer) { clearTimeout(scan.timer); scan.timer = 0; }
         scan.busy = false;
         progressCb = null;
         $("shotLoading").hidden = true;
@@ -933,13 +975,9 @@
         updateScanCur();
       })
       .catch(function () {
-        scan.busy = false;
-        progressCb = null;
-        scan.broken = true;
-        $("shotLoading").hidden = true;
-        $("scanMsg").textContent = t("scanFail");
-        $("scanMsg").classList.add("is-error");
-        updateScanCur();
+        if (token !== scan.token) return;
+        discardWorker();                       /* 다음 스캔은 새 워커로 */
+        scanFailed(token);
       });
   }
 
