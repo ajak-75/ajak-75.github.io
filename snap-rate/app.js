@@ -504,8 +504,8 @@
 
     var v = currentValue();
     var adj = computeAdjust(toLocal(v));
-    /* 입력이 내 나라 돈이어도 세금·할인은 여행지 돈 기준으로 계산해 다시 내 나라 돈으로 되돌린다 */
-    var outValue = state.side === "local" ? adj.total * homePerLocal() : adj.total / homePerLocal();
+    /* adj.total은 이미 여행지 통화 기준이다: 입력이 여행지 돈이면 그대로, 내 나라 돈이면 toLocal()이 이미 바꿔 뒀다 */
+    var outValue = state.side === "local" ? adj.total * homePerLocal() : adj.total;
 
     var outText = fmt(outValue, outCur);
     var el = $("amtConv");
