@@ -1,7 +1,7 @@
 /* Ajak Studio — sw.js
    셸(HTML·CSS·JS·아이콘)을 캐시해 두고, 문서는 네트워크 우선(실패 시 캐시)으로 연다.
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v59';
+const VER = 'ajak-studio-v60';
 const SHELL = [
   './',
   './index.html',
@@ -16,20 +16,20 @@ const SHELL = [
   './icons/apple-touch-icon.png',
   './apps/ajak.png?v=3',
   './apps/komi-diary.png',
-  './apps/komi-pop.png?v=5',
-  './apps/komi-pop-512.png?v=5',
+  './apps/komi-pop.png?v=6',
+  './apps/komi-pop-512.png?v=6',
   './apps/k-sajoo.png?v=4',
   './apps/k-sajoo-512.png?v=4',
-  './apps/abi.png?v=2',
-  './apps/abi-512.png?v=2',
-  './apps/bubble-merge.png?v=2',
-  './apps/bubble-merge-512.png?v=2',
+  './apps/abi.png?v=3',
+  './apps/abi-512.png?v=3',
+  './apps/bubble-merge.png?v=3',
+  './apps/bubble-merge-512.png?v=3',
   './apps/momo-run.png?v=2',
   './apps/momo-run-512.png?v=2',
-  './apps/snap-rate.png?v=1',
-  './apps/snap-rate-512.png?v=1',
-  './apps/kiddo-gallery.png?v=2',
-  './apps/kiddo-gallery-512.png?v=2'
+  './apps/snap-rate.png?v=2',
+  './apps/snap-rate-512.png?v=2',
+  './apps/kiddo-gallery.png?v=3',
+  './apps/kiddo-gallery-512.png?v=3'
 ];
 
 self.addEventListener('install', (e) => {
