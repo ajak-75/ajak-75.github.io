@@ -448,6 +448,7 @@
   var retryBtn = $('retryBtn');
   var menuClearBtn = $('menuClearBtn');
   var menuFailBtn = $('menuFailBtn');
+  var menuOverBtn = $('menuOverBtn');
   var failStageEl = $('failStage');
   var failGoals = $('failGoals');
   var failTitleEl = $('failTitle');
@@ -2354,6 +2355,7 @@
   if (retryBtn) retryBtn.addEventListener('click', function () { startStage(stageNo); });
   if (menuClearBtn) menuClearBtn.addEventListener('click', function () { sfxClick(); showIntro(); });
   if (menuFailBtn) menuFailBtn.addEventListener('click', function () { sfxClick(); showIntro(); });
+  if (menuOverBtn) menuOverBtn.addEventListener('click', function () { sfxClick(); showIntro(); });
 
   /* 그랜드 클리어(최종 라운드) 엔딩 버튼 */
   if (finalRestartBtn) finalRestartBtn.addEventListener('click', function () { sfxClick(); startStage(1); });

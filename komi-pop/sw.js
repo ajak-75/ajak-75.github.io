@@ -2,13 +2,13 @@
    새 배포가 바로 보이도록 HTML·CSS·JS·JSON·매니페스트는 **네트워크 우선**(실패할 때만 캐시),
    아이콘·이미지 같은 자산은 **캐시 우선**(받아 둔 것을 먼저 쓰고 뒤에서 갱신)으로 엽니다.
    다른 출처(환율 API·번역·CDN)의 요청은 건드리지 않습니다. */
-const VER = 'komi-pop-v2';
+const VER = 'komi-pop-v3';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
-  './i18n.js?v=11',
-  './game.js?v=33',
+  './i18n.js?v=12',
+  './game.js?v=34',
   './manifest.webmanifest',
   './icon-32.png',
   './icon-192.png',
