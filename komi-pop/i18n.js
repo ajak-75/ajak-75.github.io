@@ -1098,3 +1098,90 @@ window.KOMI_POP_I18N_V5 = {
     for (var k in X[code]) base[code][k] = X[code][k];
   }
 })();
+
+/* ------------------------------------------------------------------
+   v6 (v37) — 진화 캐릭터 폭탄 문구 (4단계) · 목표 라벨 갱신 (12개 언어)
+   ------------------------------------------------------------------ */
+window.KOMI_POP_I18N_V6 = {
+  ko: {
+    cbT1: 'LV.1 폭탄!', cbT2: 'LV.2 아이돌 폭탄!', cbT3: '왕비 십자 폭탄!', cbT4: '대왕 코미 폭탄!',
+    cbRoyal: '로열 스윕!', cbTip: '캐릭터 폭탄! 길게 이을수록 더 강해져요',
+    goalBomb: '폭탄 터뜨리기',
+    how3: '5개 이상 이으면 캐릭터 폭탄! 길수록 더 강해져요'
+  },
+  en: {
+    cbT1: 'LV.1 BOMB!', cbT2: 'LV.2 IDOL BOMB!', cbT3: 'QUEEN CROSS BOMB!', cbT4: 'KING KOMI BOMB!',
+    cbRoyal: 'ROYAL SWEEP!', cbTip: 'Character bomb! Longer chains make stronger bombs',
+    goalBomb: 'Set off bombs',
+    how3: 'Link 5+ for a character bomb — the longer the chain, the stronger!'
+  },
+  ja: {
+    cbT1: 'LV.1 ボム！', cbT2: 'LV.2 アイドルボム！', cbT3: '王妃クロスボム！', cbT4: '大王コミボム！',
+    cbRoyal: 'ロイヤルスイープ！', cbTip: 'キャラクターボム！長くつなぐほど強くなる',
+    goalBomb: 'ボムを爆発',
+    how3: '5つ以上つなぐとキャラクターボム！長いほど強力！'
+  },
+  zh: {
+    cbT1: 'LV.1 炸弹！', cbT2: 'LV.2 偶像炸弹！', cbT3: '王妃十字炸弹！', cbT4: '大王科米炸弹！',
+    cbRoyal: '皇家横扫！', cbTip: '角色炸弹！连得越长威力越大',
+    goalBomb: '引爆炸弹',
+    how3: '连5颗以上生成角色炸弹！连得越长越强！'
+  },
+  'zh-tw': {
+    cbT1: 'LV.1 炸彈！', cbT2: 'LV.2 偶像炸彈！', cbT3: '王妃十字炸彈！', cbT4: '大王科米炸彈！',
+    cbRoyal: '皇家橫掃！', cbTip: '角色炸彈！連得越長威力越大',
+    goalBomb: '引爆炸彈',
+    how3: '連5顆以上生成角色炸彈！連得越長越強！'
+  },
+  es: {
+    cbT1: '¡BOMBA LV.1!', cbT2: '¡BOMBA ÍDOLO LV.2!', cbT3: '¡BOMBA CRUZ DE REINA!', cbT4: '¡BOMBA REY KOMI!',
+    cbRoyal: '¡BARRIDO REAL!', cbTip: '¡Bomba de personaje! Cuanto más larga la cadena, más fuerte',
+    goalBomb: 'Detonar bombas',
+    how3: 'Une 5 o más para una bomba de personaje: ¡cuanto más larga, más fuerte!'
+  },
+  fr: {
+    cbT1: 'BOMBE NIV. 1 !', cbT2: 'BOMBE IDOLE NIV. 2 !', cbT3: 'BOMBE CROIX REINE !', cbT4: 'BOMBE ROI KOMI !',
+    cbRoyal: 'BALAYAGE ROYAL !', cbTip: 'Bombe personnage ! Plus la chaîne est longue, plus elle est forte',
+    goalBomb: 'Faire sauter des bombes',
+    how3: 'Reliez 5 ou plus pour une bombe personnage : plus c’est long, plus c’est fort !'
+  },
+  de: {
+    cbT1: 'LV.1-BOMBE!', cbT2: 'LV.2-IDOL-BOMBE!', cbT3: 'KÖNIGIN-KREUZBOMBE!', cbT4: 'KÖNIG-KOMI-BOMBE!',
+    cbRoyal: 'KÖNIGLICHER SWEEP!', cbTip: 'Charakterbombe! Je länger die Kette, desto stärker',
+    goalBomb: 'Bomben zünden',
+    how3: '5 oder mehr verbinden = Charakterbombe – je länger, desto stärker!'
+  },
+  pt: {
+    cbT1: 'BOMBA LV.1!', cbT2: 'BOMBA ÍDOLO LV.2!', cbT3: 'BOMBA CRUZ DA RAINHA!', cbT4: 'BOMBA REI KOMI!',
+    cbRoyal: 'VARREDURA REAL!', cbTip: 'Bomba de personagem! Quanto maior a corrente, mais forte',
+    goalBomb: 'Explodir bombas',
+    how3: 'Ligue 5 ou mais para uma bomba de personagem — quanto maior, mais forte!'
+  },
+  ru: {
+    cbT1: 'БОМБА LV.1!', cbT2: 'БОМБА-ИДОЛ LV.2!', cbT3: 'КОРОЛЕВСКАЯ КРЕСТ-БОМБА!', cbT4: 'БОМБА КОРОЛЬ КОМИ!',
+    cbRoyal: 'КОРОЛЕВСКИЙ РАЗМАХ!', cbTip: 'Бомба-персонаж! Чем длиннее цепь, тем сильнее',
+    goalBomb: 'Взорвать бомбы',
+    how3: 'Соедините 5 и больше — бомба-персонаж: чем длиннее, тем сильнее!'
+  },
+  id: {
+    cbT1: 'BOM LV.1!', cbT2: 'BOM IDOLA LV.2!', cbT3: 'BOM SALIB RATU!', cbT4: 'BOM RAJA KOMI!',
+    cbRoyal: 'SAPUAN KERAJAAN!', cbTip: 'Bom karakter! Makin panjang rantainya, makin kuat',
+    goalBomb: 'Meledakkan bom',
+    how3: 'Hubungkan 5 atau lebih untuk bom karakter — makin panjang, makin kuat!'
+  },
+  vi: {
+    cbT1: 'BOM LV.1!', cbT2: 'BOM THẦN TƯỢNG LV.2!', cbT3: 'BOM CHÉO NỮ HOÀNG!', cbT4: 'BOM VUA KOMI!',
+    cbRoyal: 'QUÉT HOÀNG GIA!', cbTip: 'Bom nhân vật! Nối càng dài, bom càng mạnh',
+    goalBomb: 'Kích nổ bom',
+    how3: 'Nối 5 viên trở lên để nhận bom nhân vật — càng dài càng mạnh!'
+  }
+};
+
+(function () {
+  var base = window.KOMI_POP_I18N || {};
+  var X = window.KOMI_POP_I18N_V6 || {};
+  for (var code in X) {
+    if (!base[code]) continue;
+    for (var k in X[code]) base[code][k] = X[code][k];
+  }
+})();

@@ -249,6 +249,38 @@
     kick(0.85);
     vibe([25, 18]);
   }
+  /* 진화 캐릭터 폭탄 — 단계가 올라갈수록 음이 높고 화려해진다 */
+  function sfxCharSpawn(tier) {
+    var base = 523 + tier * 110;
+    tone(base, 0.12, 'triangle', 0.09, base * 1.5);
+    tone(base * 1.5, 0.14, 'sine', 0.07, base * 2, 0.06);
+    if (tier >= 3) tone(base * 2, 0.18, 'sine', 0.06, base * 2.5, 0.12);
+    vibe(tier >= 3 ? [18, 12, 30] : 14);
+  }
+  function sfxCharFire(tier) {
+    if (tier === 1) { sfxBlast(); return; }
+    if (tier === 2) {
+      sfxBlast();
+      tone(880, 0.2, 'triangle', 0.08, 1320, 0.05);
+      tone(1320, 0.22, 'sine', 0.06, 1760, 0.12);
+      return;
+    }
+    if (tier === 3) {
+      sfxBlast();
+      sfxLine();
+      tone(659, 0.25, 'triangle', 0.09, 988, 0.06);
+      tone(988, 0.3, 'sine', 0.08, 1319, 0.14);
+      return;
+    }
+    /* Tier 4 — 대왕의 로열 팡파레 */
+    kick(1.9);
+    noise(0.6, 0.24, 1200);
+    noise(0.4, 0.14, 320, 0.03);
+    var notes = [392, 523, 659, 784, 1047, 1319];
+    for (var i = 0; i < notes.length; i++) tone(notes[i], 0.34, 'triangle', 0.1, null, i * 0.07);
+    tone(1568, 0.7, 'sine', 0.08, 2093, 0.45);
+    vibe([30, 25, 60, 30, 90]);
+  }
   function sfxFever() {
     var notes = [523, 659, 784, 1047, 1319];
     for (var i = 0; i < notes.length; i++) tone(notes[i], 0.3, 'sine', 0.11, null, i * 0.075);
@@ -308,6 +340,7 @@
   var S_COINS = 'komi_pop_coins_v1';
   var S_CHARS = 'komi_pop_chars_v1';
   var S_ITEMS = 'komi_pop_items_v1';
+  var S_ECON = 'komi_pop_econ_v2';   /* 1회성 경제 초기화 마이그레이션 플래그 */
   var TOTAL_ROUNDS = 20;
 
   var starsOf = recallJSON(S_STARS, {});
@@ -324,6 +357,17 @@
     /* 처음 노는 사람이 바로 써 볼 수 있도록 기본 1·1·1개에서 시작한다 */
     items = { hammer: 1, bomb: 1, shuffle: 1 };
     store(S_ITEMS, JSON.stringify(items));
+  }
+  /* v37 — 1회성 경제 초기화 마이그레이션
+     예전 테스트 재고(폭탄 138개·코인 27,941 등)를 신규 시작 상태(코인 100 · 망치/폭탄/섞기 1·1·1)로
+     딱 한 번만 되돌린다. 깬 라운드(starsOf)·해금 캐릭터(charSet)·maxStage 는 절대 건드리지 않는다.
+     komi_pop_econ_v2 를 남겨 두므로 다음 실행부터는 새로 번 코인·아이템이 그대로 유지된다. */
+  if (recall(S_ECON) !== '1') {
+    coinBalance = 100;
+    store(S_COINS, String(coinBalance));
+    items = { hammer: 1, bomb: 1, shuffle: 1 };
+    store(S_ITEMS, JSON.stringify(items));
+    store(S_ECON, '1');
   }
   function saveItems() { store(S_ITEMS, JSON.stringify(items)); }
   function saveStars() { store(S_STARS, JSON.stringify(starsOf)); }
@@ -842,7 +886,7 @@
     bakeBackgrounds();
     for (var i = 0; i < beads.length; i++) {
       var b = beads[i];
-      b.r = b.bomb ? R * 1.16 : (b.sp === 'blast' ? R * 1.06 : R);
+      b.r = b.cb ? R * CHAR_BOMBS[b.cb.tier].size : b.bomb ? R * 1.16 : (b.sp === 'blast' ? R * 1.06 : R);
       b.x = clamp(b.x, left + b.r, right - b.r);
       b.y = clamp(b.y, -b.r * 3, floorY - b.r);
     }
@@ -850,7 +894,7 @@
 
   function makeBead(type, x, y, bomb) {
     return {
-      id: ++uid, type: type, bomb: !!bomb, sp: null, colorType: type, ice: false,
+      id: ++uid, type: type, bomb: !!bomb, sp: null, cb: null, colorType: type, ice: false,
       x: x, y: y, vx: 0, vy: 0,
       r: bomb ? R * 1.16 : R,
       scale: 1, flash: 0, crack: 0
@@ -891,6 +935,76 @@
     tipped[kind] = 1;
     var key = (kind === 'row' || kind === 'col') ? 'tipRow' : kind === 'blast' ? 'tipBlast' : 'tipRainbow';
     pushPop(t(key), W / 2, H * 0.17, '#6D3BBF', 17);
+  }
+
+  /* =========================================================
+     6-c. 진화 캐릭터 폭탄 — 연결 길이에 따라 4단계로 진화한다
+       Tier 1 (5~6)   기본       char-2(모모) / char-4(코미) → 원형 블래스트(≈ 2.6R)
+       Tier 2 (7~8)   아이돌·변신 char-5            → 더 넓은 3×3 블래스트(≈ 3.4R) + 보너스 코인·점수
+       Tier 3 (9~10)  단청·왕비  char-7            → 가로+세로 십자 메가 블래스트 + 얼음 균열
+       Tier 4 (11+)   대왕 코미  hero-king.webp    → 로열 스윕: 가장 많은 색 전부 + 주변 얼음 균열 + 황금 충격파
+     판 위에만 캐릭터가 나온다 — 하단 독·메뉴의 폭탄 버튼은 클래식 로즈골드 폭탄 그대로.
+     ========================================================= */
+  var CHAR_BOMBS = [
+    null,
+    { tier: 1, size: 1.14, ring: '#FF86B4', ring2: '#FFE4EF', glow: '255,150,190', keys: ['2', '4'], radius: 2.6, coin: 0, sparks: 4, shadow: 4 },
+    { tier: 2, size: 1.20, ring: '#B48CFF', ring2: '#EADCFF', glow: '190,150,255', keys: ['5'], radius: 3.4, coin: 5, sparks: 6, shadow: 6 },
+    { tier: 3, size: 1.27, ring: '#FF5D6E', ring2: '#FFD36B', glow: '255,110,120', keys: ['7'], radius: 0, coin: 10, sparks: 8, shadow: 8 },
+    { tier: 4, size: 1.38, ring: '#FFC83A', ring2: '#FFF4C4', glow: '255,210,90', keys: ['hero'], radius: 0, coin: 20, sparks: 10, shadow: 11 }
+  ];
+  function charBombTierFor(n) {
+    if (n >= 11) return 4;
+    if (n >= 9) return 3;
+    if (n >= 7) return 2;
+    if (n >= 5) return 1;
+    return 0;
+  }
+  function charBombImg(key) {
+    if (key === 'hero') return heroImg;
+    var ix = parseInt(key, 10);
+    return (ix >= 0 && ix < charImgs.length) ? charImgs[ix] : null;
+  }
+  var cbSpawnSeq = 0;
+  var cbFired = [];
+  function cbCount() {
+    var c = 0;
+    for (var i = 0; i < beads.length; i++) if (beads[i].cb) c++;
+    return c;
+  }
+
+  function spawnCharBombAt(tier, x, y, colorType, key) {
+    tier = clamp(tier | 0, 1, 4);
+    var def = CHAR_BOMBS[tier];
+    if (!key) {
+      /* Tier 1 은 모모(char-2)·코미(char-4)가 번갈아 나온다 */
+      key = def.keys.length > 1 ? def.keys[(cbSpawnSeq++) % def.keys.length] : def.keys[0];
+    }
+    var b = makeBead(-1, clamp(x, left + R * 1.4, right - R * 1.4),
+      clamp(y, R * 2.3, floorY - R * 1.6), true);
+    b.sp = 'charbomb';
+    b.cb = { tier: tier, key: key };
+    b.colorType = (colorType >= 0 && colorType < TYPES.length) ? colorType : 0;
+    b.r = R * def.size;
+    b.vy = -70;
+    b.scale = 0.3;
+    beads.push(b);
+    waves.push({ x: b.x, y: b.y, r: R * 0.4, r1: R * (2.1 + tier * 0.45), t: 0, dur: 0.45 + tier * 0.06, color: def.ring });
+    waves.push({ x: b.x, y: b.y, r: R * 0.2, r1: R * (1.5 + tier * 0.35), t: 0, dur: 0.34 + tier * 0.05, color: def.ring2 });
+    pushPop(t('cbT' + tier), clamp(b.x, 86, W - 86), clamp(b.y - R * 1.75, R * 1.5, H - R * 2.2), def.ring, 19 + tier * 2.5);
+    if (!tipped.charbomb) {
+      tipped.charbomb = 1;
+      pushPop(t('cbTip'), W / 2, H * 0.17, '#C0175A', 15);
+    }
+    return b;
+  }
+
+  function spawnCharBomb(np, x, y, colorType) {
+    var tier = charBombTierFor(np);
+    if (!tier) return null;
+    if (specialCount() >= MAX_SPECIALS) return null;   /* 판이 특수·폭탄으로 가득 차면 새로 만들지 않는다 */
+    var b = spawnCharBombAt(tier, x, y, colorType);
+    sfxCharSpawn(tier);
+    return b;
   }
 
   function fillBoard() {
@@ -1120,11 +1234,11 @@
       }
     }
 
-    /* 연결 길이에 따라 특수 블록을 만든다 — 4: 줄, 5~6: 3×3, 7+: 무지개 */
+    /* 연결 길이에 따라 특수 블록·진화 캐릭터 폭탄을 만든다
+       4: 줄 폭탄 / 5~6: LV.1 기본 / 7~8: LV.2 아이돌 / 9~10: LV.3 왕비 십자 / 11+: LV.4 대왕 코미 */
     if (np >= 4) {
       var horiz = (maxX - minX) >= (maxY - minY);
-      if (np >= 7) spawnSpecial('rainbow', cx, cy, chainType);
-      else if (np >= 5) spawnSpecial('blast', cx, cy, chainType);
+      if (np >= 5) spawnCharBomb(np, cx, cy, chainType);
       else spawnSpecial(horiz ? 'row' : 'col', cx, cy, chainType);
     }
 
@@ -1169,7 +1283,7 @@
   function removeBead(o, color) {
     var idx = beads.indexOf(o);
     if (idx >= 0) beads.splice(idx, 1);
-    ghosts.push({ x: o.x, y: o.y, r: o.r, type: o.type, bomb: !!o.bomb, t: 0, dur: 0.34, delay: 0 });
+    ghosts.push({ x: o.x, y: o.y, r: o.r, type: o.type, bomb: !!o.bomb, cb: o.cb || null, t: 0, dur: 0.34, delay: 0 });
     burst(o.x, o.y, color || (o.bomb ? '#FFD75E' : TYPES[Math.max(0, o.type)].color), 5);
     if (!o.bomb && o.type >= 0) poppedByType[o.type] = (poppedByType[o.type] || 0) + 1;
   }
@@ -1195,9 +1309,164 @@
     if (b._fired) return;
     b._fired = true;
     bumpFxChain(b.x, b.y);
+    if (b.sp === 'charbomb') { fireCharBomb(b); return; }
     if (!b.bomb && b.sp === 'blast') { doBlast(b); return; }
     if (!b.bomb && (b.sp === 'row' || b.sp === 'col')) { doLine(b, b.sp); return; }
     doExplode(b);
+  }
+
+  /* =========================================================
+     10-b. 진화 캐릭터 폭탄 발동 — Tier 1~4
+     네 단계 모두 bombsPopped·specialsPopped 에 똑같이 1씩 쌓여
+     '폭탄'·'특수 블록' 라운드 목표에 빠짐없이 반영된다.
+     ========================================================= */
+  function fireCharBomb(b) {
+    var tier = b.cb ? b.cb.tier : 1;
+    var def = CHAR_BOMBS[tier] || CHAR_BOMBS[1];
+    var idx = beads.indexOf(b);
+    if (idx >= 0) beads.splice(idx, 1);
+
+    var killed = 0, i, o, d;
+    var GOLD = '#FFD24A';
+
+    if (tier === 1) {
+      /* Tier 1 (5~6) — 기본: 반경 ≈ 2.6R 원형 블래스트 */
+      var rad = R * def.radius;
+      for (i = beads.length - 1; i >= 0; i--) {
+        o = beads[i];
+        d = Math.hypot(o.x - b.x, o.y - b.y);
+        if (d > rad) continue;
+        if (o.ice) { crackIce(o, false); continue; }
+        removeBead(o, '#FF9CC6');
+        killed++;
+        if (o.bomb || o.sp) queueSpecial(o, 0.12);
+      }
+      waves.push({ x: b.x, y: b.y, r: R * 0.6, r1: rad * 1.25, t: 0, dur: 0.55, color: def.ring });
+      waves.push({ x: b.x, y: b.y, r: R * 0.3, r1: rad * 1.55, t: 0, dur: 0.78, color: def.ring2 });
+      for (var c1 = 0; c1 < 24; c1++) burst(b.x, b.y, c1 % 3 ? '#FFB0D0' : '#FFF0F6', 1, c1 % 5 === 0);
+      flash = Math.max(flash, 0.22);
+      shake(0.3, 5.5);
+      hitStop = Math.max(hitStop, 0.055);
+    } else if (tier === 2) {
+      /* Tier 2 (7~8) — 아이돌·변신: 더 넓은 3×3 블래스트(≈ 3.4R) + 보너스 코인·점수 */
+      var rx = R * def.radius, ry = R * def.radius;
+      for (i = beads.length - 1; i >= 0; i--) {
+        o = beads[i];
+        if (Math.abs(o.x - b.x) > rx || Math.abs(o.y - b.y) > ry) continue;
+        if (o.ice) { crackIce(o, false); continue; }
+        removeBead(o, '#D9B8FF');
+        killed++;
+        if (o.bomb || o.sp) queueSpecial(o, 0.1);
+      }
+      waves.push({ x: b.x, y: b.y, r: R * 0.5, r1: R * 4.4, t: 0, dur: 0.6, color: def.ring });
+      waves.push({ x: b.x, y: b.y, r: R * 0.25, r1: R * 5.2, t: 0, dur: 0.85, color: def.ring2 });
+      waves.push({ x: b.x, y: b.y, r: R * 0.4, r1: R * 4.7, t: 0, dur: 0.42, color: '#FFFFFF' });
+      for (var c2 = 0; c2 < 32; c2++) burst(b.x, b.y, c2 % 4 === 0 ? '#FFF4C4' : (c2 % 2 ? '#C9A6FF' : '#FF8FC4'), 1, c2 % 4 === 0);
+      flash = Math.max(flash, 0.3);
+      shake(0.4, 7);
+      hitStop = Math.max(hitStop, 0.065);
+    } else if (tier === 3) {
+      /* Tier 3 (9~10) — 단청·왕비: 가로+세로 십자 메가 블래스트 + 얼음도 함께 균열 */
+      var band = R * 1.12, iceBand = R * 1.72;
+      for (i = beads.length - 1; i >= 0; i--) {
+        o = beads[i];
+        var dx = Math.abs(o.x - b.x), dy = Math.abs(o.y - b.y);
+        var inCross = dx <= band || dy <= band;
+        var inIce = dx <= iceBand || dy <= iceBand;
+        if (o.ice) { if (inIce) crackIce(o, false); continue; }
+        if (!inCross) continue;
+        removeBead(o, (dx <= band && dy <= band) ? '#FFE08A' : '#FF7A88');
+        killed++;
+        if (o.bomb || o.sp) queueSpecial(o, 0.1);
+      }
+      beams.push({ x0: 0, y0: b.y, x1: W, y1: b.y, t: 0, dur: 0.5, color: '#FF5D6E' });
+      beams.push({ x0: b.x, y0: 0, x1: b.x, y1: H, t: 0, dur: 0.5, color: '#FFD36B' });
+      waves.push({ x: b.x, y: b.y, r: R * 0.6, r1: Math.max(W, H) * 0.78, t: 0, dur: 0.72, color: def.ring });
+      waves.push({ x: b.x, y: b.y, r: R * 0.3, r1: Math.max(W, H) * 0.95, t: 0, dur: 0.95, color: def.ring2 });
+      for (var c3 = 0; c3 < 22; c3++) {
+        var px3 = c3 % 2 ? clamp(b.x + rnd(-band, band), 0, W) : rnd(0, W);
+        var py3 = c3 % 2 ? rnd(0, H) : clamp(b.y + rnd(-band, band), 0, H);
+        burst(px3, py3, c3 % 3 === 0 ? '#FFF4C4' : '#FF8A96', 1, c3 % 4 === 0);
+      }
+      flash = Math.max(flash, 0.42);
+      shake(0.55, 11);
+      hitStop = Math.max(hitStop, 0.09);
+    } else {
+      /* Tier 4 (11+) — 대왕 골드 코미: 로열 스윕
+         판에서 가장 많은 색의 구슬을 전부 쓸어 버리고, 그 옆의 얼음도 함께 균열 낸다. */
+      var counts = [0, 0, 0, 0, 0];
+      for (i = 0; i < beads.length; i++) {
+        o = beads[i];
+        if (!o.bomb && !o.sp && o.type >= 0) counts[o.type]++;
+      }
+      var target = -1, bestN = 0;
+      for (i = 0; i < counts.length; i++) {
+        if (counts[i] > bestN || (counts[i] === bestN && counts[i] > 0 && Math.random() < 0.5)) {
+          bestN = counts[i]; target = i;
+        }
+      }
+      var pool4 = (activeTypes && activeTypes.length) ? activeTypes : ALL_TYPES;
+      if (target < 0) target = pool4[(Math.random() * pool4.length) | 0];
+      var sweep = [];
+      for (i = beads.length - 1; i >= 0; i--) {
+        o = beads[i];
+        if (o.bomb || o.sp || o.type !== target) continue;
+        sweep.push({ x: o.x, y: o.y });
+        if (o.ice) crackIce(o, false);
+        removeBead(o, TYPES[target].color);
+        killed++;
+      }
+      /* 주변 얼음 균열 — 쓸려 나간 구슬 옆에 붙은 얼음도 함께 쨍! */
+      if (sweep.length) {
+        for (i = beads.length - 1; i >= 0; i--) {
+          o = beads[i];
+          if (!o.ice) continue;
+          for (var s4 = 0; s4 < sweep.length; s4++) {
+            if (Math.hypot(o.x - sweep[s4].x, o.y - sweep[s4].y) < (o.r + R) * 1.55) { crackIce(o, false); break; }
+          }
+        }
+      }
+      waves.push({ x: b.x, y: b.y, r: R * 0.8, r1: Math.max(W, H) * 1.15, t: 0, dur: 0.95, color: GOLD });
+      waves.push({ x: W / 2, y: H / 2, r: R * 2, r1: Math.max(W, H) * 0.86, t: 0, dur: 0.8, color: '#FFF0B8' });
+      waves.push({ x: b.x, y: b.y, r: R * 0.4, r1: Math.max(W, H) * 1.45, t: 0, dur: 1.15, color: '#FFFFFF' });
+      beams.push({ x0: 0, y0: b.y, x1: W, y1: b.y, t: 0, dur: 0.62, color: GOLD });
+      beams.push({ x0: b.x, y0: 0, x1: b.x, y1: H, t: 0, dur: 0.62, color: '#FFE9A8' });
+      for (var s5 = 0; s5 < sweep.length; s5++) burst(sweep[s5].x, sweep[s5].y, GOLD, 3, true);
+      for (var c4 = 0; c4 < 60; c4++) {
+        var a4 = Math.random() * TAU, sp4 = rnd(200, 560);
+        parts.push({ x: b.x, y: b.y, vx: Math.cos(a4) * sp4, vy: Math.sin(a4) * sp4 - 120, t: 0, dur: rnd(0.7, 1.4), r: rnd(2.5, 6), color: c4 % 3 ? GOLD : '#FFF6D0', g: 520, star: c4 % 2 === 0 });
+      }
+      flash = Math.max(flash, 0.6);
+      shake(0.9, 17);
+      hitStop = Math.max(hitStop, 0.13);
+      pushPop(t('cbRoyal'), clamp(b.x, 96, W - 96), clamp(b.y - R * 1.5, R * 1.4, H - R * 2), '#C98A00', 24);
+    }
+
+    /* 네 단계 모두 폭탄·특수 목표에 똑같이 1씩 쌓는다 */
+    bombsPopped++;
+    specialsPopped++;
+
+    var baseGain = tier === 1 ? 20 + killed * 18 : tier === 2 ? 40 + killed * 22 : tier === 3 ? 60 + killed * 26 : 110 + killed * 34;
+    var gain = Math.round(baseGain * (feverLeft > 0 ? 2 : 1));
+    score += gain;
+    scorePulse = 0.3;
+    poppedTotal += killed;
+    texts.push({ x: b.x, y: b.y + R * 0.78, text: '+' + fmt(gain), t: 0, dur: 1, color: tier === 4 ? '#C98A00' : '#D9457F', size: 18 + tier * 1.5 });
+    if (tier >= 2 && def.coin > 0) {
+      coinBalance += def.coin;
+      saveCoins();
+      texts.push({ x: b.x, y: b.y + R * 1.62, text: '+' + def.coin + ' ' + t('coin'), t: 0, dur: 1.15, color: '#B8860B', size: 15 });
+    }
+    if (tier === 1) pushPop(t('popBoom'), b.x, clamp(b.y - R * 1.35, R * 1.6, H - R * 2), '#E08A00', 23);
+    else if (tier < 4) {
+      pushPop(t('cbT' + tier), clamp(b.x, 86, W - 86), clamp(b.y - R * 1.45, R * 1.6, H - R * 2), tier === 2 ? '#7B4DE0' : '#D62F48', 22 + tier * 2);
+    }
+    cbFired.push({ tier: tier, killed: killed, coin: def.coin });
+
+    pending = Math.min(24, pending + killed);
+    spawnTimer = Math.min(spawnTimer, 0.05);
+    sfxCharFire(tier);
+    refreshGoals();
   }
 
   /* 이동 제한 스테이지에서 한 수를 쓴다 */
@@ -3160,6 +3429,109 @@
     ctx.restore();
   }
 
+  /* =========================================================
+     19-b. 진화 캐릭터 폭탄 그리기 — 판 위 캐릭터 스프라이트 + 단계별 발광 링
+     ========================================================= */
+  function drawCharBomb(b, now, s) {
+    var tier = b.cb.tier, def = CHAR_BOMBS[tier];
+    var r = b.r * s;
+    var img = charBombImg(b.cb.key);
+    var pulse = 0.5 + 0.5 * Math.sin(now / 190 + b.id);
+
+    ctx.save();
+    /* 금빛 스파크 후광 */
+    var ag = ctx.createRadialGradient(b.x, b.y, r * 0.5, b.x, b.y, r * 1.9);
+    ag.addColorStop(0, 'rgba(' + def.glow + ',' + (0.5 + 0.16 * pulse).toFixed(3) + ')');
+    ag.addColorStop(0.55, 'rgba(' + def.glow + ',0.22)');
+    ag.addColorStop(1, 'rgba(' + def.glow + ',0)');
+    ctx.fillStyle = ag;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.9, 0, TAU); ctx.fill();
+
+    /* 공전하는 골든 스파크 */
+    for (var i = 0; i < def.sparks; i++) {
+      var a = now / 900 + i * TAU / def.sparks;
+      var sr = r * (1.34 + 0.1 * Math.sin(now / 260 + i * 1.7));
+      drawSparkle(ctx, b.x + Math.cos(a) * sr, b.y + Math.sin(a) * sr,
+        (2.6 + tier * 0.5) * (0.7 + 0.3 * pulse), i % 2 ? '#FFF3C4' : '#FFD24A', 0.75 + 0.25 * pulse, a);
+    }
+
+    /* 단계별 발광 링 — 실선 + 회전 점선 이중링 */
+    ctx.save();
+    ctx.shadowColor = def.ring;
+    ctx.shadowBlur = def.shadow + 5 * pulse;
+    ctx.strokeStyle = def.ring;
+    ctx.lineWidth = 2.2 + tier * 0.7;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.1, 0, TAU); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = def.ring2;
+    ctx.lineWidth = 1.3 + tier * 0.25;
+    ctx.setLineDash([r * 0.42, r * 0.3]);
+    ctx.lineDashOffset = -(now / 28) * (tier >= 3 ? 1.6 : 1);
+    ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.24, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    /* Tier 3 — 왕비: 붉은·금빛 쌍링 / Tier 4 — 대왕: 회전하는 골드 광선 + 별 */
+    if (tier === 4) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(now / 1600);
+      ctx.globalAlpha = 0.42 + 0.24 * pulse;
+      for (var k = 0; k < 12; k++) {
+        ctx.rotate(TAU / 12);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(r * 2.0, -r * 0.09);
+        ctx.lineTo(r * 2.0, r * 0.09);
+        ctx.closePath();
+        ctx.fillStyle = k % 2 ? 'rgba(255,214,90,.32)' : 'rgba(255,244,196,.22)';
+        ctx.fill();
+      }
+      ctx.restore();
+      for (var s4 = 0; s4 < 5; s4++) {
+        var a4 = -now / 1400 + s4 * TAU / 5;
+        var sx4 = b.x + Math.cos(a4) * r * 1.34, sy4 = b.y + Math.sin(a4) * r * 1.34;
+        drawSparkle(ctx, sx4, sy4, r * 0.16, '#FFF3C4', 0.5 + 0.5 * pulse, a4);
+        drawStarShape(sx4, sy4, r * 0.13, '#FFD24A', 0.85);
+      }
+    } else if (tier === 3) {
+      ctx.save();
+      ctx.strokeStyle = '#FFD36B';
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.55 + 0.35 * pulse;
+      ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.16, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 캐릭터 스프라이트 — 실제 chars/ 이미지 그대로 */
+    if (img && img.complete && img.naturalWidth) {
+      ctx.drawImage(img, b.x - r, b.y - r, r * 2, r * 2);
+    } else {
+      ctx.fillStyle = def.ring;
+      ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, TAU); ctx.fill();
+    }
+
+    /* LV 배지 — 링 아래쪽 */
+    var badge = 'LV.' + tier;
+    ctx.save();
+    ctx.font = '800 ' + Math.round(9 + tier * 0.5) + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var bw = ctx.measureText(badge).width + 12, bh = 13 + tier * 0.5;
+    var byy = b.y + r * 1.04;
+    rrect(ctx, b.x - bw / 2, byy - bh / 2, bw, bh, bh / 2);
+    ctx.fillStyle = tier === 4 ? '#7A4A00' : 'rgba(48,12,30,.9)';
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = def.ring;
+    ctx.stroke();
+    ctx.fillStyle = tier === 4 ? '#FFF0B8' : '#FFE9C4';
+    ctx.fillText(badge, b.x, byy + 0.5);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
   function drawBoardScene(g, now) {
     var sx = 0, sy = 0, rot = 0;
     if (shakeT > 0) {
@@ -3205,7 +3577,9 @@
       var s = b.scale;
       var ci = inChain[b.id];
       if (ci) s *= 1.1;
-      if (b.bomb) {
+      if (b.cb) {
+        drawCharBomb(b, now, s);
+      } else if (b.bomb) {
         drawBeadSprite(beadCache.bomb, b.x, b.y, s);
         drawBombRing(b, now);
         drawRainbowRing(b, now);
@@ -3234,7 +3608,14 @@
       var tp = TYPES[gh.type] || TYPES[0];
       g.save();
       g.globalAlpha = (1 - kk) * 0.95;
-      drawBeadSprite(gh.bomb ? beadCache.bomb : beadCache[gh.type], gh.x, gh.y, 1 + kk * 0.62);
+      if (gh.cb) {
+        var gimg = charBombImg(gh.cb.key);
+        var gw = gh.r * 2 * (1 + kk * 0.62);
+        if (gimg && gimg.complete && gimg.naturalWidth) g.drawImage(gimg, gh.x - gw / 2, gh.y - gw / 2, gw, gw);
+        else drawBeadSprite(beadCache.bomb, gh.x, gh.y, 1 + kk * 0.62);
+      } else {
+        drawBeadSprite(gh.bomb ? beadCache.bomb : beadCache[gh.type], gh.x, gh.y, 1 + kk * 0.62);
+      }
       g.globalAlpha = (1 - kk) * 0.7;
       g.strokeStyle = tp.color;
       g.lineWidth = 3 * (1 - kk) + 1;
@@ -4417,6 +4798,9 @@
           starsOf: starsOf, finishing: finishing,
           panels: { intro: state === 'intro', pause: modal === 'pause', clear: modal === 'clear', fail: modal === 'fail', over: modal === 'over', final: modal === 'final', album: modal === 'album', lang: modal === 'lang' },
           tier: activeTypes.length,
+          econV2: recall(S_ECON),
+          charBombs: cbCount(),
+          cbFired: cbFired.slice(-12),
           ev: qaEv
         };
       },
@@ -4435,7 +4819,7 @@
         for (var i = 0; i < n; i++) update(1 / 60);
       },
       beads: function () {
-        return beads.map(function (b) { return { x: b.x, y: b.y, r: b.r, type: b.type, bomb: b.bomb, ice: b.ice, sp: b.sp, colorType: b.colorType }; });
+        return beads.map(function (b) { return { x: b.x, y: b.y, r: b.r, type: b.type, bomb: b.bomb, ice: b.ice, sp: b.sp, colorType: b.colorType, cb: b.cb ? b.cb.tier : 0, cbKey: b.cb ? b.cb.key : '' }; });
       },
       tapSpecial: function (kind) {
         for (var i = 0; i < beads.length; i++) {
@@ -4452,6 +4836,17 @@
       },
       moves: function (n) { movesLeft = n; lastMoves = -1; },
       spawn: function (kind) { spawnSpecial(kind, W * 0.5, H * 0.5, 0); },
+      spawnChar: function (tier, x, y, key, colorType) {
+        var b = spawnCharBombAt(tier, x == null ? W * 0.5 : x, y == null ? H * 0.5 : y, colorType == null ? 0 : colorType, key);
+        return { x: b.x, y: b.y, r: b.r, tier: b.cb.tier, key: b.cb.key };
+      },
+      fireCharTier: function (tier) {
+        for (var i = 0; i < beads.length; i++) {
+          var b = beads[i];
+          if (b.cb && (!tier || b.cb.tier === tier)) { fireSpecial(b); return { x: b.x, y: b.y, tier: b.cb.tier, key: b.cb.key }; }
+        }
+        return null;
+      },
       pathOf: function (n, type) {
         var pool = [], i;
         for (i = 0; i < beads.length; i++) {
@@ -4568,7 +4963,7 @@
         if (chars) { for (var c = 0; c < chars.length; c++) charSet[chars[c]] = 1; saveChars(); }
       },
       resetSave: function () {
-        store(S_CUR, null); store(S_STARS, null); store(S_COINS, null); store(S_CHARS, null); store(S_ITEMS, null);
+        store(S_CUR, null); store(S_STARS, null); store(S_COINS, null); store(S_CHARS, null); store(S_ITEMS, null); store(S_ECON, null);
       }
     };
   }
