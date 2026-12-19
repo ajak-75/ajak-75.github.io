@@ -354,31 +354,35 @@
 
   var ALL_TYPES = [0, 1, 2, 3, 4];
   var WARM_TYPES = [0, 1, 2, 4];          /* 워밍업은 4색 — 더 길게 이어지고 빠르게 터진다 */
+  /* v4b — 한 판을 약 2배로 길게: 한 판에 FEVER가 1~2번 이상 터지고, 후반으로 갈수록
+     손이 조여 오도록 이동 수와 목표를 함께 키웠다 (기본 ≈1.9×~2.2×, 특수·콤보 라운드는
+     봇 사용률이 낮게 나와 목표를 조금 더 올려 난이도 곡선을 매끄럽게).
+     CH.1 16~18수 · CH.2 20~24수 · CH.3 26~30수 · CH.4 32~38수 */
   var ROUNDS = [
-    /* CH.1 워밍업 — 1~3: 짧고 신나게, 첫 클리어에서 바로 첫 캐릭터 해금 */
-    { moves: 9, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 24 }] },
-    { moves: 10, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 28 }, { kind: 'combo', need: 2 }] },
-    { moves: 10, types: WARM_TYPES, diff: 1, goals: [{ kind: 'bead', type: 4, need: 14 }, { kind: 'pop', need: 26 }] },
-    /* CH.2 서리 입문 — 4~8: 5색 · 얼음 · 목표 색 · 이동이 조여 든다 */
-    { moves: 11, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 10 }, { kind: 'pop', need: 24 }] },
-    { moves: 12, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 12 }, { kind: 'bead', type: 1, need: 16 }] },
-    { moves: 12, types: ALL_TYPES, diff: 2, goals: [{ kind: 'special', need: 3 }, { kind: 'pop', need: 40 }] },
-    { moves: 13, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 14 }, { kind: 'combo', need: 3 }, { kind: 'pop', need: 32 }] },
-    { moves: 13, types: ALL_TYPES, diff: 3, goals: [{ kind: 'bomb', need: 1 }, { kind: 'ice', need: 12 }, { kind: 'pop', need: 36 }] },
-    /* CH.3 폭탄 & 콤보 — 9~14: 목표가 커지고 미션이 겹친다 */
-    { moves: 14, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 16 }, { kind: 'special', need: 4 }] },
-    { moves: 14, types: ALL_TYPES, diff: 3, goals: [{ kind: 'pop', need: 60 }, { kind: 'bead', type: 2, need: 20 }] },
-    { moves: 15, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 18 }, { kind: 'bomb', need: 2 }, { kind: 'pop', need: 32 }] },
-    { moves: 15, types: ALL_TYPES, diff: 3, goals: [{ kind: 'special', need: 5 }, { kind: 'combo', need: 4 }, { kind: 'pop', need: 42 }] },
-    { moves: 16, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 18 }, { kind: 'bead', type: 3, need: 22 }, { kind: 'pop', need: 34 }] },
-    { moves: 16, types: ALL_TYPES, diff: 4, goals: [{ kind: 'bomb', need: 3 }, { kind: 'special', need: 5 }, { kind: 'pop', need: 42 }] },
-    /* CH.4 로열 피날레 — 15~20: 네 가지 조건 · 왕관(18R)과 로열 커플(20R) */
-    { moves: 16, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 22 }, { kind: 'bomb', need: 3 }, { kind: 'pop', need: 48 }] },
-    { moves: 16, types: ALL_TYPES, diff: 4, goals: [{ kind: 'special', need: 6 }, { kind: 'combo', need: 5 }, { kind: 'pop', need: 52 }] },
-    { moves: 18, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 26 }, { kind: 'bead', type: 0, need: 26 }, { kind: 'pop', need: 40 }] },
-    { moves: 17, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 28 }, { kind: 'special', need: 5 }, { kind: 'bomb', need: 3 }, { kind: 'pop', need: 44 }] },
-    { moves: 19, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 28 }, { kind: 'bead', type: 1, need: 28 }, { kind: 'pop', need: 46 }] },
-    { moves: 19, types: ALL_TYPES, diff: 5, final: true, goals: [{ kind: 'ice', need: 30 }, { kind: 'bomb', need: 5 }, { kind: 'special', need: 7 }, { kind: 'pop', need: 64 }] }
+    /* CH.1 워밍업 — 1~3: 16~18수 · 4색 · 첫 클리어에서 바로 첫 캐릭터 해금 */
+    { moves: 16, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 48 }] },
+    { moves: 17, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 56 }, { kind: 'combo', need: 4 }] },
+    { moves: 18, types: WARM_TYPES, diff: 1, goals: [{ kind: 'bead', type: 4, need: 28 }, { kind: 'pop', need: 52 }] },
+    /* CH.2 서리 입문 — 4~8: 20~24수 · 5색 · 얼음 · 목표 색 · 이동이 조여 든다 */
+    { moves: 20, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 20 }, { kind: 'pop', need: 48 }] },
+    { moves: 21, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 24 }, { kind: 'bead', type: 1, need: 32 }] },
+    { moves: 22, types: ALL_TYPES, diff: 2, goals: [{ kind: 'special', need: 9 }, { kind: 'pop', need: 108 }] },
+    { moves: 22, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 28 }, { kind: 'combo', need: 6 }, { kind: 'pop', need: 64 }] },
+    { moves: 24, types: ALL_TYPES, diff: 3, goals: [{ kind: 'bomb', need: 2 }, { kind: 'ice', need: 24 }, { kind: 'pop', need: 72 }] },
+    /* CH.3 폭탄 & 콤보 — 9~14: 26~30수 · 목표가 커지고 미션이 겹친다 */
+    { moves: 26, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 32 }, { kind: 'special', need: 8 }] },
+    { moves: 26, types: ALL_TYPES, diff: 3, goals: [{ kind: 'pop', need: 120 }, { kind: 'bead', type: 2, need: 40 }] },
+    { moves: 28, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 36 }, { kind: 'bomb', need: 4 }, { kind: 'pop', need: 64 }] },
+    { moves: 28, types: ALL_TYPES, diff: 3, goals: [{ kind: 'special', need: 17 }, { kind: 'combo', need: 10 }, { kind: 'pop', need: 122 }] },
+    { moves: 30, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 36 }, { kind: 'bead', type: 3, need: 44 }, { kind: 'pop', need: 68 }] },
+    { moves: 30, types: ALL_TYPES, diff: 4, goals: [{ kind: 'bomb', need: 7 }, { kind: 'special', need: 18 }, { kind: 'pop', need: 132 }] },
+    /* CH.4 로열 피날레 — 15~20: 32~38수 · 네 가지 조건 · 왕관(18R)과 로열 커플(20R) */
+    { moves: 32, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 46 }, { kind: 'bomb', need: 6 }, { kind: 'pop', need: 100 }] },
+    { moves: 33, types: ALL_TYPES, diff: 4, goals: [{ kind: 'special', need: 20 }, { kind: 'combo', need: 12 }, { kind: 'pop', need: 170 }] },
+    { moves: 35, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 54 }, { kind: 'bead', type: 0, need: 54 }, { kind: 'pop', need: 84 }] },
+    { moves: 35, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 58 }, { kind: 'special', need: 10 }, { kind: 'bomb', need: 6 }, { kind: 'pop', need: 92 }] },
+    { moves: 37, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 56 }, { kind: 'bead', type: 1, need: 56 }, { kind: 'pop', need: 96 }] },
+    { moves: 38, types: ALL_TYPES, diff: 5, final: true, goals: [{ kind: 'ice', need: 62 }, { kind: 'bomb', need: 10 }, { kind: 'special', need: 14 }, { kind: 'pop', need: 134 }] }
   ];
 
   /* 21라운드부터는 자동 생성 — 라운드 클리어 이후의 자유 도전(역시 이동 횟수 제한) */
@@ -490,7 +494,6 @@
   var FEVER_DUR = 10;
 
   var beadImgs = [];
-  var bombImg = new Image();
   var charImgs = [];
   var heroImg = new Image();
   var ready = false;
@@ -555,12 +558,139 @@
     return { cv: c, css: css };
   }
 
+  /* =========================================================
+     6-b. 클래식 폭탄 아이콘 — 캔버스에 직접 그린다
+     캐릭터 얼굴 없이 다크 아이언 셸 + 로즈골드 테두리 + 반짝이는 금빛 도화선.
+     폭탄 버튼 · 시작 폭탄 토글 · 목표 칩 · 보상 글리프 · 판 위 폭탄 구슬이 모두 이 그림을 쓴다.
+     ========================================================= */
+  function drawClassicBomb(g, x, y, r, tSec, alpha) {
+    var tm = tSec || 0;
+    var spark = 0.55 + 0.45 * Math.abs(Math.sin(tm * 12));
+    g.save();
+    if (alpha != null && alpha < 1) g.globalAlpha *= alpha;
+
+    /* 로즈골드 후광 — 밝은 벨벳 판 위에서도 다크 셸이 또렷하게 */
+    var halo = g.createRadialGradient(x, y, r * 0.5, x, y, r * 1.32);
+    halo.addColorStop(0, 'rgba(255,196,150,0)');
+    halo.addColorStop(0.72, 'rgba(255,176,150,.26)');
+    halo.addColorStop(1, 'rgba(255,176,150,0)');
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(x, y, r * 1.32, 0, TAU); g.fill();
+
+    /* 다크 아이언 셸 — 장미빛이 도는 어두운 철 */
+    var sh = g.createRadialGradient(x - r * 0.34, y - r * 0.38, r * 0.1, x, y, r);
+    sh.addColorStop(0, '#8C6678');
+    sh.addColorStop(0.4, '#4B2C3C');
+    sh.addColorStop(0.82, '#26131F');
+    sh.addColorStop(1, '#140912');
+    g.fillStyle = sh;
+    g.beginPath(); g.arc(x, y, r * 0.94, 0, TAU); g.fill();
+
+    /* 속에서 타오르는 금빛 열기 */
+    var heat = g.createRadialGradient(x, y + r * 0.05, r * 0.05, x, y, r * 0.86);
+    heat.addColorStop(0, 'rgba(255,188,108,' + (0.34 * spark).toFixed(3) + ')');
+    heat.addColorStop(1, 'rgba(255,188,108,0)');
+    g.fillStyle = heat;
+    g.beginPath(); g.arc(x, y, r * 0.9, 0, TAU); g.fill();
+
+    /* 로즈골드 테두리 */
+    var rim = g.createLinearGradient(x - r, y - r, x + r, y + r);
+    rim.addColorStop(0, '#FFF0DC');
+    rim.addColorStop(0.35, '#F2B898');
+    rim.addColorStop(0.7, '#D68F72');
+    rim.addColorStop(1, '#B46E58');
+    g.strokeStyle = rim;
+    g.lineWidth = Math.max(1.4, r * 0.15);
+    g.beginPath(); g.arc(x, y, r * 0.9, 0, TAU); g.stroke();
+    /* 아래쪽 장미빛 반사광 */
+    g.strokeStyle = 'rgba(255,150,186,.55)';
+    g.lineWidth = Math.max(0.9, r * 0.06);
+    g.beginPath(); g.arc(x, y, r * 0.8, 0.4, 1.2); g.stroke();
+
+    /* 도화선 캡 — 로즈골드 목 */
+    g.strokeStyle = rim;
+    g.lineWidth = Math.max(1.6, r * 0.2);
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x + r * 0.2, y - r * 0.62);
+    g.lineTo(x + r * 0.36, y - r * 0.84);
+    g.stroke();
+
+    /* 도화선 */
+    g.save();
+    g.shadowColor = 'rgba(255,204,120,.9)';
+    g.shadowBlur = Math.max(2.5, r * 0.3);
+    g.strokeStyle = '#FFE8C0';
+    g.lineWidth = Math.max(1.3, r * 0.1);
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x + r * 0.34, y - r * 0.8);
+    g.quadraticCurveTo(x + r * 0.9, y - r * 1.02, x + r * 0.58, y - r * 1.34);
+    g.stroke();
+    g.restore();
+
+    /* 반짝이는 금빛 불꽃 — 네 갈래 별 + 흰 심지 */
+    var sx = x + r * 0.58, sy = y - r * 1.38;
+    var sr = r * 0.33 * (0.85 + 0.15 * spark);
+    g.save();
+    g.shadowColor = 'rgba(255,206,120,.95)';
+    g.shadowBlur = Math.max(2.5, r * 0.3);
+    g.fillStyle = 'rgba(255,234,172,' + (0.86 * spark + 0.1).toFixed(3) + ')';
+    g.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var rd = i % 2 === 0 ? sr : sr * 0.36;
+      var a = Math.PI * i / 4 - Math.PI / 2;
+      var px = sx + Math.cos(a) * rd, py = sy + Math.sin(a) * rd;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath(); g.fill();
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.arc(sx, sy, Math.max(0.8, sr * 0.26), 0, TAU); g.fill();
+    g.restore();
+
+    /* 셸 위 스페큘러 하이라이트 */
+    g.fillStyle = 'rgba(255,244,238,.30)';
+    g.beginPath();
+    g.ellipse(x - r * 0.32, y - r * 0.36, r * 0.3, r * 0.16, -0.6, 0, TAU);
+    g.fill();
+
+    g.restore();
+  }
+
+  /* 판 위 폭탄 구슬 스프라이트 — 클래식 폭탄을 미리 구워 둔다 */
+  function makeBombSprite(r) {
+    var pad = Math.ceil(r * 0.75);
+    var css = (r + pad) * 2;
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(css * VDPR));
+    c.height = Math.max(1, Math.ceil(css * VDPR));
+    var g = c.getContext('2d');
+    g.scale(VDPR, VDPR);
+    var cx = css / 2, cy = css / 2;
+    var sg = g.createRadialGradient(cx, cy + r * 0.72, r * 0.05, cx, cy + r * 0.72, r * 1.05);
+    sg.addColorStop(0, 'rgba(90,25,55,.36)');
+    sg.addColorStop(0.5, 'rgba(90,25,55,.14)');
+    sg.addColorStop(1, 'rgba(90,25,55,0)');
+    g.fillStyle = sg;
+    g.beginPath();
+    g.ellipse(cx, cy + r * 0.7, r * 0.9, r * 0.55, 0, 0, TAU);
+    g.fill();
+    var ag = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.2);
+    ag.addColorStop(0, 'rgba(255,190,140,0)');
+    ag.addColorStop(0.62, 'rgba(255,180,130,.25)');
+    ag.addColorStop(1, 'rgba(255,180,130,0)');
+    g.fillStyle = ag;
+    g.beginPath(); g.arc(cx, cy, r * 1.2, 0, TAU); g.fill();
+    drawClassicBomb(g, cx, cy, r, 0.6, 1);
+    return { cv: c, css: css };
+  }
+
   function buildSprites() {
     beadCache = {};
     for (var i = 0; i < TYPES.length; i++) {
       beadCache[i] = makeBeadSprite(beadImgs[i], R, TYPES[i].color);
     }
-    beadCache.bomb = makeBeadSprite(bombImg, R * 1.16, '#F5B301');
+    beadCache.bomb = makeBombSprite(R * 1.16);
   }
 
   /* 판 배경 — 샴페인 크림 · 블러시 펄 · 로즈골드 테두리 (캔버스에 미리 구워 둔다) */
@@ -650,7 +780,7 @@
   var score = 0, comboT = 0, maxCombo = 1, comboPeak = 0, maxChain = 0, poppedTotal = 0;
   var combo = 0;
   var timeLeft = 0, timeLimit = 60, feverGauge = 0, feverLeft = 0, lastSec = -1;
-  var pending = 0, spawnTimer = 0;
+  var pending = 0, spawnTimer = 0, deadT = 0;
   var chain = [], chainType = -1, dragging = false;
   var dragLast = { x: 0, y: 0 };
   var shakeT = 0, shakeMag = 0, flash = 0;
@@ -1353,6 +1483,57 @@
     shake(0.28, 3);
   }
 
+  /* 막힘 방지 — 판에 놓을 수 있는 3연결이 하나도 없으면(특수·폭탄도 없으면)
+     판을 저주로 한 번 섞는다. 긴 라운드에서 연쇄 폭발 뒤에 가끔 생기는 막힘을 막는다. */
+  function hasValidMove() {
+    var i, j, k, n = beads.length;
+    if (specialCount() > 0) return true;   /* 특수·폭탄 블록은 탭해서 터뜨릴 수 있다 */
+    for (i = 0; i < n; i++) {
+      var a = beads[i];
+      if (a.bomb || a.sp || a.type < 0) continue;
+      for (j = i + 1; j < n; j++) {
+        var b = beads[j];
+        if (b.type !== a.type || b.bomb || b.sp) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) > (a.r + b.r) * 1.8) continue;
+        for (k = 0; k < n; k++) {
+          if (k === i || k === j) continue;
+          var c = beads[k];
+          if (c.type !== a.type || c.bomb || c.sp) continue;
+          if (Math.hypot(c.x - a.x, c.y - a.y) < (c.r + a.r) * 1.8 ||
+              Math.hypot(c.x - b.x, c.y - b.y) < (c.r + b.r) * 1.8) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function autoShuffle() {
+    var norm = [], i;
+    for (i = 0; i < beads.length; i++) {
+      var b = beads[i];
+      if (!b.bomb && !b.sp && b.type >= 0) norm.push(b);
+    }
+    if (norm.length < 3) return false;
+    for (var tryN = 0; tryN < 24; tryN++) {
+      var ts = [];
+      for (i = 0; i < norm.length; i++) ts.push(norm[i].type);
+      for (i = ts.length - 1; i > 0; i--) {
+        var j = (Math.random() * (i + 1)) | 0;
+        var tmp = ts[i]; ts[i] = ts[j]; ts[j] = tmp;
+      }
+      for (i = 0; i < norm.length; i++) norm[i].type = ts[i];
+      if (hasValidMove()) {
+        chain = []; chainType = -1;
+        for (i = 0; i < norm.length; i++) norm[i].flash = 0.5;
+        pushPop(t('itemShuffle') + '!', W / 2, H * 0.2, '#B0446E', 17);
+        sfxShuffle();
+        shake(0.22, 2.6);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function toastNoItem() { pushPop(t('noItem'), W / 2, H * 0.2, '#B0446E', 14); sfxNo(); }
 
   function armItem(kind) {
@@ -1486,7 +1667,7 @@
   function resetRound() {
     score = 0; combo = 0; comboT = 0; maxCombo = 1; comboPeak = 0; maxChain = 0; poppedTotal = 0;
     feverGauge = 0; feverLeft = 0; lastSec = -1;
-    pending = 0; spawnTimer = 0;
+    pending = 0; spawnTimer = 0; deadT = 0;
     iceBroken = 0; bombsPopped = 0; specialsPopped = 0; lineClears = 0;
     fxChain = 0; fxTimer = 0; endTimer = 0; lastMoves = -1;
     beams.length = 0;
@@ -2290,8 +2471,7 @@
       return;
     }
     if (k === 'bomb') {
-      if (bombImg.complete && bombImg.naturalWidth) { g.drawImage(bombImg, cx - size / 2, cy - size / 2, size, size); return; }
-      g.fillStyle = '#F5B301'; g.beginPath(); g.arc(cx, cy, size * 0.42, 0, TAU); g.fill();
+      drawClassicBomb(g, cx, cy + size * 0.14, size * 0.43, nowMs / 1000, 1);
       return;
     }
     if (k === 'ice') { icoSnow(g, cx, cy, size * 0.44, '#2E8FD8', size * 0.095); return; }
@@ -2332,7 +2512,7 @@
     var col = on ? '#4A1B26' : (can ? '#FFF1E0' : 'rgba(255,224,206,.45)');
     var ix = x + 20, iy = y + h / 2;
     if (kind === 'bomb') {
-      if (bombImg.complete && bombImg.naturalWidth) { g.globalAlpha = on || can ? 1 : 0.45; g.drawImage(bombImg, ix - 11, iy - 11, 22, 22); g.globalAlpha = 1; }
+      drawClassicBomb(g, ix, iy + 2, 8.6, nowMs / 1000, on || can ? 1 : 0.45);
     } else icoArrow(g, ix, iy, 14, col);
     label(g, text, x + 38, iy + 1, '700 11.5px ' + FONT, col, 'left', 'middle');
     icoCoin(g, x + w - 40, iy, 7);
@@ -2800,7 +2980,7 @@
       var icx = x + w / 2, icy = y + 30;
       if (kind === 'hammer') icoHammer(g, icx, icy, 26, col);
       else if (kind === 'bomb') {
-        if (bombImg.complete && bombImg.naturalWidth) { g.globalAlpha = off && !armed ? 0.4 : 1; g.drawImage(bombImg, icx - 15, icy - 15, 30, 30); g.globalAlpha = 1; }
+        drawClassicBomb(g, icx, icy + 3, 14, now / 1000, off && !armed ? 0.4 : 1);
       } else icoShuffle(g, icx, icy, 26, col);
       label(g, t(kind === 'hammer' ? 'itemHammer' : kind === 'bomb' ? 'itemBomb' : 'itemShuffle'), icx, y + 58, '700 11.5px ' + FONT, col, 'center', 'middle');
 
@@ -3327,8 +3507,8 @@
 
   function drawItemGlyph(g, kind, cx, cy, s, color) {
     if (kind === 'bomb') {
-      if (bombImg.complete && bombImg.naturalWidth) { g.drawImage(bombImg, cx - s / 2, cy - s / 2, s, s); return; }
-      g.fillStyle = '#F5B301'; g.beginPath(); g.arc(cx, cy, s * 0.4, 0, TAU); g.fill(); return;
+      drawClassicBomb(g, cx, cy + s * 0.08, s * 0.4, nowMs / 1000, 1);
+      return;
     }
     if (kind === 'shuffle') { icoShuffle(g, cx, cy, s * 0.78, color || '#FFE2A8'); return; }
     icoHammer(g, cx, cy, s * 0.78, color || '#FFE2A8');
@@ -3866,6 +4046,16 @@
             if (feverLeft <= 0) { feverLeft = 0; feverGauge = 0; }
           }
           processSpawns(dt);
+          /* 막힘 방지 — 판이 가라앉았는데 놓을 수 있는 연결이 없으면 저절로 섞는다 */
+          if (!dragging && pending <= 0 && boomQueue.length === 0 && ghosts.length === 0) {
+            deadT += dt;
+            if (deadT > 0.4) {
+              deadT = 0;
+              if (!hasValidMove()) autoShuffle();
+            }
+          } else {
+            deadT = 0;
+          }
         }
       }
 
@@ -4153,8 +4343,6 @@
       list.push(im);
       beadImgs.push(im);
     }
-    bombImg.src = 'chars/bomb.webp';
-    list.push(bombImg);
     for (i = 0; i < CHARS.length; i++) {
       var cim = new Image();
       cim.src = CHARS[i].img;
@@ -4357,6 +4545,16 @@
         return { ok: r, items: { hammer: items.hammer, bomb: items.bomb, shuffle: items.shuffle }, armed: armedItem };
       },
       seedIce: seedIce,
+      hasValidMove: hasValidMove,
+      autoShuffle: autoShuffle,
+      forceTypes: function (arr) {
+        var b = 0;
+        for (var i = 0; i < beads.length && b < arr.length; i++) {
+          if (beads[i].bomb || beads[i].sp || beads[i].type < 0) continue;
+          beads[i].type = arr[b++];
+        }
+        return b;
+      },
       setProgress: function (stars, coins, stage, chars) {
         for (var k in stars) starsOf[k] = stars[k];
         saveStars();

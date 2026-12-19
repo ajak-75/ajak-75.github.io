@@ -8,7 +8,7 @@ const SHELL = [
   './index.html',
   './styles.css?v=20',
   './i18n.js?v=12',
-  './game.js?v=34',
+  './game.js?v=35',
   './manifest.webmanifest',
   './icon-32.png',
   './icon-192.png',
