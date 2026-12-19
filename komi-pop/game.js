@@ -321,8 +321,8 @@
   var items = recallJSON(S_ITEMS, null);
   if (!items || typeof items !== 'object' ||
       typeof items.hammer !== 'number' || typeof items.bomb !== 'number' || typeof items.shuffle !== 'number') {
-    /* 처음 노는 사람이 바로 써 볼 수 있도록 기본 2·1·2개에서 시작한다 */
-    items = { hammer: 2, bomb: 1, shuffle: 2 };
+    /* 처음 노는 사람이 바로 써 볼 수 있도록 기본 1·1·1개에서 시작한다 */
+    items = { hammer: 1, bomb: 1, shuffle: 1 };
     store(S_ITEMS, JSON.stringify(items));
   }
   function saveItems() { store(S_ITEMS, JSON.stringify(items)); }
@@ -1760,13 +1760,17 @@
 
     var prev = starsOf[stageNo] || 0;
     var firstClear = prev <= 0;
-    /* 코인 100~300 + 실전 부스터 아이템(망치·폭탄·섞기)을 실제로 지급한다 */
-    coinsWon = firstClear ? (100 + starsWon * 50 + 50) : (100 + starsWon * 20);
-    coinsWon = Math.max(100, Math.min(300, coinsWon));
-    itemWonKey = ITEM_KEYS[(Math.max(1, stageNo) - 1) % ITEM_KEYS.length];
-    itemWonN = (starsWon >= 3 ? 2 : 1) + (firstClear ? 1 : 0);
-    items[itemWonKey] = (items[itemWonKey] || 0) + itemWonN;
-    saveItems();
+    /* 코인 40~90 — 첫 클리어 60·75·90(1·2·3★), 재도전 40·50·55(1·2·3★).
+       부스터 아이템(망치·폭탄·섞기)은 첫 클리어 3★ · 3라운드마다 · 최종 라운드에만 1개 */
+    coinsWon = firstClear ? (45 + starsWon * 15) : (40 + (starsWon >= 3 ? 15 : starsWon === 2 ? 10 : 0));
+    if (firstClear && (starsWon >= 3 || stageNo % 3 === 0 || stageNo === 20)) {
+      itemWonKey = ITEM_KEYS[(Math.max(1, stageNo) - 1) % ITEM_KEYS.length];
+      itemWonN = 1;
+      items[itemWonKey] = (items[itemWonKey] || 0) + itemWonN;
+      saveItems();
+    } else {
+      itemWonKey = ''; itemWonN = 0;
+    }
 
     if (starsWon > prev) { starsOf[stageNo] = starsWon; saveStars(); }
     coinBalance += coinsWon;
@@ -3569,9 +3573,10 @@
     }
     cy += hGoals;
 
-    /* 보상 */
-    var rw2 = (w - pad * 2 - 8) / 2;
-    for (var r = 0; r < 2; r++) {
+    /* 보상 — 아이템을 받지 못한 판에는 빈 칩 없이 코인 칩 하나가 가득 차게 그린다 */
+    var hasItem = itemWonN > 0 && !!itemWonKey;
+    var rw2 = hasItem ? (w - pad * 2 - 8) / 2 : (w - pad * 2);
+    for (var r = 0; r < (hasItem ? 2 : 1); r++) {
       var rx = x + pad + r * (rw2 + 8);
       rrect(g, rx, cy, rw2, 36, 18);
       g.fillStyle = 'rgba(255,240,225,.09)'; g.fill();
