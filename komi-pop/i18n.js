@@ -930,12 +930,171 @@ window.KOMI_POP_I18N_V4 = {
 
 (function () {
   var base = window.KOMI_POP_I18N || {};
-  var bags = [window.KOMI_POP_I18N_EXTRA || {}, window.KOMI_POP_I18N_V2 || {}, window.KOMI_POP_I18N_V3 || {}, window.KOMI_POP_I18N_V4 || {}];
+  var bags = [window.KOMI_POP_I18N_EXTRA || {}, window.KOMI_POP_I18N_V2 || {}, window.KOMI_POP_I18N_V3 || {}, window.KOMI_POP_I18N_V4 || {}, window.KOMI_POP_I18N_V5 || {}];
   for (var s = 0; s < bags.length; s++) {
     var X = bags[s];
     for (var code in X) {
       if (!base[code]) continue;
       for (var k in X[code]) base[code][k] = X[code][k];
     }
+  }
+})();
+
+/* ------------------------------------------------------------------
+   v4 (벨벳 로즈 캔버스 UI) — 메뉴·로드맵·캐릭터 도감·해금·일시정지 문구
+   ------------------------------------------------------------------ */
+window.KOMI_POP_I18N_V5 = {
+  ko: {
+    menuPlay: 'PLAY', menuContinue: 'CONTINUE', menuEndless: '무한 60초', menuRoad: '라운드 로드',
+    menuCollection: '캐릭터 도감', menuNextUnlock: '다음 해금', menuAllUnlocked: '모든 캐릭터를 모았어요!',
+    menuAtRound: 'ROUND {n} 클리어', ch1: '워밍업', ch2: '서리 입문', ch3: '폭탄 & 콤보', ch4: '로열 피날레',
+    goalWord: '목표', movesWord: '이동', feverWord: 'FEVER',
+    pauseTitle: '일시정지', resume: '계속하기', restart: '처음부터', menuBtn: '메뉴로',
+    newChar: '새 캐릭터 해금!', nextUnlockLbl: '다음 해금', finalUnlock: '로열 커플 완성!',
+    charStep: '{n}단계', bannerDone: '목표 달성!', diffWord: '난이도', starsWord: '별', clearedWord: '클리어',
+    playSub: 'ROUND {n}',
+    charName0: '젤리 발바닥', charName1: '단청 꽃', charName2: '기본 모모', charName3: '변신 모모', charName4: '기본 코미',
+    charName5: '아이돌 코미', charName6: '단청 코미', charName7: '한복 왕비 코미', charName8: '대왕 골드 코미', charName9: '로열 커플 코미&모모'
+  },
+  en: {
+    menuPlay: 'PLAY', menuContinue: 'CONTINUE', menuEndless: 'Endless 60s', menuRoad: 'ROUND ROAD',
+    menuCollection: 'CHARACTER DEX', menuNextUnlock: 'NEXT UNLOCK', menuAllUnlocked: 'All characters collected!',
+    menuAtRound: 'Clear Round {n}', ch1: 'WARM-UP', ch2: 'FROST', ch3: 'BOMB & COMBO', ch4: 'ROYAL FINALE',
+    goalWord: 'GOALS', movesWord: 'MOVES', feverWord: 'FEVER',
+    pauseTitle: 'PAUSED', resume: 'RESUME', restart: 'RESTART', menuBtn: 'MENU',
+    newChar: 'NEW CHARACTER UNLOCKED!', nextUnlockLbl: 'NEXT UNLOCK', finalUnlock: 'ROYAL COUPLE COMPLETE!',
+    charStep: 'Tier {n}', bannerDone: 'GOAL COMPLETE!', diffWord: 'DIFFICULTY', starsWord: 'Stars', clearedWord: 'Cleared',
+    playSub: 'ROUND {n}',
+    charName0: 'Jelly Paw', charName1: 'Dancheong Bloom', charName2: 'Classic Momo', charName3: 'Beret Momo', charName4: 'Classic Komi',
+    charName5: 'Idol Komi', charName6: 'Dancheong Komi', charName7: 'Hanbok Queen Komi', charName8: 'Golden King Komi', charName9: 'Royal Couple Komi & Momo'
+  },
+  ja: {
+    menuPlay: 'プレイ', menuContinue: 'つづける', menuEndless: 'エンドレス60秒', menuRoad: 'ラウンドロード',
+    menuCollection: 'キャラ図鑑', menuNextUnlock: '次の解放', menuAllUnlocked: '全キャラクターを集めた！',
+    menuAtRound: 'ラウンド{n}クリア', ch1: 'ウォームアップ', ch2: '氷の入口', ch3: 'ボム＆コンボ', ch4: 'ロイヤル・フィナーレ',
+    goalWord: '目標', movesWord: 'のこり回数', feverWord: 'FEVER',
+    pauseTitle: '一時停止', resume: 'つづける', restart: 'はじめから', menuBtn: 'メニュー',
+    newChar: '新しいキャラクター解放！', nextUnlockLbl: '次の解放', finalUnlock: 'ロイヤルカップル完成！',
+    charStep: '第{n}段階', bannerDone: '目標達成！', diffWord: '難易度', starsWord: '星', clearedWord: 'クリア',
+    playSub: 'ラウンド{n}',
+    charName0: 'ぷに肉球', charName1: '丹青の花', charName2: 'モモ', charName3: 'ベレー帽モモ', charName4: 'コミ',
+    charName5: 'アイドルコミ', charName6: '丹青コミ', charName7: '韓服王妃コミ', charName8: '大王ゴールドコミ', charName9: 'ロイヤルカップル コミ＆モモ'
+  },
+  zh: {
+    menuPlay: '开始游戏', menuContinue: '继续', menuEndless: '无尽60秒', menuRoad: '关卡路线',
+    menuCollection: '角色图鉴', menuNextUnlock: '下一个解锁', menuAllUnlocked: '已收集全部角色！',
+    menuAtRound: '通关第{n}关', ch1: '热身', ch2: '冰霜入门', ch3: '炸弹与连击', ch4: '皇家终章',
+    goalWord: '目标', movesWord: '步数', feverWord: 'FEVER',
+    pauseTitle: '暂停', resume: '继续游戏', restart: '重新开始', menuBtn: '菜单',
+    newChar: '解锁新角色！', nextUnlockLbl: '下一个解锁', finalUnlock: '皇家组合完成！',
+    charStep: '第{n}阶', bannerDone: '目标达成！', diffWord: '难度', starsWord: '星星', clearedWord: '通关',
+    playSub: '第{n}关',
+    charName0: '果冻肉垫', charName1: '丹青花', charName2: '莫莫', charName3: '贝雷帽莫莫', charName4: '科米',
+    charName5: '偶像科米', charName6: '丹青科米', charName7: '韩服王妃科米', charName8: '大王黄金科米', charName9: '皇家组合 科米&莫莫'
+  },
+  'zh-tw': {
+    menuPlay: '開始遊戲', menuContinue: '繼續', menuEndless: '無盡60秒', menuRoad: '關卡路線',
+    menuCollection: '角色圖鑑', menuNextUnlock: '下一個解鎖', menuAllUnlocked: '已收集全部角色！',
+    menuAtRound: '通關第{n}關', ch1: '熱身', ch2: '冰霜入門', ch3: '炸彈與連擊', ch4: '皇家終章',
+    goalWord: '目標', movesWord: '步數', feverWord: 'FEVER',
+    pauseTitle: '暫停', resume: '繼續遊戲', restart: '重新開始', menuBtn: '選單',
+    newChar: '解鎖新角色！', nextUnlockLbl: '下一個解鎖', finalUnlock: '皇家組合完成！',
+    charStep: '第{n}階', bannerDone: '目標達成！', diffWord: '難度', starsWord: '星星', clearedWord: '通關',
+    playSub: '第{n}關',
+    charName0: '果凍肉墊', charName1: '丹青花', charName2: '莫莫', charName3: '貝雷帽莫莫', charName4: '科米',
+    charName5: '偶像科米', charName6: '丹青科米', charName7: '韓服王妃科米', charName8: '大王黃金科米', charName9: '皇家組合 科米&莫莫'
+  },
+  es: {
+    menuPlay: 'JUGAR', menuContinue: 'CONTINUAR', menuEndless: '60 s sin fin', menuRoad: 'RUTA DE RONDAS',
+    menuCollection: 'COLECCIÓN', menuNextUnlock: 'PRÓXIMO DESBLOQUEO', menuAllUnlocked: '¡Colección completa!',
+    menuAtRound: 'Supera la ronda {n}', ch1: 'CALENTAMIENTO', ch2: 'ESCARCHA', ch3: 'BOMBA Y COMBO', ch4: 'FINAL REAL',
+    goalWord: 'OBJETIVOS', movesWord: 'MOVIMIENTOS', feverWord: 'FIEBRE',
+    pauseTitle: 'PAUSA', resume: 'SEGUIR', restart: 'REINICIAR', menuBtn: 'MENÚ',
+    newChar: '¡NUEVO PERSONAJE!', nextUnlockLbl: 'PRÓXIMO DESBLOQUEO', finalUnlock: '¡PAREJA REAL COMPLETA!',
+    charStep: 'Nivel {n}', bannerDone: '¡META CUMPLIDA!', diffWord: 'DIFICULTAD', starsWord: 'Estrellas', clearedWord: 'Superadas',
+    playSub: 'RONDA {n}',
+    charName0: 'Patita de gelatina', charName1: 'Flor Dancheong', charName2: 'Momo', charName3: 'Momo boina', charName4: 'Komi',
+    charName5: 'Komi ídolo', charName6: 'Komi Dancheong', charName7: 'Komi reina hanbok', charName8: 'Komi rey dorado', charName9: 'Pareja real Komi y Momo'
+  },
+  fr: {
+    menuPlay: 'JOUER', menuContinue: 'CONTINUER', menuEndless: '60 s sans fin', menuRoad: 'ROUTE DES MANCHES',
+    menuCollection: 'COLLECTION', menuNextUnlock: 'PROCHAIN DÉBLOCAGE', menuAllUnlocked: 'Collection complète !',
+    menuAtRound: 'Terminer la manche {n}', ch1: 'ÉCHAUFFEMENT', ch2: 'GIVRE', ch3: 'BOMBE & COMBO', ch4: 'FINALE ROYALE',
+    goalWord: 'OBJECTIFS', movesWord: 'COUPS', feverWord: 'FIÈVRE',
+    pauseTitle: 'PAUSE', resume: 'REPRENDRE', restart: 'RECOMMENCER', menuBtn: 'MENU',
+    newChar: 'NOUVEAU PERSONNAGE !', nextUnlockLbl: 'PROCHAIN DÉBLOCAGE', finalUnlock: 'COUPLE ROYAL COMPLET !',
+    charStep: 'Palier {n}', bannerDone: 'OBJECTIF ATTEINT !', diffWord: 'DIFFICULTÉ', starsWord: 'Étoiles', clearedWord: 'Réussis',
+    playSub: 'MANCHE {n}',
+    charName0: 'Patte en gelée', charName1: 'Fleur Dancheong', charName2: 'Momo', charName3: 'Momo béret', charName4: 'Komi',
+    charName5: 'Komi idole', charName6: 'Komi Dancheong', charName7: 'Komi reine hanbok', charName8: 'Komi roi doré', charName9: 'Couple royal Komi et Momo'
+  },
+  de: {
+    menuPlay: 'SPIELEN', menuContinue: 'WEITER', menuEndless: 'Endlos 60 s', menuRoad: 'RUNDEN-ROUTE',
+    menuCollection: 'CHARAKTER-SAMMLUNG', menuNextUnlock: 'NÄCHSTE FREISCHALTUNG', menuAllUnlocked: 'Alle Charaktere gesammelt!',
+    menuAtRound: 'Runde {n} schaffen', ch1: 'AUFWÄRMEN', ch2: 'FROST', ch3: 'BOMBE & COMBO', ch4: 'KÖNIGLICHES FINALE',
+    goalWord: 'ZIELE', movesWord: 'ZÜGE', feverWord: 'FEVER',
+    pauseTitle: 'PAUSE', resume: 'WEITER', restart: 'NEUSTART', menuBtn: 'MENÜ',
+    newChar: 'NEUER CHARAKTER!', nextUnlockLbl: 'NÄCHSTE FREISCHALTUNG', finalUnlock: 'KÖNIGSPAAR KOMPLETT!',
+    charStep: 'Stufe {n}', bannerDone: 'ZIEL ERREICHT!', diffWord: 'SCHWIERIGKEIT', starsWord: 'Sterne', clearedWord: 'Geschafft',
+    playSub: 'RUNDE {n}',
+    charName0: 'Geleegesichtchen', charName1: 'Dancheong-Blüte', charName2: 'Momo', charName3: 'Béret-Momo', charName4: 'Komi',
+    charName5: 'Idol-Komi', charName6: 'Dancheong-Komi', charName7: 'Hanbok-Königin Komi', charName8: 'Goldkönig Komi', charName9: 'Königspaar Komi & Momo'
+  },
+  pt: {
+    menuPlay: 'JOGAR', menuContinue: 'CONTINUAR', menuEndless: '60 s sem fim', menuRoad: 'ROTA DAS RODADAS',
+    menuCollection: 'COLEÇÃO', menuNextUnlock: 'PRÓXIMO DESBLOQUEIO', menuAllUnlocked: 'Coleção completa!',
+    menuAtRound: 'Vença a rodada {n}', ch1: 'AQUECIMENTO', ch2: 'GEADA', ch3: 'BOMBA E COMBO', ch4: 'FINAL REAL',
+    goalWord: 'METAS', movesWord: 'JOGADAS', feverWord: 'FEBRE',
+    pauseTitle: 'PAUSA', resume: 'CONTINUAR', restart: 'REINICIAR', menuBtn: 'MENU',
+    newChar: 'NOVO PERSONAGEM!', nextUnlockLbl: 'PRÓXIMO DESBLOQUEIO', finalUnlock: 'CASAL REAL COMPLETO!',
+    charStep: 'Nível {n}', bannerDone: 'META CUMPRIDA!', diffWord: 'DIFICULDADE', starsWord: 'Estrelas', clearedWord: 'Superadas',
+    playSub: 'RODADA {n}',
+    charName0: 'Patinha de gelatina', charName1: 'Flor Dancheong', charName2: 'Momo', charName3: 'Momo boina', charName4: 'Komi',
+    charName5: 'Komi ídolo', charName6: 'Komi Dancheong', charName7: 'Komi rainha hanbok', charName8: 'Komi rei dourado', charName9: 'Casal real Komi e Momo'
+  },
+  ru: {
+    menuPlay: 'ИГРАТЬ', menuContinue: 'ПРОДОЛЖИТЬ', menuEndless: 'Бесконечные 60 с', menuRoad: 'КАРТА РАУНДОВ',
+    menuCollection: 'КОЛЛЕКЦИЯ', menuNextUnlock: 'СЛЕДУЮЩАЯ НАГРАДА', menuAllUnlocked: 'Все персонажи собраны!',
+    menuAtRound: 'Пройти раунд {n}', ch1: 'РАЗМИНКА', ch2: 'МОРОЗ', ch3: 'БОМБА И КОМБО', ch4: 'КОРОЛЕВСКИЙ ФИНАЛ',
+    goalWord: 'ЦЕЛИ', movesWord: 'ХОДЫ', feverWord: 'FEVER',
+    pauseTitle: 'ПАУЗА', resume: 'ПРОДОЛЖИТЬ', restart: 'ЗАНОВО', menuBtn: 'МЕНЮ',
+    newChar: 'НОВЫЙ ПЕРСОНАЖ!', nextUnlockLbl: 'СЛЕДУЮЩАЯ НАГРАДА', finalUnlock: 'КОРОЛЕВСКАЯ ПАРА СОБРАНА!',
+    charStep: 'Уровень {n}', bannerDone: 'ЦЕЛЬ ВЫПОЛНЕНА!', diffWord: 'СЛОЖНОСТЬ', starsWord: 'Звёзды', clearedWord: 'Пройдено',
+    playSub: 'РАУНД {n}',
+    charName0: 'Желейная лапка', charName1: 'Цветок данчхон', charName2: 'Момо', charName3: 'Момо в берете', charName4: 'Коми',
+    charName5: 'Коми-идол', charName6: 'Коми данчхон', charName7: 'Коми-королева в ханбоке', charName8: 'Золотой король Коми', charName9: 'Королевская пара Коми и Момо'
+  },
+  id: {
+    menuPlay: 'MAIN', menuContinue: 'LANJUT', menuEndless: 'Tanpa akhir 60 dtk', menuRoad: 'JALUR RONDE',
+    menuCollection: 'KOLEKSI KARAKTER', menuNextUnlock: 'BUKAAN BERIKUTNYA', menuAllUnlocked: 'Semua karakter terkumpul!',
+    menuAtRound: 'Selesaikan Ronde {n}', ch1: 'PEMANASAN', ch2: 'EMBUN BEKU', ch3: 'BOM & KOMBO', ch4: 'FINALE KERAJAAN',
+    goalWord: 'TARGET', movesWord: 'LANGKAH', feverWord: 'FEVER',
+    pauseTitle: 'JEDA', resume: 'LANJUT', restart: 'ULANG', menuBtn: 'MENU',
+    newChar: 'KARAKTER BARU TERBUKA!', nextUnlockLbl: 'BUKAAN BERIKUTNYA', finalUnlock: 'PASANGAN KERAJAAN LENGKAP!',
+    charStep: 'Tahap {n}', bannerDone: 'TARGET TERCAPAI!', diffWord: 'KESULITAN', starsWord: 'Bintang', clearedWord: 'Selesai',
+    playSub: 'RONDE {n}',
+    charName0: 'Telapak Jeli', charName1: 'Bunga Dancheong', charName2: 'Momo', charName3: 'Momo Beret', charName4: 'Komi',
+    charName5: 'Idol Komi', charName6: 'Komi Dancheong', charName7: 'Ratu Hanbok Komi', charName8: 'Raja Emas Komi', charName9: 'Pasangan Kerajaan Komi & Momo'
+  },
+  vi: {
+    menuPlay: 'CHƠI', menuContinue: 'TIẾP TỤC', menuEndless: '60 giây vô tận', menuRoad: 'LỘ TRÌNH VÒNG',
+    menuCollection: 'BỘ SƯU TẬP', menuNextUnlock: 'MỞ KHÓA TIẾP THEO', menuAllUnlocked: 'Đã sưu tập đủ nhân vật!',
+    menuAtRound: 'Phá vòng {n}', ch1: 'KHỞI ĐỘNG', ch2: 'BĂNG GIÁ', ch3: 'BOM & COMBO', ch4: 'ĐẠI TIỆC HOÀNG GIA',
+    goalWord: 'MỤC TIÊU', movesWord: 'LƯỢT', feverWord: 'FEVER',
+    pauseTitle: 'TẠM DỪNG', resume: 'TIẾP TỤC', restart: 'CHƠI LẠI', menuBtn: 'MENU',
+    newChar: 'MỞ KHÓA NHÂN VẬT MỚI!', nextUnlockLbl: 'MỞ KHÓA TIẾP THEO', finalUnlock: 'CẶP ĐÔI HOÀNG GIA HOÀN TẤT!',
+    charStep: 'Cấp {n}', bannerDone: 'HOÀN THÀNH MỤC TIÊU!', diffWord: 'ĐỘ KHÓ', starsWord: 'Sao', clearedWord: 'Đã phá',
+    playSub: 'VÒNG {n}',
+    charName0: 'Bàn chân thạch', charName1: 'Hoa Dancheong', charName2: 'Momo', charName3: 'Momo mũ nồi', charName4: 'Komi',
+    charName5: 'Komi thần tượng', charName6: 'Komi Dancheong', charName7: 'Komi hoàng hậu Hanbok', charName8: 'Komi vua vàng', charName9: 'Cặp hoàng gia Komi & Momo'
+  }
+};
+
+(function () {
+  var base = window.KOMI_POP_I18N || {};
+  var X = window.KOMI_POP_I18N_V5 || {};
+  for (var code in X) {
+    if (!base[code]) continue;
+    for (var k in X[code]) base[code][k] = X[code][k];
   }
 })();
