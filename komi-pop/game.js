@@ -380,7 +380,7 @@
 
   /* =========================================================
      4. 라운드 설계 — 목적이 보이는 20라운드 난이도 곡선
-        CH.1 (1–3)  워밍업    : 구슬 4색 · 넉넉한 이동 · 첫 해금이 바로 보상
+        CH.1 (1–3)  워밍업    : R1·R2 4색(첫 판부터 FEVER·R2 얼음 맛보기) → R3 5색 입문 · 첫 해금이 바로 보상
         CH.2 (4–8)  서리 입문 : 5색 · 얼음 등장 · 목표 색 지정 · 이동이 빠듯해진다
         CH.3 (9–14) 폭탄&콤보 : 목표 수↑ · 특수/폭탄/콤보 미션 · 3중 조건
         CH.4 (15–20) 로열 피날레: 4중 조건 · 얼음+폭탄+특수 · 한 수만 헛써도 실패
@@ -398,35 +398,36 @@
 
   var ALL_TYPES = [0, 1, 2, 3, 4];
   var WARM_TYPES = [0, 1, 2, 4];          /* 워밍업은 4색 — 더 길게 이어지고 빠르게 터진다 */
-  /* v4b — 한 판을 약 2배로 길게: 한 판에 FEVER가 1~2번 이상 터지고, 후반으로 갈수록
-     손이 조여 오도록 이동 수와 목표를 함께 키웠다 (기본 ≈1.9×~2.2×, 특수·콤보 라운드는
-     봇 사용률이 낮게 나와 목표를 조금 더 올려 난이도 곡선을 매끄럽게).
-     CH.1 16~18수 · CH.2 20~24수 · CH.3 26~30수 · CH.4 32~38수 */
+  /* v38 — 초반 1~8라운드 밸런스 상향(2026-12-20): 1R부터 FEVER까지 시원하게 달리도록
+     CH.1을 22~26수로 늘리고, 2R에 바로 얼음 맛보기(ice 12), 3R에 5색 입문(ice 16 + bead 45 + pop 80).
+     CH.2(4~8)는 5색 그대로 목표·이동을 ≈1.3~1.45배로 조이고, CH.3·CH.4도 같은 폭(≈1.3배)으로 올려
+     CH.1→CH.4 난이도·볼륨 곡선이 매끄럽게 이어지게 했다.
+     CH.1 22~26수 · CH.2 26~31수 · CH.3 34~39수 · CH.4 42~49수 */
   var ROUNDS = [
-    /* CH.1 워밍업 — 1~3: 16~18수 · 4색 · 첫 클리어에서 바로 첫 캐릭터 해금 */
-    { moves: 16, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 48 }] },
-    { moves: 17, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 56 }, { kind: 'combo', need: 4 }] },
-    { moves: 18, types: WARM_TYPES, diff: 1, goals: [{ kind: 'bead', type: 4, need: 28 }, { kind: 'pop', need: 52 }] },
-    /* CH.2 서리 입문 — 4~8: 20~24수 · 5색 · 얼음 · 목표 색 · 이동이 조여 든다 */
-    { moves: 20, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 20 }, { kind: 'pop', need: 48 }] },
-    { moves: 21, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 24 }, { kind: 'bead', type: 1, need: 32 }] },
-    { moves: 22, types: ALL_TYPES, diff: 2, goals: [{ kind: 'special', need: 9 }, { kind: 'pop', need: 108 }] },
-    { moves: 22, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 28 }, { kind: 'combo', need: 6 }, { kind: 'pop', need: 64 }] },
-    { moves: 24, types: ALL_TYPES, diff: 3, goals: [{ kind: 'bomb', need: 2 }, { kind: 'ice', need: 24 }, { kind: 'pop', need: 72 }] },
-    /* CH.3 폭탄 & 콤보 — 9~14: 26~30수 · 목표가 커지고 미션이 겹친다 */
-    { moves: 26, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 32 }, { kind: 'special', need: 8 }] },
-    { moves: 26, types: ALL_TYPES, diff: 3, goals: [{ kind: 'pop', need: 120 }, { kind: 'bead', type: 2, need: 40 }] },
-    { moves: 28, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 36 }, { kind: 'bomb', need: 4 }, { kind: 'pop', need: 64 }] },
-    { moves: 28, types: ALL_TYPES, diff: 3, goals: [{ kind: 'special', need: 17 }, { kind: 'combo', need: 10 }, { kind: 'pop', need: 122 }] },
-    { moves: 30, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 36 }, { kind: 'bead', type: 3, need: 44 }, { kind: 'pop', need: 68 }] },
-    { moves: 30, types: ALL_TYPES, diff: 4, goals: [{ kind: 'bomb', need: 7 }, { kind: 'special', need: 18 }, { kind: 'pop', need: 132 }] },
-    /* CH.4 로열 피날레 — 15~20: 32~38수 · 네 가지 조건 · 왕관(18R)과 로열 커플(20R) */
-    { moves: 32, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 46 }, { kind: 'bomb', need: 6 }, { kind: 'pop', need: 100 }] },
-    { moves: 33, types: ALL_TYPES, diff: 4, goals: [{ kind: 'special', need: 20 }, { kind: 'combo', need: 12 }, { kind: 'pop', need: 170 }] },
-    { moves: 35, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 54 }, { kind: 'bead', type: 0, need: 54 }, { kind: 'pop', need: 84 }] },
-    { moves: 35, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 58 }, { kind: 'special', need: 10 }, { kind: 'bomb', need: 6 }, { kind: 'pop', need: 92 }] },
-    { moves: 37, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 56 }, { kind: 'bead', type: 1, need: 56 }, { kind: 'pop', need: 96 }] },
-    { moves: 38, types: ALL_TYPES, diff: 5, final: true, goals: [{ kind: 'ice', need: 62 }, { kind: 'bomb', need: 10 }, { kind: 'special', need: 14 }, { kind: 'pop', need: 134 }] }
+    /* CH.1 워밍업 — 1~3: 22~26수 · R1·R2 4색 → R3 5색 입문 · 첫 클리어에서 바로 첫 캐릭터 해금 */
+    { moves: 22, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 100 }] },
+    { moves: 24, types: WARM_TYPES, diff: 1, goals: [{ kind: 'pop', need: 110 }, { kind: 'ice', need: 12 }] },
+    { moves: 26, types: ALL_TYPES, diff: 1, goals: [{ kind: 'ice', need: 16 }, { kind: 'bead', type: 4, need: 45 }, { kind: 'pop', need: 80 }] },
+    /* CH.2 서리 입문 — 4~8: 26~31수 · 5색 · 얼음 · 목표 색 · 이동이 조여 든다 */
+    { moves: 26, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 30 }, { kind: 'pop', need: 72 }] },
+    { moves: 27, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 36 }, { kind: 'bead', type: 1, need: 48 }] },
+    { moves: 29, types: ALL_TYPES, diff: 2, goals: [{ kind: 'special', need: 14 }, { kind: 'pop', need: 162 }] },
+    { moves: 29, types: ALL_TYPES, diff: 2, goals: [{ kind: 'ice', need: 42 }, { kind: 'combo', need: 9 }, { kind: 'pop', need: 96 }] },
+    { moves: 31, types: ALL_TYPES, diff: 3, goals: [{ kind: 'bomb', need: 3 }, { kind: 'ice', need: 36 }, { kind: 'pop', need: 108 }] },
+    /* CH.3 폭탄 & 콤보 — 9~14: 34~39수 · 목표가 커지고 미션이 겹친다 */
+    { moves: 34, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 45 }, { kind: 'special', need: 11 }] },
+    { moves: 34, types: ALL_TYPES, diff: 3, goals: [{ kind: 'pop', need: 168 }, { kind: 'bead', type: 2, need: 56 }] },
+    { moves: 36, types: ALL_TYPES, diff: 3, goals: [{ kind: 'ice', need: 50 }, { kind: 'bomb', need: 6 }, { kind: 'pop', need: 90 }] },
+    { moves: 36, types: ALL_TYPES, diff: 3, goals: [{ kind: 'special', need: 24 }, { kind: 'combo', need: 14 }, { kind: 'pop', need: 170 }] },
+    { moves: 39, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 50 }, { kind: 'bead', type: 3, need: 62 }, { kind: 'pop', need: 95 }] },
+    { moves: 39, types: ALL_TYPES, diff: 4, goals: [{ kind: 'bomb', need: 10 }, { kind: 'special', need: 25 }, { kind: 'pop', need: 185 }] },
+    /* CH.4 로열 피날레 — 15~20: 42~49수 · 네 가지 조건 · 왕관(18R)과 로열 커플(20R) */
+    { moves: 42, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 64 }, { kind: 'bomb', need: 8 }, { kind: 'pop', need: 140 }] },
+    { moves: 43, types: ALL_TYPES, diff: 4, goals: [{ kind: 'special', need: 28 }, { kind: 'combo', need: 17 }, { kind: 'pop', need: 220 }] },
+    { moves: 45, types: ALL_TYPES, diff: 4, goals: [{ kind: 'ice', need: 76 }, { kind: 'bead', type: 0, need: 76 }, { kind: 'pop', need: 118 }] },
+    { moves: 45, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 81 }, { kind: 'special', need: 14 }, { kind: 'bomb', need: 8 }, { kind: 'pop', need: 130 }] },
+    { moves: 48, types: ALL_TYPES, diff: 5, goals: [{ kind: 'ice', need: 78 }, { kind: 'bead', type: 1, need: 78 }, { kind: 'pop', need: 134 }] },
+    { moves: 49, types: ALL_TYPES, diff: 5, final: true, goals: [{ kind: 'ice', need: 81 }, { kind: 'bomb', need: 13 }, { kind: 'special', need: 18 }, { kind: 'pop', need: 174 }] }
   ];
 
   /* 21라운드부터는 자동 생성 — 라운드 클리어 이후의 자유 도전(역시 이동 횟수 제한) */
