@@ -149,8 +149,8 @@ window.AJAK_STUDIO_APPS = [
     status: 'live',
     category: 'Android · Sales Director',
     url: 'https://ajakstudio-web.pages.dev/ko/apps/abi/',
-    icon: './apps/abi.png?v=3',
-    icon2x: './apps/abi-512.png?v=3',
+    icon: './apps/abi.png?v=4',
+    icon2x: './apps/abi-512.png?v=4',
     iconBg: 'transparent',
     desc: {
       ko: '사장님 곁에 두는 AI 영업본부장. 큰 버튼 4개로 매장 홈페이지 만들기, 문자·카카오톡 공유 링크, SNS 홍보 글, 고객 답장까지 한 번에 끝내는 안드로이드 앱.',
