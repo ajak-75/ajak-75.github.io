@@ -131,7 +131,7 @@ def shadowed_alpha(src, box, pad=30, blur=13, strength=95, offset=9, fit=True):
     return sh
 
 try:
-    app_a = Image.open(os.path.join(ROOT, "..", "diary", "icons", "icon-192.png")).convert("RGBA")
+    app_a = Image.open(os.path.join(ROOT, "apps", "ajak.png")).convert("RGBA")
     # KOMI-Diary는 흰 배경 없는 투명 로고를 써서 사각 그림자 상자가 생기지 않게 한다.
     komi_logo = os.path.join(ROOT, "..", "KOMI-Diary", "img", "komi-diary-logo.png")
     if not os.path.exists(komi_logo):
@@ -148,7 +148,7 @@ except Exception as e:  # icons optional
 
 d.line([(88, 500), (W - 88, 500)], fill=(232, 232, 232), width=2)
 text((88, 528), "ajak-75.github.io", f_small, fill=(110, 110, 110))
-right = "2 apps live  ·  more soon"
+right = "4 apps live"
 rw = d.textlength(right, font=f_small)
 text((W - 88 - rw, 528), right, f_small, fill=(140, 140, 140))
 

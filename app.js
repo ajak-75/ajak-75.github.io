@@ -22,8 +22,8 @@
 
   var APPS = window.AJAK_STUDIO_APPS || [];
   var BUILTIN = window.AJAK_STUDIO_I18N || {};
-  var CACHE_VER = '4';
-  var SOON_SLOTS = 1;                       /* 쇼케이스 끝에 놓는 '준비 중' 카드 수 */
+  var CACHE_VER = '6';                      /* v6: 잠긴(제작 중) 카드 문구(buildingNote) 반영 */
+  var SOON_SLOTS = 0;                       /* 쇼케이스 끝에 놓는 '준비 중' 카드 수 — 이제 제작 중 앱 카드 5장이 그 자리를 대신한다 */
 
   var LANGS = [
     ['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh', '中文 (简体)'],
@@ -205,6 +205,8 @@
   }
 
   function descFor(app) {
+    /* 라이브 카드가 아니면 소개를 읽지도, 캐시에서 되살리지도 않는다 */
+    if (app.status !== 'live' || !safeHref(app.url)) return '';
     var d = app.descs && app.descs[LANG];
     if (!d && app.desc) d = app.desc[LANG];
     if (!d && app.desc) d = app.desc.en || app.desc.ko || '';
@@ -225,7 +227,7 @@
         : '';
       var badge = live
         ? '<span class="badge"><span class="dot"></span>' + esc(t('live')) + '</span>'
-        : '<span class="badge badge--soon">' + esc(t('soon')) + '</span>';
+        : '<span class="badge badge--building">' + esc(t('building')) + '</span>';
       var noBox = app.iconBg === 'transparent';   /* 투명 아이콘: 흰 사각 박스 없이 */
       var icon = app.icon
         ? '<img class="app-icon' + (noBox ? ' app-icon--nobox' : '') + '" src="' + esc(app.icon) + '"' +
@@ -234,11 +236,13 @@
           (app.iconBg && !noBox ? ' style="background:' + esc(app.iconBg) + '"' : '') + '>'
         : '<div class="app-icon"></div>';
 
-      html += '<' + tag + ' class="card reveal' + (live ? '' : ' card--soon') + '"' + attrs + '>' +
+      var desc = live ? descFor(app) : '';   /* 제작 중 카드에는 설명·카테고리·링크를 두지 않는다 */
+      html += '<' + tag + ' class="card reveal' + (live ? '' : ' card--building') + '"' + attrs + '>' +
         '<div class="card-top">' + icon + badge + '</div>' +
         '<h3 class="card-title">' + esc(app.name) + '</h3>' +
-        (app.category ? '<p class="card-cat">' + esc(app.category) + '</p>' : '') +
-        '<p class="card-desc">' + esc(descFor(app)) + '</p>' +
+        (live && app.category ? '<p class="card-cat">' + esc(app.category) + '</p>' : '') +
+        (desc ? '<p class="card-desc">' + esc(desc) + '</p>' : '') +
+        (live ? '' : '<p class="card-desc card-note">' + esc(t('buildingNote')).replace(/\n/g, '<br>') + '</p>') +
         (live ? '<span class="card-foot">' + esc(t('openApp')) + arrowSvg() + '</span>' : '') +
         '</' + tag + '>';
     });
@@ -312,14 +316,18 @@
       applyStrings();
     }
     if (cached && cached.apps) {
-      Object.keys(cached.apps).forEach(function (k) { appDescs[k] = cached.apps[k]; });
+      Object.keys(cached.apps).forEach(function (k) {
+        var a = APPS.filter(function (x) { return x.id === k; })[0];
+        if (a && a.status === 'live' && safeHref(a.url)) appDescs[k] = cached.apps[k];
+      });
       renderApps();
       observeReveals();
     }
 
     var needUi = !IS_BUILTIN && !(cached && cached.ui);
     var missing = APPS.filter(function (app) {
-      return !appDescs[app.id] && !(app.desc && app.desc[LANG]);
+      if (app.status !== 'live' || !safeHref(app.url)) return false;
+      return !appDescs[app.id] && !(app.desc && (app.desc[LANG] || app.desc.en || app.desc.ko));
     });
     if (!needUi && !missing.length) return;
 

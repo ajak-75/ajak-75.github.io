@@ -230,6 +230,7 @@ a.card:active { transform: translateY(-1px); }
 }
 .badge--soon { color: var(--ink-3); border-style: dashed; }
 .badge--soon .dot { background: #CBD0D6; box-shadow: none; }
+.badge--building { color: var(--ink-2); border-style: dashed; letter-spacing: .06em; font-size: 10.5px; }
 
 .card-title {
   margin-top: 22px;
@@ -257,6 +258,15 @@ a.card:active { transform: translateY(-1px); }
 a.card:hover .card-arrow { transform: translateX(3px); }
 [dir="rtl"] .card-arrow { transform: scaleX(-1); }
 [dir="rtl"] a.card:hover .card-arrow { transform: scaleX(-1) translateX(3px); }
+
+/* building — 잠긴 카드: 3D 아이콘 · 앱 이름 · '제작 중' 배지만 (설명·카테고리·링크 없음) */
+.card--building {
+  border-style: dashed; border-color: #E4E5E8;
+  background: linear-gradient(180deg, #FCFCFD 0%, #FFFFFF 100%);
+  cursor: default;
+}
+.card--building .card-title { color: var(--ink-2); }
+.card--building .card-note { margin-top: 10px; font-size: 13.6px; line-height: 1.64; color: var(--ink-3); }
 
 /* coming soon — wide, light, dashed */
 .card--soon {

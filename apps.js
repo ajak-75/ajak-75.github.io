@@ -2,8 +2,9 @@
    쇼케이스에 올라가는 앱 목록. 새 앱은 이 배열에 항목 하나만 추가하면 카드로 자동 렌더된다.
    desc 는 언어별 문구(ko·en·ja·zh·zh-tw·es 내장). 그 밖의 언어는 app.js가 자동 번역해 캐시한다.
    ─────────────────────────────────────────────────────────────
-   status : 'live' (지금 사용 가능) | 'soon' (준비 중, url 없이도 됨)
-   url    : 카드 전체를 눌렀을 때 열리는 주소
+   status : 'live' (지금 사용 가능 — 아이콘·이름·태그·설명·열기 링크 표시)
+            | 'building' (제작 중 — 아이콘·이름·'제작 중' 배지만. desc·category·url 은 두지 않는다)
+   url    : 카드 전체를 눌렀을 때 열리는 주소 (live 카드만)
    icon / icon2x : 카드 아이콘(192·512px)
    iconBg : 아이콘 뒤 배경(투명 PNG 대비) — 생략하면 흰색, 'transparent'면 흰 박스 없이 그림자만
 */
@@ -11,30 +12,12 @@ window.AJAK_STUDIO_APPS = [
   {
     id: 'ajak',
     name: 'Ajak',
-    status: 'live',
-    category: 'Diary · Global',
-    url: 'https://ajak-75.github.io/diary/',
+    status: 'building',
     icon: './apps/ajak.png?v=4',
     icon2x: './apps/ajak-512.png?v=4',
-    iconBg: 'transparent',
-    desc: {
-      ko: '전 세계 사람들의 다이어리. 남녀노소 누구나 조용히 일상과 생각을 기록하고, 접속한 기기의 언어로 바로 읽고 나눕니다.',
-      en: 'A diary for people around the world. Anyone, of any age, can quietly record everyday life and thoughts, and read and share them right away in the language of the device they are on.',
-      ja: '世界中の人たちのダイアリー。年齢も性別も問わず、誰でも毎日や考えを静かに記録し、使っている端末の言語でそのまま読んで分かち合えます。',
-      zh: '全世界人们的日记。无论男女老少，谁都能安静地记录日常与想法，并用所使用设备的语言直接阅读和分享。',
-      'zh-tw': '全世界人們的日記。無論男女老少，誰都能安靜地記錄日常與想法，並用所使用裝置的語言直接閱讀與分享。',
-      es: 'Un diario para personas de todo el mundo. Cualquiera, sin importar edad ni género, puede anotar en calma su día a día y sus ideas, y leerlas y compartirlas directamente en el idioma de su dispositivo.',
-      fr: 'Un journal pour les gens du monde entier. Chacun, sans distinction d’âge ni de genre, peut y noter tranquillement son quotidien et ses pensées, et les lire et les partager directement dans la langue de son appareil.',
-      de: 'Ein Tagebuch für Menschen auf der ganzen Welt. Jeder, ob jung oder alt, kann hier in Ruhe Alltag und Gedanken festhalten und sie direkt in der Sprache des eigenen Geräts lesen und teilen.',
-      pt: 'Um diário para pessoas do mundo todo. Qualquer pessoa, de qualquer idade, pode registrar com calma o dia a dia e as ideias, e ler e compartilhar tudo na língua do seu aparelho.',
-      it: 'Un diario per persone di tutto il mondo. Chiunque, a qualsiasi età, può annotare con calma la propria quotidianità e i propri pensieri, e leggerli e condividerli direttamente nella lingua del proprio dispositivo.',
-      ru: 'Дневник для людей по всему миру. Каждый, независимо от возраста и пола, может спокойно записывать повседневные дела и мысли, а читать и делиться ими прямо на языке своего устройства.',
-      id: 'Buku harian untuk orang-orang di seluruh dunia. Siapa pun, tua maupun muda, bisa dengan tenang mencatat keseharian dan pikirannya, lalu membacanya dan membagikannya langsung dalam bahasa perangkatnya.',
-      vi: 'Một cuốn nhật ký dành cho mọi người trên toàn thế giới. Bất kể ai, già hay trẻ, đều có thể lặng lẽ ghi lại ngày thường và suy nghĩ, rồi đọc và chia sẻ ngay bằng ngôn ngữ của thiết bị mình đang dùng.',
-      th: 'ไดอารี่สำหรับผู้คนทั่วโลก ทุกคนไม่ว่าจะวัยไหนหรือเพศใดก็บันทึกเรื่องราวในชีวิตประจำวันและความคิดไว้อย่างสงบ แล้วอ่านและแบ่งปันกันได้ทันทีในภาษาของอุปกรณ์ที่ใช้',
-      ar: 'يوميات لأشخاص من جميع أنحاء العالم. يستطيع أي شخص، مهما كان عمره أو جنسه، أن يدوّن بهدوء يومه وأفكاره، ويقرأها ويتقاسمها مباشرة بلغة الجهاز الذي يستخدمه.'
-    }
+    iconBg: 'transparent'
   },
+
   {
     id: 'komi-diary',
     name: 'KOMI-Diary',
@@ -119,57 +102,21 @@ window.AJAK_STUDIO_APPS = [
   {
     id: 'k-sajoo',
     name: 'K-Sajoo',
-    status: 'live',
-    category: 'Fortune · Global',
-    url: 'https://ajak-75.github.io/k-sajoo/',
+    status: 'building',
     icon: './apps/k-sajoo.png?v=4',
     icon2x: './apps/k-sajoo-512.png?v=4',
-    iconBg: 'transparent',
-    desc: {
-      "ko": "태양의 24절기와 출생지의 시간으로 세우는 글로벌 만세력. 년·월·일·시 네 기둥과 오행의 균형을 11개 언어로 읽고, 결과 카드를 PNG로 저장하세요.",
-      "en": "A global four-pillars reading built from the 24 solar terms and your birthplace’s own clock. Year, month, day and hour pillars with the balance of five elements in 11 languages, plus a result card to save.",
-      "ja": "太陽の二十四節気と出生地の時刻から立てるグローバル四柱推命。年・月・日・時の四柱と五行のバランスを11言語で読み、結果カードをPNGで保存できます。",
-      "zh": "以太阳二十四节气和出生地时间排盘的全球四柱命理。用11种语言查看年月日时四柱与五行平衡，并可把结果保存为图片。",
-      "zh-tw": "以太陽二十四節氣與出生地時間排盤的全球四柱命理。用11種語言查看年月日時四柱與五行平衡，並可把結果存成圖片。",
-      "es": "Una lectura global de los cuatro pilares a partir de los 24 términos solares y del reloj de tu lugar de nacimiento. Tus pilares de año, mes, día y hora con los cinco elementos en 11 idiomas, y una tarjeta para guardar.",
-      "fr": "Une lecture globale des quatre piliers, calculée avec les 24 termes solaires et l’heure de votre lieu de naissance. Vos piliers année, mois, jour et heure et les cinq éléments en 11 langues, avec une carte à enregistrer.",
-      "de": "Eine globale Vier-Säulen-Lesung aus den 24 Sonnenabschnitten und der Uhr deines Geburtsorts. Deine Säulen für Jahr, Monat, Tag und Stunde mit den fünf Elementen in 11 Sprachen – und einer Karte zum Speichern.",
-      "pt": "Uma leitura global dos quatro pilares a partir dos 24 termos solares e do relógio do seu local de nascimento. Seus pilares de ano, mês, dia e hora com os cinco elementos em 11 idiomas, e um cartão para salvar.",
-      "it": "Una lettura globale dei quattro pilastri dai 24 termini solari e dall’orologio del tuo luogo di nascita. I pilastri di anno, mese, giorno e ora con i cinque elementi in 11 lingue, e una card da salvare.",
-      "ru": "Глобальный разбор четырёх столпов по 24 солнечным терминам и часам места рождения. Столпы года, месяца, дня и часа и баланс пяти стихий на 11 языках — с карточкой результата.",
-      "id": "Bacaan empat pilar global dari 24 istilah matahari dan jam tempat lahirmu. Pilar tahun, bulan, hari, dan jam dengan lima unsur dalam 11 bahasa, plus kartu hasil untuk disimpan.",
-      "vi": "Lá số tứ trụ toàn cầu tính từ 24 tiết khí và giờ nơi bạn sinh. Bốn trụ năm, tháng, ngày, giờ cùng ngũ hành bằng 11 ngôn ngữ, kèm thẻ kết quả để lưu.",
-      "th": "การอ่านสี่เสาสำหรับคนทั้งโลก จาก 24 สุริยคติและเวลาของสถานที่เกิด ดูเสาปี เดือน วัน ชั่วโมง พร้อมธาตุทั้งห้าใน 11 ภาษา และบันทึกการ์ดผลลัพธ์ได้",
-      "ar": "قراءة عالمية للأعمدة الأربعة من الفصول الشمسية الأربعة والعشرين وساعة مكان الميلاد. أعمدة السنة والشهر واليوم والساعة مع توازن العناصر الخمسة بإحدى عشرة لغة، وبطاقة نتيجة قابلة للحفظ."
-    }
+    iconBg: 'transparent'
   },
+
   {
     id: 'abi',
     name: 'ABI',
-    status: 'live',
-    category: 'Android · Sales Director',
-    url: 'https://ajakstudio-web.pages.dev/ko/apps/abi/',
+    status: 'building',
     icon: './apps/abi.png?v=4',
     icon2x: './apps/abi-512.png?v=4',
-    iconBg: 'transparent',
-    desc: {
-      ko: '사장님 곁에 두는 AI 영업본부장. 큰 버튼 4개로 매장 홈페이지 만들기, 문자·카카오톡 공유 링크, SNS 홍보 글, 고객 답장까지 한 번에 끝내는 안드로이드 앱.',
-      en: 'An AI sales director by your side. Four big buttons make your store homepage, share links for text messages and KakaoTalk, write SNS promo posts and craft customer replies — all in one Android app.',
-      ja: 'お店のそばに置くAI営業部長。大きな4つのボタンで、店舗ホームページの作成、SMS・KakaoTalkで送る共有リンク、SNS用のPR文、お客様への返信まで一度に片づくAndroidアプリ。',
-      zh: '陪在老板身边的AI营业本部长。四个大按钮，一次搞定店铺主页制作、短信·KakaoTalk分享链接、SNS宣传文案和客户回复的Android应用。',
-      'zh-tw': '陪在老闆身邊的 AI 營業部長。四個大按鈕，一次搞定店家首頁製作、簡訊·KakaoTalk 分享連結、SNS 宣傳文案與客戶回覆的 Android 應用程式。',
-      es: 'Un director de ventas con IA a tu lado. Cuatro botones grandes resuelven de una vez tu página del local, el enlace para compartir por SMS y KakaoTalk, textos para redes sociales y respuestas a clientes: una app Android.',
-      fr: 'Un directeur commercial IA à vos côtés. Quatre grands boutons font tout d’un coup : la page de votre commerce, le lien à partager par SMS et KakaoTalk, les publications pour les réseaux sociaux et les réponses aux clients — une appli Android.',
-      de: 'Ein KI-Vertriebsleiter an Ihrer Seite. Vier große Buttons erledigen alles auf einmal: die Laden-Website, den Link zum Teilen per SMS und KakaoTalk, SNS-Werbetexte und Antworten an Kunden – eine Android-App.',
-      pt: 'Um diretor de vendas de IA ao seu lado. Quatro botões grandes resolvem de uma vez a página da sua loja, o link para compartilhar por SMS e KakaoTalk, textos para redes sociais e respostas a clientes — um app Android.',
-      it: 'Un direttore vendite IA sempre con te. Quattro grandi pulsanti risolvono in un colpo solo la pagina del tuo negozio, il link da condividere via SMS e KakaoTalk, i testi per i social e le risposte ai clienti: un’app Android.',
-      ru: 'ИИ-директор по продажам всегда рядом. Четыре большие кнопки разом решают всё: страница вашего магазина, ссылка для рассылки по SMS и KakaoTalk, посты для соцсетей и ответы клиентам — в одном Android-приложении.',
-      id: 'Direktur penjualan AI di samping Anda. Empat tombol besar sekaligus menyelesaikan halaman toko, tautan untuk dibagikan lewat SMS dan KakaoTalk, tulisan promosi SNS, hingga balasan ke pelanggan — dalam satu aplikasi Android.',
-      vi: 'Giám đốc kinh doanh AI luôn bên bạn. Bốn nút lớn giải quyết cùng lúc trang cửa hàng, link chia sẻ qua SMS và KakaoTalk, bài đăng mạng xã hội và trả lời khách — tất cả trong một ứng dụng Android.',
-      th: 'ผู้อำนวยการฝ่ายขาย AI อยู่ข้างคุณ ปุ่มใหญ่ 4 ปุ่มจัดการครบในครั้งเดียว ทั้งหน้าเว็บร้าน ลิงก์แชร์ผ่าน SMS และ KakaoTalk โพสต์ประชาสัมพันธ์ SNS และการตอบลูกค้า ในแอป Android เดียว',
-      ar: 'مدير مبيعات بالذكاء الاصطناعي إلى جانبك. أربعة أزرار كبيرة تنجز في مرة واحدة صفحة متجرك، ورابط المشاركة عبر الرسائل وKakaoTalk، ومنشورات الترويج على الشبكات الاجتماعية، والرد على العملاء — في تطبيق أندرويد واحد.'
-    }
+    iconBg: 'transparent'
   },
+
   {
     id: 'bubble-shooter',
     name: 'KOMI & MOMO BUBBLE SHOOTER',
@@ -200,55 +147,18 @@ window.AJAK_STUDIO_APPS = [
   {
     id: 'snap-rate',
     name: 'SnapRate',
-    status: 'live',
-    category: 'Travel · Currency',
-    url: 'https://ajak-75.github.io/snap-rate/',
+    status: 'building',
     icon: './apps/snap-rate.png?v=2',
     icon2x: './apps/snap-rate-512.png?v=2',
-    iconBg: 'transparent',
-    desc: {
-      ko: '여행지 가격표를 카메라로 읽어 내 돈으로 바꿔 주는 앱. 가격표의 숫자를 읽어 주고, 큰 키패드·양방향 실시간 환율·세금·팁·할인 계산을 한 화면에 담았습니다. 회원가입 없이 브라우저에서 바로 열립니다.',
-      en: 'Point the camera at a price tag abroad and read it in your own money. A large keypad, two-way live exchange rates, and tax, tip and discount maths on one screen — no sign-up, right in the browser.',
-      ja: '旅先の値札をカメラで読み、自分の通貨にすぐ換算。大きな数字キーパッドと双方向のリアルタイム為替、税金・チップ・割引の計算までを一画面に。登録なしでブラウザですぐ開けます。',
-      zh: '用相机读取旅途中的价签，立刻换算成自己的货币。大号数字键盘、双向实时汇率与税金·小费·折扣计算集于一屏。免注册，浏览器打开即用。',
-      'zh-tw': '用相機讀取旅途中的價標，立刻換算成自己的貨幣。大號數字鍵盤、雙向即時匯率與稅金·小費·折扣計算集於一屏。免註冊，瀏覽器打開即用。',
-      es: 'Apunta la cámara al precio en el extranjero y léelo en tu moneda. Teclado grande, cambio en tiempo real en ambos sentidos y el cálculo de impuestos, propina y descuento en una sola pantalla, sin registro.',
-      fr: 'Visez une étiquette de prix à l’étranger et lisez-la dans votre monnaie. Grand clavier, taux de change en temps réel dans les deux sens et le calcul des taxes, pourboire et remise sur un seul écran, sans inscription.',
-      de: 'Preisschild im Ausland mit der Kamera lesen und sofort in eigener Währung sehen. Große Zifferntastatur, Live-Kurs in beide Richtungen und Steuer-, Trinkgeld- und Rabattrechnung auf einem Bildschirm – ohne Anmeldung.',
-      pt: 'Aponte a câmera para o preço no exterior e leia em seu dinheiro. Teclado grande, câmbio ao vivo nos dois sentidos e o cálculo de imposto, gorjeta e desconto numa só tela, sem cadastro.',
-      it: 'Inquadra il prezzo all’estero e leggilo nella tua valuta. Tastierino grande, cambio in tempo reale nei due sensi e il calcolo di tasse, mancia e sconto in un’unica schermata, senza registrazione.',
-      ru: 'Наведите камеру на ценник за границей — и сразу увидите цену в своих деньгах. Крупная клавиатура, живой курс в обе стороны и расчёт налога, чаевых и скидки на одном экране, без регистрации.',
-      id: 'Arahkan kamera ke label harga di luar negeri lalu lihat dalam uangmu. Keypad besar, kurs langsung dua arah, dan hitungan pajak, tip, dan diskon dalam satu layar, tanpa mendaftar.',
-      vi: 'Chụp bảng giá ở nước ngoài là thấy ngay bằng tiền của bạn. Bàn phím số lớn, tỷ giá trực tiếp hai chiều và cách tính thuế, tiền tip, giảm giá trên cùng một màn hình, không cần đăng ký.',
-      th: 'ส่องป้ายราคาที่ต่างประเทศด้วยกล้องแล้วเห็นเป็นเงินของเราทันที แป้นตัวเลขใหญ่ อัตราแลกเปลี่ยนสดสองทาง และการคำนวณภาษี ทิป ส่วนลดในหน้าเดียว ไม่ต้องสมัครสมาชิก',
-      ar: 'وجّه الكاميرا إلى بطاقة السعر في الخارج لتراها بعملتك. لوحة أرقام كبيرة، وسعر صرف حيّ في الاتجاهين، وحساب الضريبة والإكرامية والخصم في شاشة واحدة، بلا تسجيل.'
-    }
+    iconBg: 'transparent'
   },
+
   {
     id: 'kiddo-gallery',
     name: 'Kiddo Gallery',
-    status: 'live',
-    category: 'Family · Art',
-    url: 'https://kiddo-gallery.pages.dev',
+    status: 'building',
     icon: './apps/kiddo-gallery.png?v=3',
     icon2x: './apps/kiddo-gallery-512.png?v=3',
-    iconBg: 'transparent',
-    desc: {
-      ko: '아이가 그린 그림, 찍은 사진, 만든 작품을 진짜 나무 액자에 걸어 두는 작은 미술관. 원목 액자 4종에 걸어 감상하고, 마음에 드는 작품은 티셔츠·에코백 굿즈로 이어집니다. 300 DPI 인쇄 규격은 앱이 알아서 맞춥니다.',
-      en: 'A small gallery that hangs a child’s drawings, photos and makes in real wooden frames. View them in four solid-wood frames, then turn a favourite into a T-shirt or tote bag — the 300 DPI print standard takes care of itself.',
-      ja: '子どもの絵、撮った写真、作った工作を本物の木の額縁にかける小さな美術館。4種の無垢材フレームで飾って眺め、気に入った作品はTシャツやエコバッグに。300 DPIの印刷規格はアプリが整えます。',
-      zh: '把孩子的画、拍下的照片和手工作品挂进真实木框的小小美术馆。用4种实木框挂起来欣赏，喜欢的作品还能做成T恤和帆布袋。300 DPI印刷规格由应用自动处理。',
-      'zh-tw': '把孩子的畫、拍下的照片和手作作品掛進真實木框的小小美術館。用4種實木框掛起來欣賞，喜歡的作品還能做成T恤和帆布袋。300 DPI印刷規格由應用程式自動處理。',
-      es: 'Una pequeña galería donde los dibujos, las fotos y las manualidades de un niño cuelgan en marcos de madera de verdad. Míralos en cuatro marcos de madera maciza y convierte tu favorito en camiseta o bolsa: la app ajusta sola el estándar de impresión de 300 DPI.',
-      fr: 'Une petite galerie où les dessins, les photos et les bricolages d’un enfant sont accrochés dans de vrais cadres en bois. Admirez-les dans quatre cadres en bois massif, puis transformez un préféré en t-shirt ou tote bag : l’appli gère elle-même le standard d’impression 300 DPI.',
-      de: 'Eine kleine Galerie, in der Bilder, Fotos und Basteleien eines Kindes in echten Holzrahmen hängen. In vier Massivholzrahmen ansehen und ein Lieblingsstück in T-Shirt oder Beutel verwandeln – den 300-DPI-Druckstandard hält die App von selbst.',
-      pt: 'Uma pequena galeria onde desenhos, fotos e trabalhos de uma criança ficam em molduras de madeira de verdade. Veja em quatro molduras de madeira maciça e transforme o favorito em camiseta ou ecobag: o padrão de impressão de 300 DPI o app ajusta sozinho.',
-      it: 'Una piccola galleria dove disegni, foto e lavoretti di un bambino sono appesi in vere cornici di legno. Guardali in quattro cornici in legno massello e trasforma il preferito in t-shirt o shopper: lo standard di stampa a 300 DPI lo gestisce l’app.',
-      ru: 'Маленькая галерея, где рисунки, фотографии и поделки ребёнка висят в настоящих деревянных рамах. Смотрите их в четырёх рамах из массива, а любимую работу превращайте в футболку или шоппер — стандарт печати 300 DPI приложение выдержит само.',
-      id: 'Galeri kecil tempat gambar, foto, dan karya anak tergantung di bingkai kayu sungguhan. Lihat dalam empat bingkai kayu solid, lalu ubah karya favorit menjadi kaos atau tote bag — standar cetak 300 DPI diatur aplikasinya.',
-      vi: 'Một phòng tranh nhỏ nơi tranh vẽ, ảnh chụp và đồ thủ công của bé được treo trong khung gỗ thật. Xem trong bốn khung gỗ tự nhiên, rồi biến tác phẩm yêu thích thành áo thun hay tote bag — chuẩn in 300 DPI do ứng dụng tự lo.',
-      th: 'หอศิลป์เล็ก ๆ ที่ให้ภาพวาด ภาพถ่าย และงานประดิษฐ์ของเด็ก ๆ แขวนอยู่ในกรอบไม้จริง ดูผ่านกรอบไม้แท้ 4 แบบ แล้วเปลี่ยนชิ้นที่ชอบเป็นเสื้อยืดหรือถุงผ้า มาตรฐานพิมพ์ 300 DPI แอปจัดการให้เอง',
-      ar: 'معرض صغير تُعلَّق فيه رسومات الطفل وصوره وأعماله في إطارات خشبية حقيقية. شاهدها في أربعة إطارات من الخشب الصلب، وحوّل العمل المفضّل إلى قميص أو حقيبة؛ والتطبيق يتولى معيار الطباعة 300 DPI بنفسه.'
-    }
+    iconBg: 'transparent'
   }
 ];
