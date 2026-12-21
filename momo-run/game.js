@@ -44,25 +44,36 @@
   const STAGES = [
     { n: 1, key: 'myeongdong', bg: 'stage1', food: ['s1-1', 's1-2', 's1-3'],
       ground: ['s1-4', 's1-5'], top: 's3-6', goal: 1720, foodGoal: 60, dash: '#ffd2e2',
-      spdStart: 380, spdMax: 600, gapMul: 1.16, topRate: 0.30, mixRate: 0.03, rampPow: 1.15,
+      spdStart: 418, spdMax: 600, gapMul: 1.16, topRate: 0.30, mixRate: 0.03, rampPow: 1.15,
+      missions: [{ type: 'food', goal: 30 }, { type: 'fever', goal: 1 }, { type: 'combo', goal: 12 }],
       sec: ['sec1_1', 'sec1_2', 'sec1_3'], tints: [L_DAY, L_DUSK, L_NIGHT] },
     { n: 2, key: 'bukchon', bg: 'stage2', food: ['s2-1', 's2-2', 's2-3'],
       ground: ['s2-4', 's2-5'], top: 's2-6', goal: 1800, foodGoal: 64, dash: '#ffe6c2',
-      spdStart: 400, spdMax: 635, gapMul: 1.05, topRate: 0.33, mixRate: 0.09, rampPow: 1.02,
+      spdStart: 440, spdMax: 635, gapMul: 1.05, topRate: 0.33, mixRate: 0.09, rampPow: 1.02,
+      missions: [{ type: 'food', goal: 34 }, { type: 'fever', goal: 1 }, { type: 'combo', goal: 15 }],
       sec: ['sec2_1', 'sec2_2', 'sec2_3'], tints: [L_DAY, L_DUSK, L_NIGHT] },
     { n: 3, key: 'namsan', bg: 'stage3', food: ['s3-1', 's3-2', 's3-3'],
       ground: ['s3-4', 's3-5'], top: 's3-6', goal: 1880, foodGoal: 68, dash: '#ffd9b8',
-      spdStart: 420, spdMax: 670, gapMul: 0.95, topRate: 0.36, mixRate: 0.17, rampPow: 0.92,
+      spdStart: 462, spdMax: 670, gapMul: 0.95, topRate: 0.36, mixRate: 0.17, rampPow: 0.92,
+      missions: [{ type: 'food', goal: 38 }, { type: 'fever', goal: 1 }, { type: 'combo', goal: 15 }],
       sec: ['sec3_1', 'sec3_2', 'sec3_3'], tints: [L_DUSK, L_NIGHT, L_DEEP] },
     { n: 4, key: 'jagalchi', bg: 'stage4', food: ['s4-1', 's4-2', 's4-3'],
       ground: ['s4-4', 's4-6'], top: 's4-5', goal: 1960, foodGoal: 72, dash: '#cfeaff',
-      spdStart: 440, spdMax: 705, gapMul: 0.87, topRate: 0.38, mixRate: 0.25, rampPow: 0.84,
+      spdStart: 484, spdMax: 705, gapMul: 0.87, topRate: 0.38, mixRate: 0.25, rampPow: 0.84,
+      missions: [{ type: 'food', goal: 42 }, { type: 'fever', goal: 1 }, { type: 'coins', goal: 60 }],
       sec: ['sec4_1', 'sec4_2', 'sec4_3'], tints: [L_DAY, L_DUSK, L_NIGHT] },
     { n: 5, key: 'jeju', bg: 'stage5', food: ['s5-1', 's5-2', 's5-3'],
       ground: ['s5-4', 's5-5'], top: 's5-6', goal: 2080, foodGoal: 76, dash: '#fff0bd',
-      spdStart: 460, spdMax: 740, gapMul: 0.79, topRate: 0.40, mixRate: 0.33, rampPow: 0.76,
+      spdStart: 506, spdMax: 740, gapMul: 0.79, topRate: 0.40, mixRate: 0.33, rampPow: 0.76,
+      missions: [{ type: 'food', goal: 46 }, { type: 'fever', goal: 1 }, { type: 'coins', goal: 70 }],
       sec: ['sec5_1', 'sec5_2', 'sec5_3'], tints: [L_DAY, L_DUSK, L_DEEP] }
   ];
+
+  /* ── 판별 미션 — 스테이지마다 쉬운 미션 3개 ─────────────── */
+  const ENDLESS_MISSIONS = [{ type: 'food', goal: 40 }, { type: 'fever', goal: 2 }, { type: 'combo', goal: 20 }];
+  const MISSION_COIN = 10;          // 미션 하나 완료 보너스 코인
+  const MISSION_ALL_COIN = 20;      // 세 개 모두 완료하면 추가 보너스
+  const OPEN_DIST = 4300;           // 첫 10초 손맛 구간(단위) — 리듬 있는 간식 줄
 
   const ASSET_V = '7';           // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
   const SPRITE_SRC = {
@@ -119,6 +130,19 @@
     { id: 'crown', name: 'skinCrown', need: { allClear: true }, grade: 'saturate(1.1) brightness(1.03)' }
   ];
 
+  /* ── 코스튬 액세서리 자세별 기준 ─────────────────────────
+     스프라이트마다 눈 위치·기울기가 달라서, 액세서리를 눈 중앙(eyes: u,v)·기울기(tilt)·
+     눈 간격(span, h 대비)에 맞춰 붙인다 → 달리기·점프·슬라이드 어느 자세든 자연스럽게 따라붙는다. */
+  const POSE_FIT = {
+    run:     { eyes: [0.600, 0.392], tilt: -0.045, span: 0.250 },
+    idle:    { eyes: [0.600, 0.392], tilt: -0.055, span: 0.256 },
+    jump:    { eyes: [0.540, 0.390], tilt: -0.195, span: 0.202 },
+    djump:   { eyes: [0.544, 0.400], tilt: -0.320, span: 0.189 },
+    slide:   { eyes: [0.605, 0.540], tilt:  0.922, span: 0.226 },
+    victory: { eyes: [0.570, 0.380], tilt: -0.086, span: 0.219 },
+    wave:    { eyes: [0.610, 0.390], tilt: -0.090, span: 0.231 }
+  };
+
   const DEFAULT_SAVE = {
     unlocked: 1, stars: {}, best: {}, coins: 0, muted: false, endlessBest: 0,
     /* 1차 재미 업그레이드에서 늘어난 기록 */
@@ -134,7 +158,9 @@
   const els = {
     wrap: $('stageWrap'), hud: $('hud'), controls: $('controls'),
     hearts: $('hearts'), scoreVal: $('scoreVal'), coinVal: $('coinVal'),
-    stageChip: $('stageChip'), stageGoalChip: $('stageGoalChip'),
+    multBadge: $('multBadge'),
+    stageChip: $('stageChip'), goalDist: $('goalDist'),
+    missionRow: $('missionRow'),
     progFill: $('progFill'), progPup: $('progPup'),
     comboTag: $('comboTag'), feverWrap: $('feverWrap'), feverFill: $('feverFill'),
     powerRow: $('powerRow'),
@@ -143,6 +169,10 @@
     screenShop: $('screenShop'), skinGrid: $('skinGrid'), trophyGrid: $('trophyGrid'),
     shopFoods: $('shopFoods'), trophyCount: $('trophyCount'), clearBonus: $('clearBonus'),
     clearFresh: $('clearFresh'), overFresh: $('overFresh'),
+    clearMissions: $('clearMissions'), overMissions: $('overMissions'),
+    clearMissionBonus: $('clearMissionBonus'), overMissionBonus: $('overMissionBonus'),
+    nextSkin: $('nextSkin'), nextSkinPrev: $('nextSkinPrev'), nextSkinName: $('nextSkinName'),
+    nextSkinFill: $('nextSkinFill'), nextSkinNeed: $('nextSkinNeed'),
     btnSound: $('btnSound'), btnLang: $('btnLang'), btnPause: $('btnPause'),
     btnJump: $('btnJump'), btnSlide: $('btnSlide'),
     screenTitle: $('screenTitle'), screenStages: $('screenStages'),
@@ -218,6 +248,32 @@
     if (sk.need.allClear) return T('needAllClear');
     return '';
   }
+  /* 해금까지 지금 얼마나 왔는지 숫자로 — 꾸미기 창·타이틀의 진행률 표시용 */
+  function skinProgressText(sk) {
+    if (!sk.need) return '';
+    if (sk.need.foods) return (save.foods || 0) + ' / ' + sk.need.foods;
+    if (sk.need.score) return bestOverall() + ' / ' + sk.need.score;
+    if (sk.need.allClear) return clearedStages() + ' / ' + STAGES.length;
+    return '';
+  }
+  /* 다음에 열 스킨 — 타이틀 화면에 미리보기 + 조건 + 진행률 바 */
+  function refreshNextSkin() {
+    const box = els.nextSkin;
+    if (!box) return;
+    let next = null;
+    for (let i = 0; i < SKINS.length; i++) {
+      if (!skinOwned(SKINS[i])) { next = SKINS[i]; break; }
+    }
+    if (!next) { box.hidden = true; return; }
+    box.hidden = false;
+    if (els.nextSkinName) els.nextSkinName.textContent = T(next.name);
+    if (els.nextSkinFill) els.nextSkinFill.style.width = Math.round(skinProgress(next) * 100) + '%';
+    if (els.nextSkinNeed) els.nextSkinNeed.textContent = skinNeedText(next) + ' · ' + skinProgressText(next);
+    drawSkinPreview(els.nextSkinPrev, next);
+    if (!IMG[SPRITE_SRC.run]) {
+      loadImg(SPRITE_SRC.run).then((im) => { if (im && S.scene === 'title') drawSkinPreview(els.nextSkinPrev, next); });
+    }
+  }
   function currentSkin() {
     for (let i = 0; i < SKINS.length; i++) {
       if (SKINS[i].id === save.skin) return skinOwned(SKINS[i]) ? SKINS[i] : SKINS[0];
@@ -258,7 +314,11 @@
   function bgSrc(st) { return 'assets/bg2/' + st.bg + '.webp?v=' + ASSET_V; }
   function itemSrc(id) { return 'assets/items/' + id + '.webp?v=' + ASSET_V; }
   function stageAssets(st) {
-    const list = [bgSrc(st), itemSrc(st.top)];
+    const list = [bgSrc(st), itemSrc(st.top),
+      /* 달리기·점프·2단 점프·슬라이드·승리·마무리 스프라이트도 함께 불러온다
+         (예전에는 run 만 불러와 다른 자세가 달리기 그림으로 대신 나왔다) */
+      SPRITE_SRC.run, SPRITE_SRC.idle, SPRITE_SRC.jump, SPRITE_SRC.djump, SPRITE_SRC.slide,
+      SPRITE_SRC.victory, SPRITE_SRC.wave];
     st.food.forEach((f) => list.push(itemSrc(f)));
     st.ground.forEach((g) => list.push(itemSrc(g)));
     return list;
@@ -366,6 +426,8 @@
         tone(b * 2, 0.1, 'sine', 0.06, null, 0.05);
       },
       shieldBlock() { tone(880, 0.2, 'sine', 0.14, 1500); noise(0.14, 0.08, 1200); },
+      /* 미션 완료 — 반짝이는 3음 알림 */
+      mission() { [784, 988, 1318].forEach((f, i) => tone(f, 0.18, 'triangle', 0.12, null, i * 0.07)); noise(0.12, 0.04, 2600); },
       over() { [440, 349, 294, 220].forEach((f, i) => tone(f, 0.34, 'triangle', 0.14, null, i * 0.12)); },
       ui() { tone(700, 0.07, 'sine', 0.08); }
     };
@@ -388,6 +450,8 @@
     combo: 0, comboTimer: 0, bestCombo: 0,
     fever: 0, feverTimer: 0, feverCount: 0,
     foodGot: 0, distGoal: 0, foodGoal: 0,
+    missions: [], missionBonus: 0, openStep: 0,
+    pawCount: 0, pawStep: 0, nextPaw: 0,
     nextSpawn: 0,
     section: 0, sectionFlash: 0, sectionPop: '',
     power: { magnet: 0, shield: 0, double: 0 },
@@ -411,6 +475,7 @@
 
   let objects = [];
   let foods = [];
+  let paws = [];
   let gems = [];
   let parts = [];
   let pops = [];
@@ -451,6 +516,7 @@
     S.stage = STAGES[Math.max(0, Math.min(STAGES.length - 1, n - 1))];
     S.distGoal = S.stage.goal;
     S.foodGoal = S.stage.foodGoal;
+    hideToast();
     els.loadingVeil.hidden = false;
     Sfx.unlock();
 
@@ -460,7 +526,10 @@
     S.worldX = 0; S.speed = S.stage.spdStart || SPEED_START; S.score = 0; S.coins = 0; S.runCoins = 0;
     S.hearts = 3; S.combo = 0; S.comboTimer = 0; S.bestCombo = 0;
     S.fever = 0; S.feverTimer = 0; S.feverCount = 0; S.foodGot = 0;
-    S.nextSpawn = 1200;
+    S.nextSpawn = 520; S.openStep = 0;
+    S.missionBonus = 0; S.pawCount = 0; S.pawStep = 0; S.nextPaw = 0;
+    const mdefs = S.endless ? ENDLESS_MISSIONS : (S.stage.missions || []);
+    S.missions = mdefs.map((m) => ({ type: m.type, goal: m.goal, done: false }));
     S.section = 0; S.sectionFlash = 0; S.sectionPop = '';
     S.power.magnet = 0; S.power.shield = 0; S.power.double = 0;
     S.pwrFlash = 0; S.lastPower = '';
@@ -475,7 +544,7 @@
     player.slideHold = false; player.slideElapsed = 0;
     player.hurt = 0; player.inv = 0; player.dead = false; player.squash = 1;
 
-    objects = []; foods = []; gems = []; parts = []; pops = []; confetti = [];
+    objects = []; foods = []; paws = []; gems = []; parts = []; pops = []; confetti = [];
 
     S.scene = 'playing';
     showScreen(null);
@@ -486,49 +555,163 @@
 
   function updateStageChip() {
     els.stageChip.textContent = S.endless ? T('endless') : T('stage' + S.stage.n);
-    els.stageGoalChip.textContent = S.endless ? '' : (T('food') + ' ' + S.foodGot + '/' + S.foodGoal);
+    hudCache.goal = null;
+    hudCache.misKey = null;
+    syncGoal();
+    syncMissions();
   }
 
   /* ── HUD ────────────────────────────────────────────── */
   let hudCache = {};
-  function syncHud(force) {
-    if (force) hudCache = {};
-    if (hudCache.score !== S.score) {
-      els.scoreVal.textContent = String(Math.round(S.score));
-      hudCache.score = S.score;
-    }
-    if (hudCache.coins !== save.coins + S.runCoins) {
-      els.coinVal.textContent = String(save.coins + S.runCoins);
-      hudCache.coins = save.coins + S.runCoins;
-    }
-    if (hudCache.hearts !== S.hearts) {
-      const hs = els.hearts.children;
-      for (let i = 0; i < hs.length; i++) hs[i].classList.toggle('lost', i >= Math.min(3, S.hearts));
-      hudCache.hearts = S.hearts;
-    }
+
+  /* ── 판별 미션 (3개) ────────────────────────────────── */
+  function missionValue(m) {
+    if (m.type === 'food') return S.foodGot;
+    if (m.type === 'fever') return S.feverCount;
+    if (m.type === 'combo') return S.bestCombo;
+    if (m.type === 'coins') return S.runCoins;
+    return 0;
+  }
+  function missionShort(m) { return T('mis_' + m.type); }
+  function missionFull(m) {
+    const key = m.type.charAt(0).toUpperCase() + m.type.slice(1);
+    return T('mis' + key).replace('{n}', String(m.goal));
+  }
+
+  /* 스테이지 목표 거리 진행 바 — 현재 거리 / 목표 거리 + 깃발 */
+  function syncGoal() {
     const meters = S.worldX * M_PER_UNIT;
-    const p = S.endless ? 0 : Math.min(1, meters / S.distGoal);
+    const goal = S.distGoal || 1;
+    const p = S.endless ? 0 : Math.min(1, meters / goal);
     const pct = (p * 100).toFixed(1) + '%';
     if (hudCache.pct !== pct) {
       els.progFill.style.width = pct;
       els.progPup.style.left = pct;
       hudCache.pct = pct;
     }
+    const cur = Math.floor(S.endless ? meters : Math.min(meters, goal));
+    const txt = S.endless ? (cur + 'm') : (cur + ' / ' + Math.round(goal) + 'm');
+    if (hudCache.goal !== txt) {
+      els.goalDist.textContent = txt;
+      hudCache.goal = txt;
+    }
+  }
+
+  /* 미션 3개 칩 — 진행 숫자를 보여 주고 완료되면 금색으로 바뀐다 */
+  function syncMissions() {
+    const box = els.missionRow;
+    if (!box) return;
+    const chips = box.children;
+    for (let i = 0; i < chips.length; i++) {
+      const m = S.missions[i];
+      const chip = chips[i];
+      if (!m) { chip.hidden = true; continue; }
+      chip.hidden = false;
+      const v = Math.min(m.goal, missionValue(m));
+      const key = (m.done ? '1' : '0') + '|' + missionShort(m) + '|' + v + '/' + m.goal;
+      if (chip.dataset.k === key) continue;
+      chip.dataset.k = key;
+      chip.classList.toggle('done', m.done);
+      chip.innerHTML = '<i>' + (m.done ? '✓' : '') + '</i><span>' + missionShort(m) + ' ' + v + '/' + m.goal + '</span>';
+    }
+  }
+
+  /* 미션 달성 확인 — 플레이 중 완료되면 토스트 + 코인 보너스 */
+  function checkMissions() {
+    if (!S.missions.length) return;
+    let changed = false;
+    for (let i = 0; i < S.missions.length; i++) {
+      const m = S.missions[i];
+      if (m.done || missionValue(m) < m.goal) continue;
+      m.done = true; changed = true;
+      S.missionBonus += MISSION_COIN;
+      const all = S.missions.every((x) => x.done);
+      if (all) S.missionBonus += MISSION_ALL_COIN;
+      const msg = all
+        ? T('misAllToast').replace('{c}', String(MISSION_COIN + MISSION_ALL_COIN))
+        : T('misToast').replace('{n}', missionFull(m)).replace('{c}', String(MISSION_COIN));
+      showToast('✓ ' + msg);
+      addPop(PLAYER_X + 90, GROUND_Y - (all ? 560 : 520), '✓ ' + missionShort(m), '#b9f7c9', true);
+      Sfx.mission();
+      buzz([12, 30, 12]);
+    }
+    if (changed) hudCache.misKey = null;
+  }
+
+  let toastTimer = 0;
+  function showToast(text) {
+    if (!els.toast) return;
+    els.toast.textContent = text;
+    els.toast.hidden = false;
+    requestAnimationFrame(() => els.toast.classList.add('on'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.toast.classList.remove('on');
+      setTimeout(() => { els.toast.hidden = true; }, 240);
+    }, 2000);
+  }
+  function hideToast() {
+    if (!els.toast) return;
+    clearTimeout(toastTimer);
+    els.toast.classList.remove('on');
+    els.toast.hidden = true;
+  }
+
+  /* 결과 카드의 미션 목록 — 완료한 미션은 체크 표시 + 받은 코인 */
+  function renderMissions(which) {
+    const list = which === 'over' ? els.overMissions : els.clearMissions;
+    const bonusEl = which === 'over' ? els.overMissionBonus : els.clearMissionBonus;
+    if (!list) return;
+    list.innerHTML = '';
+    S.missions.forEach((m) => {
+      const li = document.createElement('li');
+      li.className = m.done ? 'on' : '';
+      li.innerHTML = '<i>' + (m.done ? '✓' : '') + '</i>' +
+        '<span>' + missionFull(m) + '</span>' +
+        '<b>' + (m.done ? '+' + MISSION_COIN : '') + '</b>';
+      list.appendChild(li);
+    });
+    if (bonusEl) {
+      const total = S.missionBonus;
+      bonusEl.hidden = total <= 0;
+      bonusEl.textContent = T('missionBonus') + ' +' + total + ' ' + T('coins');
+    }
+    if (bonusEl) bonusEl.classList.toggle('on', S.missionBonus > 0);
+  }
+
+  function syncHud(force) {
+    if (force) hudCache = {};
+    if (hudCache.score !== S.score) {
+      els.scoreVal.textContent = String(Math.round(S.score));
+      hudCache.score = S.score;
+    }
+    const shownCoins = save.coins + S.runCoins + S.missionBonus;
+    if (hudCache.coins !== shownCoins) {
+      els.coinVal.textContent = String(shownCoins);
+      hudCache.coins = shownCoins;
+    }
+    if (hudCache.hearts !== S.hearts) {
+      const hs = els.hearts.children;
+      for (let i = 0; i < hs.length; i++) hs[i].classList.toggle('lost', i >= Math.min(3, S.hearts));
+      hudCache.hearts = S.hearts;
+    }
+    syncGoal();
     if (hudCache.combo !== S.combo) {
       els.comboTag.textContent = (S.combo > 1 ? S.combo + ' ' + T('combo') : '');
       els.comboTag.classList.toggle('on', S.combo > 1);
       hudCache.combo = S.combo;
     }
-    const fp = Math.round(S.feverTimer > 0 ? 100 : Math.min(100, S.fever));
-    if (hudCache.fever !== fp) {
-      els.feverFill.style.width = (S.feverTimer > 0 ? 100 : fp) + '%';
-      els.feverWrap.classList.toggle('full', S.feverTimer > 0);
+    const feverOn = S.feverTimer > 0;
+    const fp = Math.round(feverOn ? 100 : Math.min(100, S.fever));
+    if (hudCache.fever !== fp || hudCache.feverOn !== feverOn) {
+      els.feverFill.style.width = (feverOn ? 100 : fp) + '%';
+      els.feverWrap.classList.toggle('full', feverOn);
+      if (els.multBadge) els.multBadge.hidden = !feverOn;
+      if (els.wrap) els.wrap.classList.toggle('fever', feverOn);
       hudCache.fever = fp;
+      hudCache.feverOn = feverOn;
     }
-    if (hudCache.food !== S.foodGot) {
-      els.stageGoalChip.textContent = S.endless ? '' : (T('food') + ' ' + S.foodGot + '/' + S.foodGoal);
-      hudCache.food = S.foodGot;
-    }
+    syncMissions();
 
     /* 아이템 게이지 — 획득한 아이템만 남은 시간과 함께 보인다 */
     for (let i = 0; i < POWER_KEYS.length; i++) {
@@ -645,6 +828,7 @@
     els.titleCoins.textContent = String(save.coins);
     S.stage = STAGES[0];
     preload([SPRITE_SRC.run, SPRITE_SRC.idle, bgSrc(STAGES[0]), itemSrc(STAGES[0].food[0])]);
+    refreshNextSkin();
   }
 
   function buildStageGrid() {
@@ -717,9 +901,10 @@
       card.className = 'skin-card' + (owned ? '' : ' locked') + (on ? ' on' : '');
       const state = owned
         ? '<span class="sk-state">' + (on ? T('wearing') : T('wear')) + '</span>'
-        : '<span class="sk-state">' + T('skinLocked') + '</span>' +
+        : '<span class="sk-state">' + T('skinLocked') + ' · ' + Math.round(skinProgress(sk) * 100) + '%</span>' +
           '<span class="sk-need">' + skinNeedText(sk) + '</span>' +
-          '<i class="sk-bar"><b style="width:' + Math.round(skinProgress(sk) * 100) + '%"></b></i>';
+          '<i class="sk-bar"><b style="width:' + Math.round(skinProgress(sk) * 100) + '%"></b></i>' +
+          '<em class="sk-num">' + skinProgressText(sk) + '</em>';
       card.innerHTML =
         '<canvas class="skin-prev" width="168" height="168"></canvas>' +
         '<span class="sk-name">' + T(sk.name) + '</span>' + state;
@@ -755,26 +940,26 @@
     if (!IMG[SPRITE_SRC.run]) loadImg(SPRITE_SRC.run).then(() => { if (S.scene === 'shop') buildShop(); });
   }
 
-  /* 코스튬 카드 안의 작은 모모 미리보기 — 게임 속 모습과 같은 화가로 그린다 */
+  /* 코스튬 카드 안의 작은 모모 미리보기 — 게임 속 모습과 같은 그리기로 그린다 */
   function drawSkinPreview(cv, sk) {
     if (!cv) return;
     const c = cv.getContext('2d');
     c.clearRect(0, 0, cv.width, cv.height);
     const img = IMG[SPRITE_SRC.run];
     if (!img) return;
-    const h = cv.height * 0.86;
+    const h = cv.height * 0.84;
     const w = h * img.width / img.height;
     const cx = cv.width / 2;
-    const bottom = cv.height * 0.97;
+    const bottom = cv.height * 0.98;
     c.save();
     c.filter = 'drop-shadow(0 6px 10px rgba(40,10,50,.35))';
-    if (sk.id === 'hero') drawCape(c, cx, bottom, h, 1, 0);
+    if (sk.id === 'hero') drawCape(c, img, cx, bottom, h, 'run', 0, 1, 1);
     c.restore();
     c.save();
     if (sk.grade) c.filter = sk.grade;
     c.drawImage(img, cx - w / 2, bottom - h, w, h);
     c.restore();
-    drawAccessory(c, sk.id, cx, bottom, h, w, 1, 0, 1);
+    drawAccessory(c, sk.id, img, cx, bottom, h, 'run', 0, 1, 1);
   }
 
   function showShop() {
@@ -817,6 +1002,7 @@
   window.onMomoLangChange = function () {
     if (S.scene === 'stages') buildStageGrid();
     if (S.scene === 'shop') buildShop();
+    if (S.scene === 'title') refreshNextSkin();
     if (S.bannerTimer > 0) S.bannerSub = T('stage' + S.stage.n);
     updateStageChip();
     refreshRecordText();
@@ -825,7 +1011,32 @@
   /* ── 스폰 ───────────────────────────────────────────── */
   /* 스테이지 난이도 = 속도(update) + 간격(gapMul) + 복합 패턴(mixRate) + 2연속 장애물
      같은 스테이지 안에서도 골인 지점에 가까울수록 조금씩 더 조여진다. */
+  /* 첫 10초 — 점프 호를 따라 촘촘하게 흐르는 간식 리듬 (쉬운 낮은 장애물만) */
+  function spawnOpening() {
+    let cursor = S.nextSpawn;
+    const step = S.openStep++ % 4;
+    if (step === 0) {
+      cursor = spawnFoodArc(cursor, 5, 235);
+      cursor += 360;
+    } else if (step === 1) {
+      const w = 110 + Math.random() * 30;
+      objects.push(makeGround(cursor, w));
+      cursor = spawnFoodArc(cursor - 50, 4, 215);
+      cursor += 450;
+    } else if (step === 2) {
+      cursor = spawnFoodArc(cursor, 5, 120);
+      cursor += 390;
+    } else {
+      const w = 120 + Math.random() * 40;
+      objects.push(makeGround(cursor, w));
+      cursor = spawnFoodArc(cursor - 60, 5, 225);
+      cursor += 450;
+    }
+    S.nextSpawn = Math.max(cursor, S.nextSpawn + 240);
+  }
+
   function spawnPattern() {
+    if (!S.endless && S.worldX < OPEN_DIST) { spawnOpening(); return; }
     const st = S.stage;
     const diff = S.endless
       ? Math.min(1, S.runTime / 120)
@@ -961,6 +1172,31 @@
     sparkle(sx, g.y, def.color);
     Sfx.power(g.kind);
     buzz(g.kind === 'shield' ? [12, 28, 12] : [16]);
+  }
+
+  /* ── 피버 황금 발바닥 코인 러시 ──────────────────────── */
+  function spawnPawGroup(startOffset) {
+    const startX = S.worldX + (startOffset || (VW + 70));
+    const mode = S.pawStep++ % 3;
+    for (let i = 0; i < 5; i++) {
+      let y;
+      if (mode === 0) y = GROUND_Y - 96 - Math.sin((i / 4) * Math.PI) * 200;   /* 점프 호 */
+      else if (mode === 1) y = GROUND_Y - 100;                                  /* 지면 직선 */
+      else y = GROUND_Y - 120 - i * 26;                                        /* 위로 치솟는 사선 */
+      paws.push({ x: startX + i * 86, y: y, spin: Math.random() * 6.28, gone: false });
+    }
+  }
+  function takePaw(pw, sx) {
+    pw.gone = true;
+    S.pawCount++;
+    const mult = (S.feverTimer > 0 ? 2 : 1) * (S.power.double > 0 ? 2 : 1);
+    const gain = Math.round(40 * mult);
+    S.score += gain;
+    if (S.pawCount % 2 === 0) S.runCoins++;
+    addPop(sx, pw.y - 30, '+' + gain, '#ffe27a', S.pawCount % 5 === 0);
+    sparkle(sx, pw.y, '#ffd75e');
+    Sfx.coin(Math.min(12, 4 + (S.pawCount % 6)));
+    if (S.pawCount % 4 === 0) buzz(8);
   }
 
   /* ── 파티클 ─────────────────────────────────────────── */
@@ -1159,6 +1395,12 @@
       S.nextPower = S.runTime + POWER_WAIT_MIN + Math.random() * (POWER_WAIT_MAX - POWER_WAIT_MIN);
     }
 
+    /* 피버 중 — 황금 발바닥 코인이 줄지어 쏟아진다 */
+    if (S.feverTimer > 0 && S.runTime >= S.nextPaw) {
+      spawnPawGroup();
+      S.nextPaw = S.runTime + 0.9;
+    }
+
     if (S.combo > 0) {
       S.comboTimer -= dt;
       if (S.comboTimer <= 0) S.combo = 0;
@@ -1280,6 +1522,29 @@
       }
     }
 
+    /* 피버 황금 발바닥 코인 — 가까우면 빨려오고 닿으면 쓸어 담는다 */
+    for (let i = paws.length - 1; i >= 0; i--) {
+      const pw = paws[i];
+      let sx = pw.x - S.worldX;
+      if (sx < -160) { paws.splice(i, 1); continue; }
+      if (player.dead || pw.gone) continue;
+      if (S.feverTimer > 0) {
+        const ddx = px - sx, ddy = (GROUND_Y - 150 + player.y) - pw.y;
+        const d = Math.hypot(ddx, ddy);
+        if (d < 380 && d > 1) {
+          pw.x += (ddx / d) * 760 * dt;
+          pw.y += (ddy / d) * 760 * dt;
+          sx = pw.x - S.worldX;
+        }
+      }
+      const pawBodyH = player.sliding > 0 ? SLIDE_HIT_H : HIT_H;
+      const cyy = pBot - pawBodyH / 2;
+      if (Math.abs(sx - px) < 80 && Math.abs(pw.y - cyy) < pawBodyH / 2 + 56) {
+        takePaw(pw, sx);
+        paws.splice(i, 1);
+      }
+    }
+
     /* 파워업 아이템 획득 */
     for (let i = gems.length - 1; i >= 0; i--) {
       const g = gems[i];
@@ -1305,6 +1570,7 @@
     }
 
     updateParticles(dt);
+    checkMissions();
 
     if (!S.endless && meters >= S.distGoal) stageClear();
     syncHud();
@@ -1464,13 +1730,18 @@
     S.feverCount++;
     S.feverFlash = 1;
     S.shake = Math.max(S.shake, 0.5);
-    S.score += Math.round(250 * (S.power.double > 0 ? 2 : 1));
+    const fbonus = Math.round(250 * (S.power.double > 0 ? 2 : 1));
+    S.score += fbonus;
     save.fevers = (save.fevers || 0) + 1;
+    S.pawCount = 0; S.pawStep = 0; S.nextPaw = S.runTime + 0.35;
     Sfx.fever();
     buzz([20, 30, 20, 30, 60]);
-    addPop(PLAYER_X, GROUND_Y - 460, T('feverStart'), '#8ef0ff', true);
-    addPop(PLAYER_X + 20, GROUND_Y - 400, T('feverBonus') + ' +' + Math.round(250 * (S.power.double > 0 ? 2 : 1)), '#ffe9a8', true);
+    addPop(PLAYER_X, GROUND_Y - 540, T('feverStart'), '#8ef0ff', true);
+    addPop(PLAYER_X + 16, GROUND_Y - 482, T('feverX2'), '#ffe27a', true);
+    addPop(PLAYER_X + 32, GROUND_Y - 424, T('feverBonus') + ' +' + fbonus, '#ffe9a8', true);
     ring(PLAYER_X, GROUND_Y - 170);
+    /* 황금 발바닥 코인 첫 줄 — 터지는 순간부터 바로 쏟아진다 */
+    spawnPawGroup(500);
     for (let i = 0; i < 26; i++) {
       parts.push({
         x: PLAYER_X + (Math.random() - 0.5) * 70, y: GROUND_Y - 120,
@@ -1484,6 +1755,8 @@
   function stageClear() {
     S.scene = 'clear';
     hudOn(false);
+    hideToast();
+    checkMissions();
     /* 클리어 보너스 — 남은 하트와 모은 간식이 많을수록 커진다 */
     const bonus = 300 + S.hearts * 150 + Math.min(300, S.foodGot * 3);
     S.clearBonus = bonus;
@@ -1502,8 +1775,9 @@
     const bestKey = S.endless ? 'endless' : key;
     const prevBest = save.best[bestKey] || 0;
     save.best[bestKey] = Math.max(prevBest, now);
-    save.coins += S.runCoins;
-    save.earned = (save.earned || 0) + S.runCoins;
+    const totalCoins = S.runCoins + S.missionBonus;
+    save.coins += totalCoins;
+    save.earned = (save.earned || 0) + totalCoins;
     save.runs = (save.runs || 0) + 1;
     save.bestCombo = Math.max(save.bestCombo || 0, S.bestCombo || 0);
     const fresh = checkUnlocks();
@@ -1513,11 +1787,12 @@
     els.clearStars.children[1].className = stars >= 2 ? 'on' : '';
     els.clearStars.children[2].className = stars >= 3 ? 'on' : '';
     els.clearScore.textContent = String(now);
-    els.clearCoins.textContent = '+' + S.runCoins;
+    els.clearCoins.textContent = '+' + totalCoins;
     els.clearBest.textContent = String(save.best[bestKey]);
     els.clearSub.textContent = T('clearSub');
     els.clearBonus.textContent = T('clearBonus') + ' +' + bonus;
     els.clearBonus.hidden = false;
+    renderMissions('clear');
     S.bannerTimer = 1.1;
     S.bannerText = T('clearBonus') + ' +' + bonus;
     S.bannerSub = T('stageClear');
@@ -1574,13 +1849,16 @@
   function gameOver() {
     player.dead = true;
     S.scene = 'over';
+    hideToast();
+    checkMissions();
     const now = Math.round(S.score);
     const key = S.endless ? 'endless' : String(S.stage.n);
     const prevBest = save.best[key] || 0;
     const isRecord = now > prevBest;
     save.best[key] = Math.max(prevBest, now);
-    save.coins += S.runCoins;
-    save.earned = (save.earned || 0) + S.runCoins;
+    const totalCoins = S.runCoins + S.missionBonus;
+    save.coins += totalCoins;
+    save.earned = (save.earned || 0) + totalCoins;
     save.runs = (save.runs || 0) + 1;
     save.bestCombo = Math.max(save.bestCombo || 0, S.bestCombo || 0);
     const fresh = checkUnlocks();
@@ -1588,7 +1866,8 @@
 
     els.overScore.textContent = String(now);
     els.overDist.textContent = Math.round(S.worldX * M_PER_UNIT) + 'm';
-    els.overCoins.textContent = '+' + S.runCoins;
+    els.overCoins.textContent = '+' + totalCoins;
+    renderMissions('over');
     showFresh(els.overFresh, fresh);
     S.recordPrev = prevBest; S.recordNow = now;
     renderRecordBanner('over', prevBest, now);
@@ -1616,6 +1895,7 @@
     if (S.scene === 'playing' || S.scene === 'paused' || S.scene === 'clear' || S.scene === 'over') {
       drawObjects();
       drawFoods();
+      drawPaws();
       drawGems();
       drawPlayer();
     } else {
@@ -1773,7 +2053,6 @@
     const bob = Math.sin(player.runPhase) * 6;
     const x = VW * 0.5;
     const h = PLAYER_H * 0.94;
-    const w = h * img.width / img.height;
     ctx.save();
     ctx.globalAlpha = 0.45;
     ctx.fillStyle = '#120c1c';
@@ -1781,12 +2060,12 @@
     ctx.ellipse(x, GROUND_Y + 6, 110, 16, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    if (skin.id === 'hero') drawCape(ctx, x, GROUND_Y + bob, h, 1, 0);
+    if (skin.id === 'hero') drawCape(ctx, img, x, GROUND_Y + bob, h, 'run', 0, 1, 1);
     ctx.save();
     if (skin.grade) ctx.filter = skin.grade;
     drawSprite(img, x, GROUND_Y + bob, h);
     ctx.restore();
-    drawAccessory(ctx, skin.id, x, GROUND_Y + bob, h, w, 1, 0, 1);
+    drawAccessory(ctx, skin.id, img, x, GROUND_Y + bob, h, 'run', 0, 1, 1);
   }
 
   function drawSprite(img, cx, bottomY, h, opt) {
@@ -1806,24 +2085,26 @@
     const p = player;
     const inAir = p.jumps > 0 || p.y < 0;
     let img = IMG[SPRITE_SRC.run];
+    let pose = 'run';
     let h = PLAYER_H;
     let rot = 0;
     let sy = p.squash;
 
     if (S.scene === 'clear') {
-      img = IMG[SPRITE_SRC.victory]; h = PLAYER_H * 1.02;
+      img = IMG[SPRITE_SRC.victory]; pose = 'victory'; h = PLAYER_H * 1.02;
       sy = 1 + Math.sin(S.time * 6) * 0.03;
     } else if (p.dead) {
-      img = IMG[SPRITE_SRC.wave]; h = PLAYER_H * 0.86;
+      img = IMG[SPRITE_SRC.wave]; pose = 'wave'; h = PLAYER_H * 0.86;
     } else if (p.sliding > 0) {
-      img = IMG[SPRITE_SRC.slide]; h = PLAYER_H * 0.56;
+      img = IMG[SPRITE_SRC.slide]; pose = 'slide'; h = PLAYER_H * 0.56;
       rot = 0.02;
     } else if (inAir) {
       img = p.jumps >= 2 ? IMG[SPRITE_SRC.djump] : IMG[SPRITE_SRC.jump];
+      pose = p.jumps >= 2 ? 'djump' : 'jump';
       h = PLAYER_H * 0.98;
       rot = p.vy < 0 ? -0.05 : 0.05;
     }
-    if (!img) img = IMG[SPRITE_SRC.run];
+    if (!img) { img = IMG[SPRITE_SRC.run]; pose = 'run'; }
     if (!img) return;
 
     const bottom = GROUND_Y + p.y;
@@ -1856,7 +2137,7 @@
     const sprW = h * img.width / img.height;
 
     /* 망토는 몸 뒤에서 펄럭인다 */
-    if (skin.id === 'hero' && !p.dead) drawCape(ctx, PLAYER_X, bottom + bob, h, sy, rot);
+    if (skin.id === 'hero' && !p.dead) drawCape(ctx, img, PLAYER_X, bottom + bob, h, pose, rot, sy, alpha);
 
     // 몸 뒤 옅은 그림자 실루엣 — 사진 배경과 겹쳐도 모모가 또렷하게 보인다
     ctx.save();
@@ -1872,7 +2153,7 @@
     drawSprite(img, PLAYER_X, bottom + bob, h, { rotate: rot, alpha: alpha, sy: sy });
     ctx.restore();
 
-    drawAccessory(ctx, skin.id, PLAYER_X, bottom + bob, h, sprW, sy, rot, alpha);
+    drawAccessory(ctx, skin.id, img, PLAYER_X, bottom + bob, h, pose, rot, sy, alpha);
 
     /* 보호막 — 모모를 감싸는 푸른 막 */
     if (S.power.shield > 0 && !p.dead) {
@@ -1918,108 +2199,301 @@
     }
   }
 
-  /* 코스튬 액세서리 — 스프라이트 위에 얄게 얹는다 */
-  function drawAccessory(g, id, cx, bottom, h, w, sy, rot, alpha) {
-    if (!id || id === 'momo') return;
-    g.save();
-    g.globalAlpha = alpha === undefined ? 1 : alpha;
+  /* ── 코스튬 액세서리 — 자세(pose)의 눈 위치·기울기에 따라 머리·눈·등에 붙는다 ── */
+  function accTransform(g, img, cx, bottom, h, pose, rot, sy) {
+    const fit = POSE_FIT[pose] || POSE_FIT.run;
+    const w = h * img.width / img.height;
     g.translate(cx, bottom);
     if (rot) g.rotate(rot);
-    if (sy) g.scale(1, sy);
+    if (sy && sy !== 1) g.scale(1, sy);
+    g.translate(-w / 2 + fit.eyes[0] * w, -h + fit.eyes[1] * h);
+    g.rotate(fit.tilt);
+    return fit;
+  }
+
+  function star4(g, x, y, r, color, alpha) {
+    g.save();
+    g.globalAlpha = Math.max(0, Math.min(1, alpha));
+    g.translate(x, y);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(0, -r);
+    g.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+    g.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+    g.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+    g.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  /* 선글라스 — 눈 두 개를 정확히 덮는 쿨한 웨이페어러 */
+  function drawShades(g, h, span) {
+    const sep = span * h;              // 두 눈 사이 거리(px)
+    const lw = sep * 0.66;             // 렌즈 한쪽 폭
+    const lh = sep * 0.50;             // 렌즈 높이
+    const cx = sep / 2;
+    const oy = sep * 0.015;
+    /* 그림자 */
+    g.save();
+    g.globalAlpha *= 0.28;
+    g.fillStyle = '#0d0716';
+    g.beginPath();
+    g.ellipse(0, oy + lh * 0.12, sep * 0.86, lh * 0.62, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+    g.save();
+    g.lineJoin = 'round';
+    g.strokeStyle = '#17161f';
+    g.lineWidth = lh * 0.24;
+    g.fillStyle = '#17161f';
+    roundRectPath(g, -cx - lw / 2, oy - lh / 2, lw, lh, lh * 0.46);
+    g.fill(); g.stroke();
+    roundRectPath(g, cx - lw / 2, oy - lh / 2, lw, lh, lh * 0.46);
+    g.fill(); g.stroke();
+    roundRectPath(g, -lw * 0.34, oy - lh * 0.34, lw * 0.68, lh * 0.3, lh * 0.12);
+    g.fill();
+    /* 렌즈 유리 — 어두운 틸 그라데이션 */
+    const lg = g.createLinearGradient(0, oy - lh / 2, 0, oy + lh / 2);
+    lg.addColorStop(0, '#2c3a52');
+    lg.addColorStop(0.5, '#1a2338');
+    lg.addColorStop(1, '#0f1626');
+    g.fillStyle = lg;
+    roundRectPath(g, -cx - lw / 2 + lw * 0.1, oy - lh / 2 + lh * 0.14, lw * 0.8, lh * 0.72, lh * 0.34);
+    g.fill();
+    roundRectPath(g, cx - lw / 2 + lw * 0.1, oy - lh / 2 + lh * 0.14, lw * 0.8, lh * 0.72, lh * 0.34);
+    g.fill();
+    /* 반짝이는 반사 */
+    g.strokeStyle = 'rgba(140,225,255,.72)';
+    g.lineWidth = lh * 0.11;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(-cx - lw * 0.26, oy - lh * 0.12);
+    g.lineTo(-cx + lw * 0.02, oy - lh * 0.3);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(cx - lw * 0.26, oy - lh * 0.12);
+    g.lineTo(cx + lw * 0.02, oy - lh * 0.3);
+    g.stroke();
+    /* 안경 다리 — 귀 쪽으로 */
+    g.strokeStyle = '#17161f';
+    g.lineWidth = lh * 0.18;
+    g.beginPath();
+    g.moveTo(-cx - lw / 2 - lh * 0.06, oy - lh * 0.12);
+    g.lineTo(-sep * 0.92, oy - lh * 0.34);
+    g.moveTo(cx + lw / 2 + lh * 0.06, oy - lh * 0.12);
+    g.lineTo(sep * 0.92, oy - lh * 0.34);
+    g.stroke();
+    g.restore();
+  }
+
+  /* 황금 왕관 — 머리 위에 살짝 기울어 앉고 반짝인다 */
+  function drawCrown(g, h) {
+    const cw = h * 0.27, ch = h * 0.155;
+    const x0 = -cw / 2, yb = -h * 0.185;
+    const cw2 = cw * 0.5, top = yb - ch;
+    g.save();
+    g.globalAlpha *= 0.3;
+    g.fillStyle = '#3a1c00';
+    g.beginPath();
+    g.ellipse(0, yb + ch * 0.1, cw * 0.55, ch * 0.28, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+    g.save();
+    g.lineJoin = 'round';
+    const gold = g.createLinearGradient(0, top, 0, yb);
+    gold.addColorStop(0, '#fff8c9');
+    gold.addColorStop(0.42, '#ffd640');
+    gold.addColorStop(1, '#e3980c');
+    g.fillStyle = gold;
+    g.beginPath();
+    g.moveTo(x0, yb);
+    g.lineTo(x0 + cw * 0.03, yb - ch * 0.55);
+    g.lineTo(x0 + cw * 0.27, yb - ch * 0.24);
+    g.lineTo(x0 + cw2, top);
+    g.lineTo(x0 + cw * 0.73, yb - ch * 0.24);
+    g.lineTo(x0 + cw * 0.97, yb - ch * 0.55);
+    g.lineTo(x0 + cw, yb);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#9a6100';
+    g.lineWidth = Math.max(1.6, h * 0.0085);
+    g.stroke();
+    /* 밴드 */
+    const band = g.createLinearGradient(0, yb - ch * 0.3, 0, yb);
+    band.addColorStop(0, '#ffe57a');
+    band.addColorStop(1, '#f0a614');
+    g.fillStyle = band;
+    roundRectPath(g, x0 - cw * 0.02, yb - ch * 0.32, cw * 1.04, ch * 0.34, ch * 0.12);
+    g.fill();
+    g.strokeStyle = '#9a6100';
+    g.lineWidth = Math.max(1.4, h * 0.007);
+    g.stroke();
+    /* 보석 3개 */
+    g.fillStyle = '#ff4f93';
+    g.beginPath(); g.arc(0, yb - ch * 0.15, ch * 0.085, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#57c8ff';
+    g.beginPath(); g.arc(-cw * 0.3, yb - ch * 0.15, ch * 0.065, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cw * 0.3, yb - ch * 0.15, ch * 0.065, 0, Math.PI * 2); g.fill();
+    /* 꼭지 진주 3개 */
+    g.fillStyle = '#fffbe8';
+    [[x0 + cw * 0.03, yb - ch * 0.55], [x0 + cw2, top], [x0 + cw * 0.97, yb - ch * 0.55]].forEach((p) => {
+      g.beginPath(); g.arc(p[0], p[1], ch * 0.075, 0, Math.PI * 2); g.fill();
+    });
+    g.restore();
+    /* 반짝임 */
+    const tw1 = 0.5 + 0.5 * Math.sin(S.time * 5.2);
+    const tw2 = 0.5 + 0.5 * Math.sin(S.time * 4.1 + 1.7);
+    star4(g, x0 + cw * 0.82, top + ch * 0.02, ch * (0.22 + tw1 * 0.12), '#fffbe0', 0.5 + tw1 * 0.5);
+    star4(g, x0 + cw * 0.1, yb - ch * 0.5, ch * (0.14 + tw2 * 0.1), '#fff6c0', 0.35 + tw2 * 0.55);
+  }
+
+  /* 핑크 리본 — 머리 위에 살랑이는 나비 리본 */
+  function drawRibbon(g, h) {
+    const s = h * 0.072;
+    g.save();
+    g.translate(-h * 0.13, -h * 0.145);
+    g.rotate(-0.16);
+    const t = S.time;
+    const sway = Math.sin(t * 8) * 0.12;
+    const sway2 = Math.sin(t * 8 + 0.9) * 0.12;
+    /* 리본 꼬리 2개 */
+    g.fillStyle = '#ff5d9b';
+    g.strokeStyle = '#b62c68';
+    g.lineWidth = Math.max(1.4, h * 0.007);
+    g.lineJoin = 'round';
+    g.save();
+    g.translate(-s * 0.12, s * 0.35);
+    g.rotate(0.28 + sway);
+    g.beginPath();
+    g.moveTo(-s * 0.32, 0);
+    g.lineTo(s * 0.32, 0);
+    g.lineTo(s * 0.42, s * 1.9);
+    g.lineTo(0, s * 1.52);
+    g.lineTo(-s * 0.42, s * 1.9);
+    g.closePath();
+    g.fill(); g.stroke();
+    g.restore();
+    g.save();
+    g.translate(s * 0.12, s * 0.35);
+    g.rotate(-0.18 + sway2);
+    g.beginPath();
+    g.moveTo(-s * 0.32, 0);
+    g.lineTo(s * 0.32, 0);
+    g.lineTo(s * 0.4, s * 1.75);
+    g.lineTo(0, s * 1.4);
+    g.lineTo(-s * 0.4, s * 1.75);
+    g.closePath();
+    g.fill(); g.stroke();
+    g.restore();
+    /* 고리 2개 */
+    const loop = (dir) => {
+      g.save();
+      g.rotate(dir * (0.34 + Math.sin(t * 8 + (dir > 0 ? 0 : 0.6)) * 0.04));
+      const lg = g.createLinearGradient(0, -s, 0, s);
+      lg.addColorStop(0, '#ffa3c8');
+      lg.addColorStop(0.55, '#ff5d9b');
+      lg.addColorStop(1, '#d6337a');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.ellipse(dir * s * 1.12, 0, s * 1.12, s * 0.76, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      /* 고리 안 주름 */
+      g.strokeStyle = 'rgba(180,36,100,.55)';
+      g.lineWidth = Math.max(1.2, h * 0.006);
+      g.beginPath();
+      g.moveTo(dir * s * 0.5, 0);
+      g.lineTo(dir * s * 1.5, 0);
+      g.stroke();
+      /* 하이라이트 */
+      g.fillStyle = 'rgba(255,255,255,.55)';
+      g.beginPath();
+      g.ellipse(dir * s * 1.0, -s * 0.32, s * 0.5, s * 0.18, dir * -0.2, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    };
+    loop(-1); loop(1);
+    /* 가운데 매듭 */
+    const kg = g.createRadialGradient(-s * 0.15, -s * 0.15, s * 0.05, 0, 0, s * 0.6);
+    kg.addColorStop(0, '#ffd3e4');
+    kg.addColorStop(0.6, '#ff6fae');
+    kg.addColorStop(1, '#c72d6d');
+    g.fillStyle = kg;
+    g.strokeStyle = '#b62c68';
+    g.beginPath(); g.arc(0, 0, s * 0.52, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.restore();
+    const tw = 0.5 + 0.5 * Math.sin(S.time * 4.6 + 0.6);
+    star4(g, -h * 0.13 + s * 1.4, -h * 0.145 - s * 0.8, s * (0.5 + tw * 0.3), '#ffffff', 0.35 + tw * 0.5);
+  }
+
+  function drawAccessory(g, id, img, cx, bottom, h, pose, rot, sy, alpha) {
+    if (!id || id === 'momo' || !img) return;
+    const fit = POSE_FIT[pose] || POSE_FIT.run;
+    g.save();
+    if (alpha !== undefined && alpha < 1) g.globalAlpha = alpha;
+    accTransform(g, img, cx, bottom, h, pose, rot, sy);
     g.lineJoin = 'round';
     g.lineCap = 'round';
-
-    if (id === 'ribbon') {
-      const bx = -w * 0.19, by = -h * 0.735, s = w * 0.105;
-      g.fillStyle = '#ff6fae';
-      g.strokeStyle = 'rgba(255,255,255,.85)';
-      g.lineWidth = 3;
-      /* 두 개의 고리 */
-      g.save(); g.translate(bx, by); g.rotate(-0.35);
-      g.beginPath(); g.ellipse(-s * 0.62, 0, s * 0.72, s * 0.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.beginPath(); g.ellipse(s * 0.62, 0, s * 0.72, s * 0.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = '#ffd0e2';
-      g.beginPath(); g.arc(0, 0, s * 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.restore();
-    } else if (id === 'crown') {
-      const cw = w * 0.28, ch = h * 0.1, cyy = -h * 0.905, cox = w * 0.085;
-      g.fillStyle = '#ffd23f';
-      g.strokeStyle = '#b8790a';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(cox - cw / 2, cyy + ch);
-      g.lineTo(cox - cw / 2, cyy + ch * 0.32);
-      g.lineTo(cox - cw * 0.26, cyy + ch * 0.62);
-      g.lineTo(cox, cyy);
-      g.lineTo(cox + cw * 0.26, cyy + ch * 0.62);
-      g.lineTo(cox + cw / 2, cyy + ch * 0.32);
-      g.lineTo(cox + cw / 2, cyy + ch);
-      g.closePath();
-      g.fill(); g.stroke();
-      g.fillStyle = '#ff5d9b';
-      g.beginPath(); g.arc(cox, cyy + ch * 0.62, cw * 0.055, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#6fd3ff';
-      g.beginPath(); g.arc(cox - cw * 0.3, cyy + ch * 0.72, cw * 0.04, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(cox + cw * 0.3, cyy + ch * 0.72, cw * 0.04, 0, Math.PI * 2); g.fill();
-    } else if (id === 'hero') {
-      /* 망토 여밈 — 목 아래 금색 단추 */
-      g.fillStyle = '#ffd75e';
-      g.strokeStyle = '#a8760a';
-      g.lineWidth = 3;
-      g.beginPath(); g.arc(w * 0.02, -h * 0.665, w * 0.04, 0, Math.PI * 2); g.fill(); g.stroke();
-    } else if (id === 'shades') {
-      const gw = w * 0.42, gh = h * 0.07, gy = -h * 0.527, gx = w * 0.078;
+    if (id === 'ribbon') drawRibbon(g, h);
+    else if (id === 'crown') drawCrown(g, h);
+    else if (id === 'shades') drawShades(g, h, fit.span);
+    else if (id === 'hero') {
+      /* 망토 여밈 — 금색 고리 단추 + 목끈 */
       g.save();
-      g.translate(gx, gy);
-      g.rotate(-0.04);
-      g.fillStyle = '#1c1d24';
-      g.strokeStyle = 'rgba(255,255,255,.9)';
-      g.lineWidth = 4;
-      roundRectPath(g, -gw / 2, -gh / 2, gw, gh, gh * 0.45);
-      g.fill(); g.stroke();
-      g.fillStyle = 'rgba(120,200,255,.42)';
-      roundRectPath(g, -gw * 0.44, -gh * 0.28, gw * 0.34, gh * 0.46, gh * 0.2);
-      g.fill();
-      roundRectPath(g, gw * 0.1, -gh * 0.28, gw * 0.34, gh * 0.46, gh * 0.2);
-      g.fill();
-      /* 안경 다리 */
-      g.strokeStyle = '#1c1d24';
-      g.lineWidth = gh * 0.3;
+      g.strokeStyle = '#ffd75e';
+      g.lineWidth = Math.max(2, h * 0.012);
       g.beginPath();
-      g.moveTo(-gw / 2, 0); g.lineTo(-gw * 0.62, -gh * 0.1);
-      g.moveTo(gw / 2, 0); g.lineTo(gw * 0.62, -gh * 0.1);
+      g.moveTo(-h * 0.17, h * 0.175);
+      g.quadraticCurveTo(-h * 0.06, h * 0.24, -h * 0.02, h * 0.215);
+      g.moveTo(h * 0.13, h * 0.175);
+      g.quadraticCurveTo(h * 0.06, h * 0.24, h * 0.02, h * 0.215);
       g.stroke();
+      const cg = g.createRadialGradient(-h * 0.012, h * 0.208, h * 0.004, 0, h * 0.22, h * 0.05);
+      cg.addColorStop(0, '#fff6c0');
+      cg.addColorStop(0.55, '#ffd23f');
+      cg.addColorStop(1, '#c9860a');
+      g.fillStyle = cg;
+      g.strokeStyle = '#8c5a00';
+      g.lineWidth = Math.max(1.5, h * 0.008);
+      g.beginPath(); g.arc(0, h * 0.22, h * 0.036, 0, Math.PI * 2); g.fill(); g.stroke();
       g.restore();
     }
     g.restore();
   }
 
-  /* 망토 — 어깨에서 바닥까지 펄럭이는 천 */
-  function drawCape(g, cx, bottom, h, sy, rot) {
-    const w = h * 0.54;
-    const flap = Math.sin(S.time * 7) * 0.06;
+  /* 망토 — 등 뒤에서 펄럭이며 자세 따라 함께 기운다 */
+  function drawCape(g, img, cx, bottom, h, pose, rot, sy, alpha) {
+    if (!img) return;
+    const t = S.time;
+    const flap = Math.sin(t * 8) * h * 0.03;
+    const flap2 = Math.sin(t * 8 + 1.2) * h * 0.024;
     g.save();
-    g.translate(cx, bottom);
-    if (rot) g.rotate(rot);
-    if (sy) g.scale(1, sy);
-    g.fillStyle = '#d8324f';
+    if (alpha !== undefined && alpha < 1) g.globalAlpha = alpha;
+    accTransform(g, img, cx, bottom, h, pose, rot, sy);
+    const yTop = h * 0.16, yBot = h * 0.58;
+    const grad = g.createLinearGradient(0, yTop, 0, yBot);
+    grad.addColorStop(0, '#e63a55');
+    grad.addColorStop(0.55, '#c82646');
+    grad.addColorStop(1, '#98153a');
+    g.fillStyle = grad;
     g.beginPath();
-    g.moveTo(-w * 0.42, -h * 0.66);
-    g.quadraticCurveTo(-w * 0.95, -h * 0.4, -w * 0.82 + flap * w, -h * 0.03);
-    g.quadraticCurveTo(0, -h * 0.12, w * 0.82 + flap * w, -h * 0.03);
-    g.quadraticCurveTo(w * 0.95, -h * 0.4, w * 0.42, -h * 0.66);
+    g.moveTo(-h * 0.22, yTop);
+    g.quadraticCurveTo(-h * 0.34 + flap * 0.5, h * 0.36, -h * 0.46 + flap, yBot);
+    g.quadraticCurveTo(-h * 0.12, yBot - h * 0.07, h * 0.10 + flap2, yBot - h * 0.015);
+    g.quadraticCurveTo(h * 0.25 + flap2 * 0.4, h * 0.38, h * 0.20, yTop);
     g.closePath();
     g.fill();
-    g.strokeStyle = 'rgba(120,10,30,.5)';
-    g.lineWidth = 3;
+    g.strokeStyle = 'rgba(92,10,28,.6)';
+    g.lineWidth = Math.max(1.6, h * 0.008);
     g.stroke();
     /* 안감 하이라이트 */
-    g.fillStyle = 'rgba(255,120,140,.45)';
+    g.fillStyle = 'rgba(255,128,150,.34)';
     g.beginPath();
-    g.moveTo(-w * 0.28, -h * 0.6);
-    g.quadraticCurveTo(-w * 0.6, -h * 0.34, -w * 0.5, -h * 0.09);
-    g.quadraticCurveTo(0, -h * 0.18, w * 0.5, -h * 0.09);
-    g.quadraticCurveTo(w * 0.6, -h * 0.34, w * 0.28, -h * 0.6);
+    g.moveTo(-h * 0.16, yTop + h * 0.03);
+    g.quadraticCurveTo(-h * 0.25 + flap * 0.4, h * 0.36, -h * 0.34 + flap, yBot - h * 0.06);
+    g.quadraticCurveTo(-h * 0.04, yBot - h * 0.11, h * 0.12 + flap2, yBot - h * 0.065);
+    g.quadraticCurveTo(h * 0.2, h * 0.38, h * 0.15, yTop + h * 0.03);
     g.closePath();
     g.fill();
     g.restore();
@@ -2091,6 +2565,52 @@
         ctx.arc(sx, f.y + bob, s / 2, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+  }
+
+  /* 피버 황금 발바닥 코인 — 반짝이는 금화에 발바닥 무늬 */
+  function drawPaws() {
+    for (let i = 0; i < paws.length; i++) {
+      const p = paws[i];
+      const sx = p.x - S.worldX;
+      if (sx < -120 || sx > VW + 140) continue;
+      const bob = Math.sin(S.time * 7 + p.spin) * 5;
+      const y = p.y + bob;
+      const r = 36;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const rg = ctx.createRadialGradient(sx, y, 2, sx, y, r * 2.6);
+      rg.addColorStop(0, 'rgba(255,214,90,.55)');
+      rg.addColorStop(1, 'rgba(255,214,90,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(sx, y, r * 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(sx, y);
+      const spin = Math.cos(S.time * 5 + p.spin);
+      ctx.scale(0.55 + Math.abs(spin) * 0.45, 1);
+      const gd = ctx.createLinearGradient(0, -r, 0, r);
+      gd.addColorStop(0, '#fff6c2');
+      gd.addColorStop(0.45, '#ffc928');
+      gd.addColorStop(1, '#e08900');
+      ctx.fillStyle = gd;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 4.5; ctx.strokeStyle = '#a25e00'; ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,250,214,.85)';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2); ctx.stroke();
+      /* 발바닥 프린트 */
+      ctx.fillStyle = '#b56a00';
+      ctx.beginPath(); ctx.ellipse(0, r * 0.16, r * 0.34, r * 0.27, 0, 0, Math.PI * 2); ctx.fill();
+      [[-0.36, -0.14], [-0.14, -0.34], [0.14, -0.34], [0.36, -0.14]].forEach((t) => {
+        ctx.beginPath(); ctx.ellipse(t[0] * r, t[1] * r, r * 0.115, r * 0.15, t[0] * 0.4, 0, Math.PI * 2); ctx.fill();
+      });
+      /* 유리 반짝임 */
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.62, -2.5, -1.7); ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -2427,7 +2947,42 @@
           return { kind: 'ground', x: x, y: GROUND_Y, w: img ? hh * img.width / img.height : 140, h: hh, img: img };
         },
         push(o) { objects.push(o); },
-        span() { return { x: PLAYER_X, half: 96 * 0.7 }; }
+        span() { return { x: PLAYER_X, half: 96 * 0.7 }; },
+        /* ── 2차 재미 업그레이드 검수용 ── */
+        missions() { return S.missions; },
+        feverNow() { startFever(); },
+        kill() { if (S.scene === 'playing') gameOver(); },
+        paws() { return paws.length; },
+        pawCount() { return S.pawCount; },
+        missionBonus() { return S.missionBonus; },
+        skinList() { return SKINS; },
+        pickSkin(id) { save.skin = id; writeSave(); buildShop(); },
+        forceMission(i) {
+          const m = S.missions[i];
+          if (!m) return;
+          if (m.type === 'food') S.foodGot = m.goal;
+          else if (m.type === 'fever') S.feverCount = m.goal;
+          else if (m.type === 'combo') S.bestCombo = m.goal;
+          else if (m.type === 'coins') S.runCoins = Math.max(S.runCoins, m.goal);
+        },
+        openStep() { return S.openStep; },
+        toastText() { return els.toast ? els.toast.textContent : ''; },
+        toastOn() { return !!(els.toast && !els.toast.hidden && els.toast.classList.contains('on')); },
+        foodList() { return foods.map((f) => ({ x: Math.round(f.x), y: Math.round(f.y) })); },
+        objList() { return objects.map((o) => ({ kind: o.kind, x: Math.round(o.x) })); },
+        pawList() { return paws.map((pw) => ({ x: Math.round(pw.x), y: Math.round(pw.y) })); },
+        seconds() { return S.runTime; },
+        speed() { return S.speed; },
+        scene() { return S.scene; },
+        hudText() {
+          return {
+            goal: els.goalDist ? els.goalDist.textContent : '',
+            chip: els.stageChip ? els.stageChip.textContent : '',
+            mis: Array.prototype.map.call(els.missionRow.children, (c) => c.textContent + (c.classList.contains('done') ? '*' : '')),
+            mult: els.multBadge ? (els.multBadge.hidden ? '' : els.multBadge.textContent) : '',
+            fever: els.wrap ? els.wrap.classList.contains('fever') : false
+          };
+        }
       };
     }
   }

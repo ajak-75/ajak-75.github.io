@@ -29,7 +29,7 @@
 <link rel="icon" href="./icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./styles.css?v=20">
+<link rel="stylesheet" href="./styles.css?v=21">
 </head>
 <body>
 
@@ -47,6 +47,7 @@
           <div class="score-row">
             <span class="score-label" data-i18n="score">점수</span>
             <b id="scoreVal">0</b>
+            <span class="mult-badge" id="multBadge" hidden>×2</span>
           </div>
           <div class="coin-row">
             <svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 8.6c0-1 .9-1.7 2.6-1.7 1.2 0 2.1.4 2.7.9l-.9 1.6c-.5-.4-1.1-.6-1.8-.6-.5 0-.8.2-.8.5 0 .9 3.7.6 3.7 3.2 0 1.2-.9 2-2.4 2.3v1.1h-1.5v-1.1c-1.1-.2-2-.7-2.6-1.3l1-1.5c.6.5 1.3.9 2.1.9.6 0 .9-.2.9-.6 0-.9-3.7-.6-3.7-3.2z"/></svg>
@@ -66,13 +67,18 @@
       </div>
 
       <div class="hud-mid">
-        <div class="stage-chip"><span id="stageChip">명동</span><em id="stageGoalChip"></em></div>
-        <div class="prog" id="prog">
-          <div class="prog-fill" id="progFill"></div>
-          <i class="prog-pip" style="left:33.3%"></i>
-          <i class="prog-pip" style="left:66.6%"></i>
-          <div class="prog-pup" id="progPup"></div>
+        <div class="goal-row">
+          <span class="stage-chip"><span id="stageChip">명동</span></span>
+          <div class="prog" id="prog">
+            <div class="prog-fill" id="progFill"></div>
+            <i class="prog-pip" style="left:33.3%"></i>
+            <i class="prog-pip" style="left:66.6%"></i>
+            <div class="prog-pup" id="progPup"></div>
+            <span class="prog-flag" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 21V3.4"/><path d="M6.6 4.3c4.1-1.5 7 1.5 11 .4v8.4c-4 1.1-6.9-1.9-11-.4z"/></svg></span>
+          </div>
+          <span class="goal-dist" id="goalDist">0 / 1720m</span>
         </div>
+        <div class="missions" id="missionRow"><span class="mis"></span><span class="mis"></span><span class="mis"></span></div>
         <div class="combo-tag" id="comboTag"></div>
       </div>
 
@@ -117,18 +123,25 @@
     <!-- ── 타이틀 ─────────────────────────────────────── -->
     <section class="screen screen-title" id="screenTitle">
       <div class="title-inner">
-        <img class="title-icon" src="./icon-192.png" alt="" width="96" height="96">
+        <img class="title-icon" src="./icon-192.png?v=2" alt="" width="96" height="96">
         <h1 class="title">
           <span class="title-momo">MOMO</span>
           <span class="title-run">ADVENTURE RUN</span>
         </h1>
         <p class="tagline" data-i18n="tagline">명동에서 제주까지, 모모와 내달려요!</p>
 
-        <div class="howto">
-          <div class="howto-item"><span class="hi j">▲</span><span data-i18n="howtoJump">점프 · 두 번 누르면 2단 점프</span></div>
-          <div class="howto-item"><span class="hi s">▼</span><span data-i18n="howtoSlide">슬라이드 · 꾹 누르면 더 길게 숙여요</span></div>
-          <div class="howto-item"><span class="hi f">★</span><span data-i18n="howtoFood">길거리 음식을 먹으면 점수·코인·콤보!</span></div>
-          <div class="howto-item"><span class="hi p">◆</span><span data-i18n="howtoPower">아이템: 간식 자석 · 보호막 · 2배 부스터</span></div>
+        <div class="rule-box">
+          <p class="rule-main" data-i18n="ruleLine">탭 = 점프 · 왼쪽 = 슬라이드 · 간식 먹고 피버!</p>
+          <p class="rule-sub" data-i18n="ruleSub">두 번 탭 = 2단 점프 · 길게 누르면 더 오래 슬라이드</p>
+        </div>
+
+        <div class="next-skin" id="nextSkin" hidden>
+          <canvas class="next-skin-prev" id="nextSkinPrev" width="96" height="96" aria-hidden="true"></canvas>
+          <div class="next-skin-body">
+            <b class="next-skin-title"><span data-i18n="nextSkin">다음 스킨</span> · <span id="nextSkinName"></span></b>
+            <span class="next-skin-bar"><b id="nextSkinFill"></b></span>
+            <em class="next-skin-need" id="nextSkinNeed"></em>
+          </div>
         </div>
 
         <div class="title-btns">
@@ -169,6 +182,8 @@
           <div><em data-i18n="best">최고</em><b id="clearBest">0</b></div>
         </div>
         <p class="bonus-line" id="clearBonus" hidden></p>
+        <ul class="mission-list" id="clearMissions"></ul>
+        <p class="mission-bonus" id="clearMissionBonus" hidden></p>
         <div class="record-banner" id="clearRecordBanner" hidden>
           <span class="record-badge" id="clearRecordBadge" hidden><i>★</i><b data-i18n="newRecordBadge">NEW RECORD!</b><i>★</i></span>
           <span class="record-gap" id="clearRecordGap"></span>
@@ -199,6 +214,8 @@
           <span class="record-badge small" id="overRecordBadge" hidden><b data-i18n="newRecordBadge">NEW RECORD!</b></span>
           <span class="record-gap" id="overRecordGap"></span>
         </div>
+        <ul class="mission-list" id="overMissions"></ul>
+        <p class="mission-bonus" id="overMissionBonus" hidden></p>
         <p class="fresh-line" id="overFresh" hidden></p>
         <div class="result-btns">
           <button class="btn btn-main" id="btnRetryOver" type="button" data-i18n="retry">다시 달리기</button>
@@ -244,8 +261,8 @@
   </div>
 </div>
 
-<script src="./i18n.js?v=4"></script>
-<script src="./game.js?v=43"></script>
+<script src="./i18n.js?v=5"></script>
+<script src="./game.js?v=44"></script>
 <script src="./pwa.js?v=1"></script>
 </body>
 </html>
