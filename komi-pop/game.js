@@ -477,13 +477,14 @@
     { id: 0, img: 'chars/char-0.webp', round: 1, step: 1, key: 'charName0' },
     { id: 1, img: 'chars/char-1.webp', round: 2, step: 2, key: 'charName1' },
     { id: 2, img: 'chars/char-2.webp', round: 3, step: 3, key: 'charName2' },
-    { id: 3, img: 'chars/char-3.webp', round: 5, step: 4, key: 'charName3' },
-    { id: 4, img: 'chars/char-4.webp', round: 7, step: 5, key: 'charName4' },
-    { id: 5, img: 'chars/char-5.webp', round: 9, step: 6, key: 'charName5' },
-    { id: 6, img: 'chars/char-6.webp', round: 12, step: 7, key: 'charName6' },
-    { id: 7, img: 'chars/char-7.webp', round: 15, step: 8, key: 'charName7' },
-    { id: 8, img: 'chars/char-8.webp', round: 18, step: 9, key: 'charName8' },
-    { id: 9, img: 'chars/char-9.webp', round: 20, step: 10, key: 'charName9' }
+    /* char-3~9 : 하단 바닥 띠 크롭·정중앙 확대본(2026-12-22) — ?v=40 으로 캐시버스터 */
+    { id: 3, img: 'chars/char-3.webp?v=40', round: 5, step: 4, key: 'charName3' },
+    { id: 4, img: 'chars/char-4.webp?v=40', round: 7, step: 5, key: 'charName4' },
+    { id: 5, img: 'chars/char-5.webp?v=40', round: 9, step: 6, key: 'charName5' },
+    { id: 6, img: 'chars/char-6.webp?v=40', round: 12, step: 7, key: 'charName6' },
+    { id: 7, img: 'chars/char-7.webp?v=40', round: 15, step: 8, key: 'charName7' },
+    { id: 8, img: 'chars/char-8.webp?v=40', round: 18, step: 9, key: 'charName8' },
+    { id: 9, img: 'chars/char-9.webp?v=40', round: 20, step: 10, key: 'charName9' }
   ];
   /* 이전 버전에서 이미 깬 라운드가 있으면 그 라운드의 캐릭터를 함께 열어 준다 */
   for (var ci0 = 0; ci0 < CHARS.length; ci0++) {
@@ -3289,7 +3290,7 @@
     ctx.strokeStyle = '#FFF3C4';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r * (1.16 + 0.05 * Math.sin(ph * 1.3)), 0, TAU);
+    ctx.arc(b.x, b.y, b.r * (1.09 + 0.03 * Math.sin(ph * 1.3)), 0, TAU);
     ctx.stroke();
     ctx.restore();
   }
@@ -3425,7 +3426,7 @@
     ctx.strokeStyle = col;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(b.x, b.y, r * 1.14, 0, TAU);
+    ctx.arc(b.x, b.y, r * 1.07, 0, TAU);
     ctx.stroke();
     ctx.restore();
   }
@@ -3438,6 +3439,8 @@
     var r = b.r * s;
     var img = charBombImg(b.cb.key);
     var pulse = 0.5 + 0.5 * Math.sin(now / 190 + b.id);
+    /* 캐릭터 구슬이 그려지는 반지름 — 링이 구슬 가장자리에 빈틈 0px 로 밀착한다 */
+    var cr = r * 1.04;
 
     ctx.save();
     /* 금빛 스파크 후광 */
@@ -3448,31 +3451,7 @@
     ctx.fillStyle = ag;
     ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.9, 0, TAU); ctx.fill();
 
-    /* 공전하는 골든 스파크 */
-    for (var i = 0; i < def.sparks; i++) {
-      var a = now / 900 + i * TAU / def.sparks;
-      var sr = r * (1.34 + 0.1 * Math.sin(now / 260 + i * 1.7));
-      drawSparkle(ctx, b.x + Math.cos(a) * sr, b.y + Math.sin(a) * sr,
-        (2.6 + tier * 0.5) * (0.7 + 0.3 * pulse), i % 2 ? '#FFF3C4' : '#FFD24A', 0.75 + 0.25 * pulse, a);
-    }
-
-    /* 단계별 발광 링 — 실선 + 회전 점선 이중링 */
-    ctx.save();
-    ctx.shadowColor = def.ring;
-    ctx.shadowBlur = def.shadow + 5 * pulse;
-    ctx.strokeStyle = def.ring;
-    ctx.lineWidth = 2.2 + tier * 0.7;
-    ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.1, 0, TAU); ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = def.ring2;
-    ctx.lineWidth = 1.3 + tier * 0.25;
-    ctx.setLineDash([r * 0.42, r * 0.3]);
-    ctx.lineDashOffset = -(now / 28) * (tier >= 3 ? 1.6 : 1);
-    ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.24, 0, TAU); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-
-    /* Tier 3 — 왕비: 붉은·금빛 쌍링 / Tier 4 — 대왕: 회전하는 골드 광선 + 별 */
+    /* Tier 4 — 대왕: 회전하는 골드 광선 (구슬 뒤에서만 보이도록 먼저) */
     if (tier === 4) {
       ctx.save();
       ctx.translate(b.x, b.y);
@@ -3482,16 +3461,52 @@
         ctx.rotate(TAU / 12);
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(r * 2.0, -r * 0.09);
-        ctx.lineTo(r * 2.0, r * 0.09);
+        ctx.lineTo(r * 1.5, -r * 0.09);
+        ctx.lineTo(r * 1.5, r * 0.09);
         ctx.closePath();
         ctx.fillStyle = k % 2 ? 'rgba(255,214,90,.32)' : 'rgba(255,244,196,.22)';
         ctx.fill();
       }
       ctx.restore();
+    }
+
+    /* 매칭 컬러 배경 판 — 캐릭터 구슬 아래 원(r * 1.04)에 깔아 안쪽 밝은 판이 비치지 않게 */
+    var bg = ctx.createRadialGradient(b.x, b.y, r * 0.25, b.x, b.y, cr);
+    bg.addColorStop(0, 'rgba(' + def.glow + ',0.55)');
+    bg.addColorStop(0.72, 'rgba(' + def.glow + ',0.43)');
+    bg.addColorStop(1, 'rgba(' + def.glow + ',0.28)');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(b.x, b.y, cr, 0, TAU); ctx.fill();
+
+    /* 캐릭터 스프라이트 — 실제 chars/ 이미지 그대로, 구슬을 꽉 차게(r * 1.04) */
+    if (img && img.complete && img.naturalWidth) {
+      ctx.drawImage(img, b.x - cr, b.y - cr, cr * 2, cr * 2);
+    } else {
+      ctx.fillStyle = def.ring;
+      ctx.beginPath(); ctx.arc(b.x, b.y, cr, 0, TAU); ctx.fill();
+    }
+
+    /* 단계별 발광 링 — 실선 + 회전 점선 이중링 (구슬 가장자리에 밀착) */
+    ctx.save();
+    ctx.shadowColor = def.ring;
+    ctx.shadowBlur = def.shadow + 5 * pulse;
+    ctx.strokeStyle = def.ring;
+    ctx.lineWidth = 2.2 + tier * 0.7;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.03, 0, TAU); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = def.ring2;
+    ctx.lineWidth = 1.3 + tier * 0.25;
+    ctx.setLineDash([r * 0.42, r * 0.3]);
+    ctx.lineDashOffset = -(now / 28) * (tier >= 3 ? 1.6 : 1);
+    ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.09, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    /* Tier 3 — 왕비: 붉은·금빛 쌍링 / Tier 4 — 대왕: 별 */
+    if (tier === 4) {
       for (var s4 = 0; s4 < 5; s4++) {
         var a4 = -now / 1400 + s4 * TAU / 5;
-        var sx4 = b.x + Math.cos(a4) * r * 1.34, sy4 = b.y + Math.sin(a4) * r * 1.34;
+        var sx4 = b.x + Math.cos(a4) * r * 1.2, sy4 = b.y + Math.sin(a4) * r * 1.2;
         drawSparkle(ctx, sx4, sy4, r * 0.16, '#FFF3C4', 0.5 + 0.5 * pulse, a4);
         drawStarShape(sx4, sy4, r * 0.13, '#FFD24A', 0.85);
       }
@@ -3500,16 +3515,16 @@
       ctx.strokeStyle = '#FFD36B';
       ctx.lineWidth = 2;
       ctx.globalAlpha = 0.55 + 0.35 * pulse;
-      ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.16, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.06, 0, TAU); ctx.stroke();
       ctx.restore();
     }
 
-    /* 캐릭터 스프라이트 — 실제 chars/ 이미지 그대로 */
-    if (img && img.complete && img.naturalWidth) {
-      ctx.drawImage(img, b.x - r, b.y - r, r * 2, r * 2);
-    } else {
-      ctx.fillStyle = def.ring;
-      ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, TAU); ctx.fill();
+    /* 공전하는 골든 스파크 */
+    for (var i = 0; i < def.sparks; i++) {
+      var a = now / 900 + i * TAU / def.sparks;
+      var sr = r * (1.19 + 0.04 * Math.sin(now / 260 + i * 1.7));
+      drawSparkle(ctx, b.x + Math.cos(a) * sr, b.y + Math.sin(a) * sr,
+        (2.6 + tier * 0.5) * (0.7 + 0.3 * pulse), i % 2 ? '#FFF3C4' : '#FFD24A', 0.75 + 0.25 * pulse, a);
     }
 
     /* LV 배지 — 링 아래쪽 */
