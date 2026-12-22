@@ -1,4 +1,4 @@
-/* MOMO ADVENTURE RUN — game.js v46 (가로형 16:9 · 쿠키런 공식 횡스크롤 러너)
+/* MOMO ADVENTURE RUN — game.js v48 (가로형 16:9 · 쿠키런 공식 횡스크롤 러너 · 새 3D 모모 3프레임 러닝 사이클)
    ─────────────────────────────────────────────────────────────
    가상 좌표: 가로 1280 고정(VW), 높이는 화면 비율에 따라 늘어난다(VH) — 16:9면 720.
    배경은 새 16:9 배경 5장(bg3)을 좌우 미러 타일로 심리스 수평 스크롤한다.
@@ -31,27 +31,27 @@
      gapMul : 장애물 사이 간격 배율 (작을수록 촘촘)
      topRate: 위(슬라이드) 장애물 기본 비율 · mixRate: 위+아래 복합 패턴 비율 */
   const STAGES = [
-    { n: 1, key: 'myeongdong', bg: 'stage1', gf: 0.84, food: ['s1-1', 's1-2', 's1-3'],
+    { n: 1, key: 'myeongdong', bg: 'stage1', gf: 0.775, food: ['s1-1', 's1-2', 's1-3'],
       ground: ['s1-4', 's1-5'], top: 's3-6', goal: 1720, foodGoal: 60, dash: '#ffd2e2',
       spd: 540, gapMul: 1.16, topRate: 0.30, mixRate: 0.03,
       missions: [{ type: 'food', goal: 30 }, { type: 'fever', goal: 1 }, { type: 'combo', goal: 12 }],
       sec: ['sec1_1', 'sec1_2', 'sec1_3'] },
-    { n: 2, key: 'bukchon', bg: 'stage2', gf: 0.81, food: ['s2-1', 's2-2', 's2-3'],
+    { n: 2, key: 'bukchon', bg: 'stage2', gf: 0.77, food: ['s2-1', 's2-2', 's2-3'],
       ground: ['s2-4', 's2-5'], top: 's2-6', goal: 1800, foodGoal: 64, dash: '#ffe6c2',
       spd: 565, gapMul: 1.05, topRate: 0.33, mixRate: 0.09,
       missions: [{ type: 'food', goal: 34 }, { type: 'fever', goal: 1 }, { type: 'combo', goal: 15 }],
       sec: ['sec2_1', 'sec2_2', 'sec2_3'] },
-    { n: 3, key: 'namsan', bg: 'stage3', gf: 0.82, food: ['s3-1', 's3-2', 's3-3'],
+    { n: 3, key: 'namsan', bg: 'stage3', gf: 0.865, food: ['s3-1', 's3-2', 's3-3'],
       ground: ['s3-4', 's3-5'], top: 's3-6', goal: 1880, foodGoal: 68, dash: '#ffe2b8',
       spd: 590, gapMul: 0.95, topRate: 0.36, mixRate: 0.17,
       missions: [{ type: 'food', goal: 38 }, { type: 'fever', goal: 1 }, { type: 'combo', goal: 15 }],
       sec: ['sec3_1', 'sec3_2', 'sec3_3'] },
-    { n: 4, key: 'jagalchi', bg: 'stage4', gf: 0.82, food: ['s4-1', 's4-2', 's4-3'],
+    { n: 4, key: 'jagalchi', bg: 'stage4', gf: 0.855, food: ['s4-1', 's4-2', 's4-3'],
       ground: ['s4-4', 's4-6'], top: 's4-5', goal: 1960, foodGoal: 72, dash: '#cfeaff',
       spd: 615, gapMul: 0.87, topRate: 0.38, mixRate: 0.25,
       missions: [{ type: 'food', goal: 42 }, { type: 'fever', goal: 1 }, { type: 'coins', goal: 60 }],
       sec: ['sec4_1', 'sec4_2', 'sec4_3'] },
-    { n: 5, key: 'jeju', bg: 'stage5', gf: 0.815, food: ['s5-1', 's5-2', 's5-3'],
+    { n: 5, key: 'jeju', bg: 'stage5', gf: 0.83, food: ['s5-1', 's5-2', 's5-3'],
       ground: ['s5-4', 's5-5'], top: 's5-6', goal: 2080, foodGoal: 76, dash: '#fff0bd',
       spd: 640, gapMul: 0.79, topRate: 0.40, mixRate: 0.33,
       missions: [{ type: 'food', goal: 46 }, { type: 'fever', goal: 1 }, { type: 'coins', goal: 70 }],
@@ -64,9 +64,17 @@
   const MISSION_ALL_COIN = 20;      // 세 개 모두 완료하면 추가 보너스
   const OPEN_DIST = 5500;           // 첫 10초 손맛 구간(단위) — 리듬 있는 간식 줄
 
-  const ASSET_V = '8';              // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
+  const ASSET_V = '9';              // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
+  /* 새 3D 모모 — 오른쪽을 향한 3/4~측면. 달리기 3프레임이 공통 480 캔버스(발밑선=바닥)에 같은 스케일로 들어 있다 */
+  const RUN_FRAMES = [
+    'assets/sprites/momo-run-0.webp?v=' + ASSET_V,
+    'assets/sprites/momo-run-1.webp?v=' + ASSET_V,
+    'assets/sprites/momo-run-2.webp?v=' + ASSET_V
+  ];
+  const RUN_FPS = 11;               // 기본 초당 프레임 — 속도(날개 신발·피버)에 비례해 빨라진다
   const SPRITE_SRC = {
-    run: 'assets/sprites/momo-run.webp?v=' + ASSET_V,
+    run: RUN_FRAMES[1],             // 기존 단일 키 호환(상점 미리보기 등)
+    runFrames: RUN_FRAMES,
     jump: 'assets/sprites/momo-jump.webp?v=' + ASSET_V,
     djump: 'assets/sprites/momo-djump.webp?v=' + ASSET_V,
     slide: 'assets/sprites/momo-slide.webp?v=' + ASSET_V,
@@ -124,16 +132,23 @@
   ];
 
   /* ── 코스튬 액세서리 자세별 기준 ─────────────────────────
-     스프라이트마다 눈 위치·기울기가 달라서, 액세서리를 눈 중앙(eyes: u,v)·기울기(tilt)·
-     눈 간격(span, h 대비)에 맞춰 붙인다 → 달리기·점프·슬라이드 어느 자세든 자연스럽게 따라붙는다. */
+     새 3D 모모는 오른쪽을 향한 3/4~측면 얼굴이라, 눈 중앙(eyes)만으로는 왕관·리본·망토·별이
+     제자리에 안 붙는다. 자세마다 실제 픽셀 위치를 u(가로 0~1)·v(세로 0~1)로 박아 둔다:
+       eyes   = 두 눈의 가운데 (선글라스 기준)   span = 눈 간격(h 대비)
+       crown  = 머리 위 왕관 밑면 중심          ribbon = 리본 매듭 위치
+       star   = 후디 가슴의 황금 별               cape   = 등 위 망토 걸이(위쪽 중심)
+     좌표는 각 프레임(457×480 등)에서 눈 하이라이트·머리 정수리를 실측해 맞췄다. */
   const POSE_FIT = {
-    run:     { eyes: [0.600, 0.392], tilt: -0.045, span: 0.250 },
-    idle:    { eyes: [0.600, 0.392], tilt: -0.055, span: 0.256 },
-    jump:    { eyes: [0.540, 0.390], tilt: -0.195, span: 0.202 },
-    djump:   { eyes: [0.544, 0.400], tilt: -0.320, span: 0.189 },
-    slide:   { eyes: [0.605, 0.540], tilt:  0.922, span: 0.226 },
-    victory: { eyes: [0.570, 0.380], tilt: -0.086, span: 0.219 },
-    wave:    { eyes: [0.610, 0.390], tilt: -0.090, span: 0.231 }
+    run0:    { eyes: [0.725, 0.412], tilt: -0.050, span: 0.191, crown: [0.670, 0.235], ribbon: [0.585, 0.245], star: [0.700, 0.720], cape: [0.470, 0.500] },
+    run1:    { eyes: [0.720, 0.393], tilt: -0.090, span: 0.190, crown: [0.670, 0.215], ribbon: [0.585, 0.228], star: [0.700, 0.700], cape: [0.465, 0.490] },
+    run2:    { eyes: [0.764, 0.411], tilt: -0.139, span: 0.198, crown: [0.720, 0.255], ribbon: [0.605, 0.268], star: [0.755, 0.775], cape: [0.500, 0.520] },
+    run:     { eyes: [0.725, 0.412], tilt: -0.050, span: 0.191, crown: [0.670, 0.235], ribbon: [0.585, 0.245], star: [0.700, 0.720], cape: [0.470, 0.500] },
+    idle:    { eyes: [0.730, 0.383], tilt:  0.065, span: 0.200, crown: [0.680, 0.210], ribbon: [0.560, 0.225], star: [0.700, 0.740], cape: [0.495, 0.520] },
+    jump:    { eyes: [0.705, 0.425], tilt: -0.048, span: 0.206, crown: [0.610, 0.280], ribbon: [0.520, 0.280], star: [0.720, 0.715], cape: [0.450, 0.560] },
+    djump:   { eyes: [0.700, 0.362], tilt: -0.020, span: 0.193, crown: [0.610, 0.205], ribbon: [0.520, 0.215], star: [0.720, 0.695], cape: [0.460, 0.520] },
+    slide:   { eyes: [0.825, 0.510], tilt:  0.000, span: 0.140, crown: [0.615, 0.285], ribbon: [0.545, 0.330], star: [0.800, 0.760], cape: [0.480, 0.500] },
+    victory: { eyes: [0.730, 0.383], tilt:  0.065, span: 0.200, crown: [0.680, 0.210], ribbon: [0.560, 0.225], star: [0.700, 0.740], cape: [0.495, 0.520] },
+    wave:    { eyes: [0.540, 0.380], tilt: -0.008, span: 0.226, crown: [0.540, 0.190], ribbon: [0.360, 0.235], star: [0.540, 0.730], cape: [0.400, 0.470] }
   };
 
   const DEFAULT_SAVE = {
@@ -178,7 +193,7 @@
     overScore: $('overScore'), overDist: $('overDist'), overCoins: $('overCoins'),
     overRecordBanner: $('overRecordBanner'), overRecordBadge: $('overRecordBadge'), overRecordGap: $('overRecordGap'),
     loadingVeil: $('loadingVeil'), toast: $('toast'),
-    rotateVeil: $('rotateVeil'), btnRotateDismiss: $('btnRotateDismiss')
+    rotateVeil: $('rotateVeil'), btnRotateDismiss: $('btnRotateDismiss'), portraitBanner: $('portraitBanner')
   };
 
   const T = (k) => (window.MomoI18n ? window.MomoI18n.t(k) : k);
@@ -304,9 +319,9 @@
   function thumbSrc(st) { return 'assets/bg2/thumb-' + st.n + '.webp?v=' + ASSET_V; }
   function itemSrc(id) { return 'assets/items/' + id + '.webp?v=' + ASSET_V; }
   function stageAssets(st) {
-    const list = [bgSrc(st), itemSrc(st.top),
-      SPRITE_SRC.run, SPRITE_SRC.idle, SPRITE_SRC.jump, SPRITE_SRC.djump, SPRITE_SRC.slide,
-      SPRITE_SRC.victory, SPRITE_SRC.wave];
+    const list = [bgSrc(st), itemSrc(st.top)].concat(SPRITE_SRC.runFrames, [
+      SPRITE_SRC.idle, SPRITE_SRC.jump, SPRITE_SRC.djump, SPRITE_SRC.slide,
+      SPRITE_SRC.victory, SPRITE_SRC.wave]);
     st.food.forEach((f) => list.push(itemSrc(f)));
     st.ground.forEach((g) => list.push(itemSrc(g)));
     return list;
@@ -452,7 +467,7 @@
   const player = {
     y: 0, vy: 0, jumps: 0, sliding: 0, hurt: 0, inv: 0, dead: false,
     slideHold: false, slideElapsed: 0,
-    squash: 1, runPhase: 0, dustT: 0, trailT: 0, trailT2: 0, sparkT: 0,
+    squash: 1, runPhase: 0, runAnim: 0, runFrame: 0, dustT: 0, trailT: 0, trailT2: 0, sparkT: 0,
     ghosts: []
   };
 
@@ -511,7 +526,8 @@
   }
   function updateRotateVeil() {
     if (!els.rotateVeil) return;
-    const show = isPortrait() && !rotateDismissed;
+    /* 타이틀 첫 화면(세로)에는 카드를 가리지 않고 상단 슬림 배너로만 안내한다 */
+    const show = isPortrait() && !rotateDismissed && S.scene !== 'title';
     els.rotateVeil.hidden = !show;
   }
   function dismissRotate() {
@@ -522,6 +538,12 @@
   }
   if (els.rotateVeil) {
     els.rotateVeil.addEventListener('click', dismissRotate);
+  }
+  if (els.portraitBanner) {
+    els.portraitBanner.addEventListener('click', () => { tryLandscapeLock(); dismissRotate(); });
+    els.portraitBanner.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tryLandscapeLock(); dismissRotate(); }
+    });
   }
   /* 가로 잠금은 '지원 기기에서만' 조용히 시도 — 실패해도 강제하지 않는다 */
   function tryLandscapeLock() {
@@ -539,6 +561,7 @@
      ['over', els.screenOver], ['pause', els.screenPause], ['shop', els.screenShop]].forEach(([k, el]) => {
       el.hidden = (k !== name);
     });
+    updateRotateVeil();
   }
   function hudOn(on) {
     els.hud.classList.toggle('on', on);
@@ -867,7 +890,7 @@
     els.titleCoins.textContent = String(save.coins);
     S.stage = STAGES[0];
     computeGround();
-    preload([SPRITE_SRC.run, SPRITE_SRC.idle, bgSrc(STAGES[0]), itemSrc(STAGES[0].food[0])]);
+    preload(SPRITE_SRC.runFrames.concat([SPRITE_SRC.idle, bgSrc(STAGES[0]), itemSrc(STAGES[0].food[0])]));
     refreshNextSkin();
   }
 
@@ -1463,6 +1486,13 @@
     player.squash += (1 - player.squash) * Math.min(1, dt * 9);
     player.runPhase += dt * (6 + S.speed / 170);
 
+    /* 3프레임 러닝 사이클 — 속도에 비례: 기본 ≈ 11fps, 날개 신발·피버 때 더 빠르게 */
+    if (player.jumps === 0 && player.sliding <= 0 && !player.dead) {
+      const spdRatio = Math.max(0.85, Math.min(1.8, S.speed / (S.stage.spd || 540)));
+      player.runAnim = (player.runAnim + dt * RUN_FPS * spdRatio) % 3;
+      player.runFrame = Math.floor(player.runAnim) % 3;
+    }
+
     if (player.jumps === 0 && player.sliding <= 0) {
       player.dustT -= dt;
       if (player.dustT <= 0) {
@@ -1490,7 +1520,7 @@
       player.trailT -= dt;
       if (player.trailT <= 0) {
         player.trailT = 0.085;
-        player.ghosts.unshift({ y: player.y, vy: player.vy, jumps: player.jumps, sliding: player.sliding > 0, t: 0 });
+        player.ghosts.unshift({ y: player.y, vy: player.vy, jumps: player.jumps, sliding: player.sliding > 0, frame: player.runFrame, t: 0 });
         if (player.ghosts.length > 4) player.ghosts.pop();
       }
       for (let i = player.ghosts.length - 1; i >= 0; i--) {
@@ -2076,8 +2106,10 @@
   }
 
   function drawTitleMomo() {
-    const img = IMG[SPRITE_SRC.run];
+    const f = Math.floor(S.time * 9) % 3;
+    const img = IMG[SPRITE_SRC.runFrames[f]] || IMG[SPRITE_SRC.run];
     if (!img) return;
+    const pose = 'run' + f;
     const skin = currentSkin();
     const bob = Math.sin(player.runPhase) * 4;
     const x = VW * 0.5;
@@ -2089,12 +2121,12 @@
     ctx.ellipse(x, GROUND_Y + 4, 48, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    if (skin.id === 'hero') drawCape(ctx, img, x, GROUND_Y + bob, h, 'run', 0, 1, 1);
+    if (skin.id === 'hero') drawCape(ctx, img, x, GROUND_Y + bob, h, pose, 0, 1, 1);
     ctx.save();
     if (skin.grade) ctx.filter = skin.grade;
     drawSprite(img, x, GROUND_Y + bob, h);
     ctx.restore();
-    drawAccessory(ctx, skin.id, img, x, GROUND_Y + bob, h, 'run', 0, 1, 1);
+    drawAccessory(ctx, skin.id, img, x, GROUND_Y + bob, h, pose, 0, 1, 1);
   }
 
   function drawSprite(img, cx, bottomY, h, opt) {
@@ -2134,10 +2166,10 @@
     const GOLD = '#ffb92e', MINT = '#22e6c4';
     for (let i = player.ghosts.length - 1; i >= 0; i--) {
       const gh = player.ghosts[i];
-      let srcKey = SPRITE_SRC.run, gh0 = PLAYER_H, grot = 0;
-      if (gh.sliding) { srcKey = SPRITE_SRC.slide; gh0 = PLAYER_H * 0.56; grot = 0.02; }
-      else if (gh.jumps >= 2) { srcKey = SPRITE_SRC.djump; gh0 = PLAYER_H * 0.98; grot = -0.05; }
-      else if (gh.jumps === 1) { srcKey = SPRITE_SRC.jump; gh0 = PLAYER_H * 0.98; grot = gh.vy < 0 ? -0.05 : 0.05; }
+      let srcKey = SPRITE_SRC.runFrames[gh.frame || 0], gh0 = PLAYER_H, grot = 0;
+      if (gh.sliding) { srcKey = SPRITE_SRC.slide; gh0 = PLAYER_H; grot = 0.02; }
+      else if (gh.jumps >= 2) { srcKey = SPRITE_SRC.djump; gh0 = PLAYER_H; grot = -0.05; }
+      else if (gh.jumps === 1) { srcKey = SPRITE_SRC.jump; gh0 = PLAYER_H; grot = gh.vy < 0 ? -0.05 : 0.05; }
       const age = gh.t;
       const k = 1 - age / 0.27;
       if (k <= 0) continue;
@@ -2155,31 +2187,37 @@
   function drawPlayer() {
     const p = player;
     const inAir = p.jumps > 0 || p.y < 0;
-    let img = IMG[SPRITE_SRC.run];
-    let pose = 'run';
+    const runIdx = p.runFrame || 0;
+    let img = IMG[SPRITE_SRC.runFrames[runIdx]] || IMG[SPRITE_SRC.run];
+    let pose = 'run' + runIdx;
     let h = PLAYER_H;
     let rot = 0;
     let sy = p.squash;
 
+    /* 모든 새 스프라이트는 공통 480 캔버스와 같은 캐릭터 스케일 → 기본 h = PLAYER_H.
+       상반신만 큰 서있는 포즈(victory·wave)는 img.height 비율로 h를 키워 몸 크기를 맞춘다. */
     if (S.scene === 'clear') {
-      img = IMG[SPRITE_SRC.victory]; pose = 'victory'; h = PLAYER_H * 1.02;
+      img = IMG[SPRITE_SRC.victory]; pose = 'victory';
+      if (img) h = PLAYER_H * (img.height / 480);
       sy = 1 + Math.sin(S.time * 6) * 0.03;
     } else if (p.dead) {
-      img = IMG[SPRITE_SRC.wave]; pose = 'wave'; h = PLAYER_H * 0.86;
+      img = IMG[SPRITE_SRC.wave]; pose = 'wave';
+      if (img) h = PLAYER_H * (img.height / 480);
     } else if (p.sliding > 0) {
-      img = IMG[SPRITE_SRC.slide]; pose = 'slide'; h = PLAYER_H * 0.56;
+      img = IMG[SPRITE_SRC.slide]; pose = 'slide';
+      h = PLAYER_H;
       rot = 0.02;
     } else if (inAir) {
       img = p.jumps >= 2 ? IMG[SPRITE_SRC.djump] : IMG[SPRITE_SRC.jump];
       pose = p.jumps >= 2 ? 'djump' : 'jump';
-      h = PLAYER_H * 0.98;
+      h = PLAYER_H;
       rot = p.vy < 0 ? -0.05 : 0.05;
     }
     if (!img) { img = IMG[SPRITE_SRC.run]; pose = 'run'; }
     if (!img) return;
 
     const bottom = GROUND_Y + p.y;
-    const bob = (!inAir && p.sliding <= 0 && S.scene === 'playing') ? Math.sin(p.runPhase * 2) * 2.2 : 0;
+    const bob = (!inAir && p.sliding <= 0 && S.scene === 'playing') ? Math.sin(p.runPhase * 2) * 1.2 : 0;
     const shrink = Math.max(0.3, 1 - (-p.y) / 420);
 
     ctx.save();
@@ -2269,16 +2307,14 @@
     }
   }
 
-  /* ── 코스튬 액세서리 — 자세(pose)의 눈 위치·기울기에 따라 머리·눈·등에 붙는다 ── */
-  function accTransform(g, img, cx, bottom, h, pose, rot, sy) {
-    const fit = POSE_FIT[pose] || POSE_FIT.run;
+  /* ── 코스튬 액세서리 — 자세별 실측 앵커(눈·정수리·등·가슴)에 붙는다 ── */
+  function accTransform(g, img, cx, bottom, h, anchor, rot, sy, spin) {
     const w = h * img.width / img.height;
     g.translate(cx, bottom);
     if (rot) g.rotate(rot);
     if (sy && sy !== 1) g.scale(1, sy);
-    g.translate(-w / 2 + fit.eyes[0] * w, -h + fit.eyes[1] * h);
-    g.rotate(fit.tilt);
-    return fit;
+    g.translate(-w / 2 + anchor[0] * w, -h + anchor[1] * h);
+    if (spin) g.rotate(spin);
   }
 
   function star4(g, x, y, r, color, alpha) {
@@ -2484,15 +2520,25 @@
   function drawAccessory(g, id, img, cx, bottom, h, pose, rot, sy, alpha) {
     if (!id || id === 'momo' || !img) return;
     const fit = POSE_FIT[pose] || POSE_FIT.run;
+    const tilt = fit.tilt || 0;
     g.save();
     if (alpha !== undefined && alpha < 1) g.globalAlpha = alpha;
-    accTransform(g, img, cx, bottom, h, pose, rot, sy);
     g.lineJoin = 'round';
     g.lineCap = 'round';
-    if (id === 'ribbon') drawRibbon(g, h);
-    else if (id === 'crown') drawCrown(g, h);
-    else if (id === 'shades') drawShades(g, h, fit.span);
-    else if (id === 'hero') {
+    if (id === 'ribbon') {
+      accTransform(g, img, cx, bottom, h, fit.ribbon || fit.eyes, rot, sy, tilt * 0.9);
+      drawRibbon(g, h);
+    } else if (id === 'crown') {
+      /* drawCrown 은 밑면이 -0.185h 위에 있도록 그린다 → 앵커(밑면 중심)를 0으로 맞춘다 */
+      accTransform(g, img, cx, bottom, h, fit.crown || fit.eyes, rot, sy, tilt * 0.5);
+      g.translate(0, h * 0.185);
+      drawCrown(g, h);
+    } else if (id === 'shades') {
+      accTransform(g, img, cx, bottom, h, fit.eyes, rot, sy, tilt);
+      drawShades(g, h, fit.span);
+    } else if (id === 'hero') {
+      accTransform(g, img, cx, bottom, h, fit.star || fit.eyes, rot, sy, tilt * 0.4);
+      g.translate(0, -h * 0.22);
       g.save();
       g.strokeStyle = '#ffd75e';
       g.lineWidth = Math.max(1.5, h * 0.012);
@@ -2517,13 +2563,15 @@
 
   function drawCape(g, img, cx, bottom, h, pose, rot, sy, alpha) {
     if (!img) return;
+    const fit = POSE_FIT[pose] || POSE_FIT.run;
     const t = S.time;
     const flap = Math.sin(t * 8) * h * 0.03;
     const flap2 = Math.sin(t * 8 + 1.2) * h * 0.024;
     g.save();
     if (alpha !== undefined && alpha < 1) g.globalAlpha = alpha;
-    accTransform(g, img, cx, bottom, h, pose, rot, sy);
-    const yTop = h * 0.16, yBot = h * 0.58;
+    /* 앵커 = 등 위 망토 걸이(위쪽 중심). 거기서부터 아래·뒤(왼쪽)로 펄럭인다 */
+    accTransform(g, img, cx, bottom, h, fit.cape || fit.eyes, rot, sy, (fit.tilt || 0) * 0.5);
+    const yTop = 0, yBot = h * 0.44;
     const grad = g.createLinearGradient(0, yTop, 0, yBot);
     grad.addColorStop(0, '#e63a55');
     grad.addColorStop(0.55, '#c82646');
@@ -2531,9 +2579,9 @@
     g.fillStyle = grad;
     g.beginPath();
     g.moveTo(-h * 0.22, yTop);
-    g.quadraticCurveTo(-h * 0.34 + flap * 0.5, h * 0.36, -h * 0.46 + flap, yBot);
+    g.quadraticCurveTo(-h * 0.34 + flap * 0.5, h * 0.20, -h * 0.46 + flap, yBot);
     g.quadraticCurveTo(-h * 0.12, yBot - h * 0.07, h * 0.10 + flap2, yBot - h * 0.015);
-    g.quadraticCurveTo(h * 0.25 + flap2 * 0.4, h * 0.38, h * 0.20, yTop);
+    g.quadraticCurveTo(h * 0.25 + flap2 * 0.4, h * 0.22, h * 0.20, yTop);
     g.closePath();
     g.fill();
     g.strokeStyle = 'rgba(92,10,28,.6)';
@@ -2542,9 +2590,9 @@
     g.fillStyle = 'rgba(255,128,150,.34)';
     g.beginPath();
     g.moveTo(-h * 0.16, yTop + h * 0.03);
-    g.quadraticCurveTo(-h * 0.25 + flap * 0.4, h * 0.36, -h * 0.34 + flap, yBot - h * 0.06);
+    g.quadraticCurveTo(-h * 0.25 + flap * 0.4, h * 0.20, -h * 0.34 + flap, yBot - h * 0.06);
     g.quadraticCurveTo(-h * 0.04, yBot - h * 0.11, h * 0.12 + flap2, yBot - h * 0.065);
-    g.quadraticCurveTo(h * 0.2, h * 0.38, h * 0.15, yTop + h * 0.03);
+    g.quadraticCurveTo(h * 0.2, h * 0.22, h * 0.15, yTop + h * 0.03);
     g.closePath();
     g.fill();
     g.restore();
