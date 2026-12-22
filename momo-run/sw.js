@@ -6,9 +6,9 @@ const VER = 'momo-run-v3';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=20',
-  './i18n.js?v=4',
-  './game.js?v=43',
+  './styles.css?v=22',
+  './i18n.js?v=6',
+  './game.js?v=46',
   './manifest.webmanifest',
   './icon-32.png',
   './icon-192.png',
