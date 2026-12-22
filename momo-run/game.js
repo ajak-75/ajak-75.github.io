@@ -1,6 +1,6 @@
-/* MOMO ADVENTURE RUN — game.js v49 (가로 16:9 · 쿠키런 공식 횡스크롤 러너 · 새 3D 모모 4프레임 양다리 교차 러닝 사이클)
+/* MOMO ADVENTURE RUN — game.js v50 (가로 16:9 풀스크린 · 세로 확대 · 큰 보폭 A→tuck→B→tuck 교차 러닝)
    ─────────────────────────────────────────────────────────────
-   가상 좌표: 가로 1280 고정(VW), 높이는 화면 비율에 따라 늘어난다(VH) — 16:9면 720.
+   가상 좌표: 가로 VW(가로 1280 고정 / 세로는 660으로 좁혀 모모·간식·코인을 큼직하게), 높이는 화면 비율에 따라 늘어난다(VH) — 16:9면 720.
    배경은 새 16:9 배경 5장(bg3)을 좌우 미러 타일로 심리스 수평 스크롤한다.
    · 바닥 레인(GROUND_Y)은 스테이지별 배경의 돌길 윗선(gf)에 맞춘다 (약 0.81~0.84)
    · 하트 3 · 길거리 음식(+50점·코인·콤보) · 피버(무적 질주 + 황금 발바닥 코인)
@@ -18,11 +18,11 @@
   window.addEventListener('unhandledrejection', (e) => { window.__momoErr.push('reject: ' + e.reason); });
 
   /* ── 좌표계 (가로 16:9) ─────────────────────────────── */
-  const VW = 1280;                 // 가로 고정
+  let VW = 1280;                   // 가로 고정 · v50: 세로(h > w)일 때는 660으로 좁혀 모모·간식·코인이 화면 폭의 ~25%로 큼직하게
   const H16 = 720;                 // 16:9 기준 높이 (배경·레인 좌표 기준)
   let VH = 720;                    // 화면 비율에 따라 (844×390 → ≈591)
   let GROUND_Y = 605;              // 모모 발이 닿는 레인 선
-  const PLAYER_X = 300;            // 화면 속 모모의 x
+  let PLAYER_X = 300;              // 화면 속 모모의 x (세로에서는 VW의 ~22%로 앞을 넓게 본다)
 
   /* ── 스테이지 ───────────────────────────────────────── */
   /* goal = 클리어까지 달릴 거리(m) · foodGoal = 3별 조건 음식 수  (한 판 ≈ 1분 15초)
@@ -64,19 +64,33 @@
   const MISSION_ALL_COIN = 20;      // 세 개 모두 완료하면 추가 보너스
   const OPEN_DIST = 5500;           // 첫 10초 손맛 구간(단위) — 리듬 있는 간식 줄
 
-  const ASSET_V = '10';             // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
-  /* 새 3D 모모 — 오른쪽을 향한 3/4~측면. 달리기 4프레임(0 → 1 → alt → 2)이 공통 480 캔버스(발밑선=바닥)에 같은 스케일로 들어 있다
-     · run-alt = 반대쪽 앞발이 앞으로 나오고 반대쪽 뒷다리가 뒤로 뻗은 교차 스트라이드 (얼굴·후디·털·각도는 run-0과 동일) */
+  const ASSET_V = '11';             // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
+  /* 새 3D 모모 — 오른쪽을 향한 3/4~측면. v50 큰 보폭 180° 교차 러닝 사이클:
+       stride-a (먼 앞발이 오른쪽으로 길게 뻗음 + 반대쪽 뒷다리 뒤로 뻗음) → tuck (공중 수축, 짧은 전환)
+     → stride-b (앞발 두 개가 땅을 딛고 뒷다리 두 개가 뒤로 높이 차올라 있음) → tuck
+     세 장 모두 640×480 공통 캔버스(가운데 정렬 여백 +91.5px, 머리 위치·크기 run-0과 동일)에 같은 스케일로 들어 있다 */
   const RUN_FRAMES = [
-    'assets/sprites/momo-run-0.webp?v=' + ASSET_V,
-    'assets/sprites/momo-run-1.webp?v=' + ASSET_V,
-    'assets/sprites/momo-run-alt.webp?v=' + ASSET_V,
-    'assets/sprites/momo-run-2.webp?v=' + ASSET_V
+    'assets/sprites/momo-run-stride-a.webp?v=' + ASSET_V,
+    'assets/sprites/momo-run-tuck.webp?v=' + ASSET_V,
+    'assets/sprites/momo-run-stride-b.webp?v=' + ASSET_V,
+    'assets/sprites/momo-run-tuck.webp?v=' + ASSET_V
   ];
-  const RUN_POSES = ['run0', 'run1', 'runAlt', 'run2'];   // POSE_FIT(액세서리 앵커) 키
-  const RUN_FPS = 14;               // 4프레임 기본 초당 프레임 — 한 사이클 ≈0.29초, 속도(날개 신발·피버)에 비례해 빨라진다
+  const RUN_POSES = ['strideA', 'tuck', 'strideB', 'tuck'];   // POSE_FIT(액세서리 앵커) 키
+  const RUN_FPS = 13;               // 사이클 기본 속도 — A·B는 길게, tuck은 짧은 전환(가중치)으로 교차, 속도(날개 신발·피버)에 비례해 빨라진다
+  const RUN_CYCLE = (function () {
+    const w = [1.15, 0.55, 1.15, 0.55];   // stride-a · tuck(짧게) · stride-b · tuck(짧게)
+    const cum = []; let acc = 0;
+    w.forEach((x) => { acc += x; cum.push(acc); });
+    return { w: w, cum: cum, total: acc };
+  })();
+  function runFrameAt(phase) {
+    const n = RUN_CYCLE.total;
+    const p = ((phase % n) + n) % n;
+    for (let i = 0; i < RUN_CYCLE.cum.length; i++) if (p < RUN_CYCLE.cum[i]) return i;
+    return RUN_CYCLE.cum.length - 1;
+  }
   const SPRITE_SRC = {
-    run: RUN_FRAMES[1],             // 기존 단일 키 호환(상점 미리보기 등)
+    run: 'assets/sprites/momo-run-0.webp?v=' + ASSET_V,   // 기존 단일 키 호환(상점 미리보기·로드 실패 폴백 — 457×480 구 프레임)
     runFrames: RUN_FRAMES,
     jump: 'assets/sprites/momo-jump.webp?v=' + ASSET_V,
     djump: 'assets/sprites/momo-djump.webp?v=' + ASSET_V,
@@ -111,11 +125,11 @@
   const CELEBRATE_SRC = 'assets/celebration/record.webp?v=2';
 
   /* ── 파워업 아이템 3종 ─────────────────────────────── */
-  /*   shoe   : 4.0초 속도 1.28배(부드러운 질주) + 발밑 황금/민트 파문 링 + 무적 장애물 격파
+  /*   shoe   : 4.0초 속도 1.12배(기분 좋게 12%만 경쾌하게) + 발밑 황금/민트 파문 링 + 무적 장애물 격파
      magnet : 8.5초 주변 간식·코인 흡수
      shield : 1회 충돌 방어 (파란 보호막 버블 1종만!) */
   const POWER = {
-    shoe: { id: 'shoe', dur: 4.0, color: '#ffc531', soft: 'rgba(255,197,49,.38)', spd: 1.28 },
+    shoe: { id: 'shoe', dur: 4.0, color: '#ffc531', soft: 'rgba(255,197,49,.38)', spd: 1.12 },
     magnet: { id: 'magnet', dur: 8.5, color: '#ff6fae', soft: 'rgba(255,111,174,.34)' },
     shield: { id: 'shield', dur: 0, color: '#5fc8ff', soft: 'rgba(95,200,255,.34)' }   /* 1회 방어 */
   };
@@ -147,6 +161,11 @@
     run2:    { eyes: [0.764, 0.411], tilt: -0.139, span: 0.198, crown: [0.720, 0.255], ribbon: [0.605, 0.268], star: [0.755, 0.775], cape: [0.500, 0.520] },
     /* run-alt: 머리·얼굴이 run-0과 같은 위치·같은 크기(얼굴 템플릿 일치 0.999)라 앵커도 run-0과 동일 */
     runAlt:  { eyes: [0.725, 0.412], tilt: -0.050, span: 0.191, crown: [0.670, 0.235], ribbon: [0.585, 0.245], star: [0.700, 0.720], cape: [0.470, 0.500] },
+    /* v50 큰 보폭 3프레임(640×480 공통 캔버스) — 머리·얼굴이 run-0과 같은 픽셀 위치(가운데 여백 +91.5px)라
+       u만 (u*457+91.5)/640 로 환산 — v·span·tilt 는 그대로 (span 은 h 기준) */
+    strideA: { eyes: [0.661, 0.412], tilt: -0.050, span: 0.191, crown: [0.621, 0.235], ribbon: [0.561, 0.245], star: [0.643, 0.720], cape: [0.479, 0.500] },
+    tuck:    { eyes: [0.661, 0.412], tilt: -0.050, span: 0.191, crown: [0.621, 0.235], ribbon: [0.561, 0.245], star: [0.643, 0.720], cape: [0.479, 0.500] },
+    strideB: { eyes: [0.661, 0.412], tilt: -0.050, span: 0.191, crown: [0.621, 0.235], ribbon: [0.561, 0.245], star: [0.643, 0.720], cape: [0.479, 0.500] },
     run:     { eyes: [0.725, 0.412], tilt: -0.050, span: 0.191, crown: [0.670, 0.235], ribbon: [0.585, 0.245], star: [0.700, 0.720], cape: [0.470, 0.500] },
     idle:    { eyes: [0.730, 0.383], tilt:  0.065, span: 0.200, crown: [0.680, 0.210], ribbon: [0.560, 0.225], star: [0.700, 0.740], cape: [0.495, 0.520] },
     jump:    { eyes: [0.705, 0.425], tilt: -0.048, span: 0.206, crown: [0.610, 0.280], ribbon: [0.520, 0.280], star: [0.720, 0.715], cape: [0.450, 0.560] },
@@ -185,7 +204,7 @@
     clearMissionBonus: $('clearMissionBonus'), overMissionBonus: $('overMissionBonus'),
     nextSkin: $('nextSkin'), nextSkinPrev: $('nextSkinPrev'), nextSkinName: $('nextSkinName'),
     nextSkinFill: $('nextSkinFill'), nextSkinNeed: $('nextSkinNeed'),
-    btnSound: $('btnSound'), btnLang: $('btnLang'), btnPause: $('btnPause'),
+    btnSound: $('btnSound'), btnLang: $('btnLang'), btnPause: $('btnPause'), btnFull: $('btnFull'),
     btnJump: $('btnJump'), btnSlide: $('btnSlide'),
     screenTitle: $('screenTitle'), screenStages: $('screenStages'),
     screenClear: $('screenClear'), screenOver: $('screenOver'), screenPause: $('screenPause'),
@@ -498,22 +517,32 @@
     const g = bgGeom(S.stage);
     GROUND_Y = VH - g.bh * (1 - (S.stage.gf || 0.82));
   }
+  /* v50 화면 모드 — 폰 세로(h > w)일 때는 논리 가로 폭을 660으로 좁혀
+     모모(화면 폭의 ≈25%)·간식·코인이 큼직하고 귀엽게 보이게 한다. 가로는 기존 1280 그대로. */
+  const PORTRAIT_VW = 660;
   function resize() {
     const rect = els.wrap.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(320, Math.round(rect.width * dpr));
-    const h = Math.max(200, Math.round(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w; canvas.height = h;
+    const cw = Math.max(320, Math.round(rect.width * dpr));
+    const ch = Math.max(200, Math.round(rect.height * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw; canvas.height = ch;
     }
+    const portrait = rect.height > rect.width * 1.02;
     const prevGround = GROUND_Y;
+    VW = portrait ? PORTRAIT_VW : 1280;
+    PLAYER_X = portrait ? Math.round(VW * 0.22) : 300;
     VH = VW * (rect.height / Math.max(1, rect.width));
     computeGround();
     const dy = GROUND_Y - prevGround;
     if (Math.abs(dy) > 0.5 && (S.scene === 'playing' || S.scene === 'paused')) shiftWorldY(dy);
-    // HUD/CSS 배율 — v49 전체 시인성 확대: 844×390에서 ≈1.055(기존 0.91의 ×1.16) · 1280×720에서 1.3
-    const s = Math.max(0.6, Math.min(1.3, Math.min(rect.width / 800, rect.height / 368)));
+    // HUD/CSS 배율 — 가로: v49 전체 시인성 확대(844×390 ≈ 1.055 · 1280×720 = 1.3)
+    //                    세로: 폰 폭(390) 기준으로 키워 미션칩·버튼·패드가 읽기 좋게 (≈ 0.93 · --hu ≈ 1.08)
+    const s = portrait
+      ? Math.max(0.62, Math.min(1.2, Math.min(rect.width / 420, rect.height / 760)))
+      : Math.max(0.6, Math.min(1.3, Math.min(rect.width / 800, rect.height / 368)));
     document.documentElement.style.setProperty('--s', s.toFixed(4));
+    syncFsButton();
     updateRotateVeil();
   }
   function shiftWorldY(dy) {
@@ -558,6 +587,47 @@
       }
     } catch (e) {}
   }
+
+  /* ── 전체화면 (Fullscreen API) ──────────────────────────
+     안드로이드 인앱 브라우저의 주소창·바를 넘어 진짜 게임처럼 꽉 채운다.
+     · 우상단 [⛶] 버튼으로 토글   · '달리기 시작'(사용자 제스처) 때도 조용히 요청
+     · 지원하지 않는 기기/브라우저에서는 조용히 무시한다 */
+  function fsElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function requestFs() {
+    try {
+      if (fsElement()) return;
+      const el = document.documentElement;
+      const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!fn) return;
+      const p = fn.call(el, { navigationUI: 'hide' });
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {}
+  }
+  function exitFs() {
+    try {
+      if (!fsElement()) return;
+      const fn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (!fn) return;
+      const p = fn.call(document);
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {}
+  }
+  function toggleFullscreen() {
+    if (fsElement()) exitFs();
+    else { requestFs(); tryLandscapeLock(); }
+  }
+  function syncFsButton() {
+    if (!els.btnFull) return;
+    const on = !!fsElement();
+    els.btnFull.classList.toggle('fs-on', on);
+    els.btnFull.setAttribute('aria-pressed', on ? 'true' : 'false');
+    els.btnFull.setAttribute('aria-label', T(on ? 'fullscreenExit' : 'fullscreen'));
+  }
+  if (els.btnFull) els.btnFull.addEventListener('click', () => { toggleFullscreen(); Sfx.ui(); });
+  document.addEventListener('fullscreenchange', syncFsButton);
+  document.addEventListener('webkitfullscreenchange', syncFsButton);
 
   /* ── 화면 전환 ──────────────────────────────────────── */
   function showScreen(name) {
@@ -913,7 +983,7 @@
           '<span class="sc-name">' + T('stage' + st.n) + '</span>' +
           '<span class="sc-stars">' + starHtml + '</span>' +
         '</span>';
-      if (!locked) card.addEventListener('click', () => { Sfx.ui(); startStage(st.n, false); });
+      if (!locked) card.addEventListener('click', () => { Sfx.ui(); requestFs(); startStage(st.n, false); });
       els.stageGrid.appendChild(card);
     });
 
@@ -927,7 +997,7 @@
         '<span class="sc-name">' + T('endless') + '</span>' +
         '<span class="sc-stars"><i class="on">' + (save.endlessBest || 0) + '</i></span>' +
       '</span>';
-    if (!endlessLocked) e.addEventListener('click', () => { Sfx.ui(); startStage(STAGES.length, true); });
+    if (!endlessLocked) e.addEventListener('click', () => { Sfx.ui(); requestFs(); startStage(STAGES.length, true); });
     els.stageGrid.appendChild(e);
     els.stagesCoins.textContent = String(save.coins);
   }
@@ -1035,19 +1105,19 @@
     Sfx.ui();
   }
 
-  $('btnPlay').addEventListener('click', () => { Sfx.unlock(); Sfx.ui(); startStage(save.unlocked, false); });
+  $('btnPlay').addEventListener('click', () => { Sfx.unlock(); Sfx.ui(); requestFs(); startStage(save.unlocked, false); });
   $('btnStages').addEventListener('click', showStages);
   $('btnShop').addEventListener('click', showShop);
   $('btnShopBack').addEventListener('click', () => { Sfx.ui(); goTitle(); });
   $('btnStagesBack').addEventListener('click', () => { Sfx.ui(); goTitle(); });
-  $('btnRetryClear').addEventListener('click', () => { Sfx.ui(); startStage(S.stage.n, S.endless); });
+  $('btnRetryClear').addEventListener('click', () => { Sfx.ui(); requestFs(); startStage(S.stage.n, S.endless); });
   $('btnNext').addEventListener('click', () => {
-    Sfx.ui();
+    Sfx.ui(); requestFs();
     if (S.endless) startStage(STAGES.length, true);
     else startStage(Math.min(STAGES.length, S.stage.n + 1), false);
   });
   $('btnToList').addEventListener('click', () => { Sfx.ui(); showStages(); });
-  $('btnRetryOver').addEventListener('click', () => { Sfx.ui(); startStage(S.stage.n, S.endless); });
+  $('btnRetryOver').addEventListener('click', () => { Sfx.ui(); requestFs(); startStage(S.stage.n, S.endless); });
   $('btnOverList').addEventListener('click', () => { Sfx.ui(); showStages(); });
 
   els.btnSound.addEventListener('click', () => {
@@ -1420,7 +1490,7 @@
     const meters = S.worldX * M_PER_UNIT;
     updateSection(meters);
 
-    /* 기본 속도는 스테이지 내내 일정 — 날개 신발(1.65배) 아니면 피버(1.15배) 때만 빨라진다 */
+    /* 기본 속도는 스테이지 내내 일정 — 날개 신발(1.12배) 아니면 피버(1.15배) 때만 빨라진다 */
     let target = S.stage.spd || 540;
     if (S.power.shoe > 0) target *= POWER.shoe.spd;
     else if (S.feverTimer > 0) target *= FEVER_SPD;
@@ -1489,12 +1559,11 @@
     player.squash += (1 - player.squash) * Math.min(1, dt * 9);
     player.runPhase += dt * (6 + S.speed / 170);
 
-    /* 4프레임 양다리 교차 러닝 사이클(0 → 1 → alt → 2) — 속도에 비례: 기본 ≈ 14fps, 날개 신발·피버 때 더 빠르게 */
+    /* v50 큰 보폭 교차 러닝 사이클 — stride-a → tuck(짧은 전환) → stride-b → tuck(짧은 전환) · 속도에 비례해 빨라진다 */
     if (player.jumps === 0 && player.sliding <= 0 && !player.dead) {
       const spdRatio = Math.max(0.85, Math.min(1.8, S.speed / (S.stage.spd || 540)));
-      const nFrames = RUN_FRAMES.length;
-      player.runAnim = (player.runAnim + dt * RUN_FPS * spdRatio) % nFrames;
-      player.runFrame = Math.floor(player.runAnim) % nFrames;
+      player.runAnim = (player.runAnim + dt * RUN_FPS * spdRatio) % RUN_CYCLE.total;
+      player.runFrame = runFrameAt(player.runAnim);
     }
 
     if (player.jumps === 0 && player.sliding <= 0) {
@@ -2092,7 +2161,7 @@
   }
 
   function drawTitleMomo() {
-    const f = Math.floor(S.time * 9) % RUN_FRAMES.length;
+    const f = runFrameAt(S.time * 9);
     const img = IMG[SPRITE_SRC.runFrames[f]] || IMG[SPRITE_SRC.run];
     if (!img) return;
     const pose = RUN_POSES[f] || 'run';
@@ -2139,14 +2208,15 @@
     let sy = p.squash;
 
     /* 모든 새 스프라이트는 공통 480 캔버스와 같은 캐릭터 스케일 → 기본 h = PLAYER_H.
-       상반신만 큰 서있는 포즈(victory·wave)는 img.height 비율로 h를 키워 몸 크기를 맞춘다. */
+       상반신만 큰 서있는 포즈(victory·wave)는 원본 세로가 길어(737·734) 비율로 키우면 PLAYER_H를 넘는다
+       → v50: 어떤 상태든 모모 그리기 높이는 PLAYER_H를 넘지 않게 통일(피격 후 -1♥ 순간 거대 모모 버그 수정) */
     if (S.scene === 'clear') {
       img = IMG[SPRITE_SRC.victory]; pose = 'victory';
-      if (img) h = PLAYER_H * (img.height / 480);
+      if (img) h = Math.min(PLAYER_H, PLAYER_H * (img.height / 480));
       sy = 1 + Math.sin(S.time * 6) * 0.03;
     } else if (p.dead) {
       img = IMG[SPRITE_SRC.wave]; pose = 'wave';
-      if (img) h = PLAYER_H * (img.height / 480);
+      if (img) h = Math.min(PLAYER_H, PLAYER_H * (img.height / 480));
     } else if (p.sliding > 0) {
       img = IMG[SPRITE_SRC.slide]; pose = 'slide';
       h = PLAYER_H;
@@ -2159,6 +2229,7 @@
     }
     if (!img) { img = IMG[SPRITE_SRC.run]; pose = 'run'; }
     if (!img) return;
+    if (h > PLAYER_H) h = PLAYER_H;   // 어떤 상태에서도 모모는 PLAYER_H를 넘지 않는다
 
     const bottom = GROUND_Y + p.y;
     const bob = (!inAir && p.sliding <= 0 && S.scene === 'playing') ? Math.sin(p.runPhase * 2) * 1.2 : 0;
@@ -2215,7 +2286,7 @@
 
     /* 보호막 — 파란 반투명 버블 1종만! (피버·신발 때도 보호막 버블을 대신 그리지 않는다) */
     if (S.power.shield > 0 && !p.dead) {
-      const bw = sprW * 0.66;
+      const bw = sprW * 0.54;   // v50: 넓어진 640 캔버스(큰 보폭 앞발까지)를 감싸는 버블 폭
       const bh = h * 0.58;
       const cyy = bottom - h * 0.5;
       ctx.save();
@@ -3007,6 +3078,11 @@
         start(n, endless) { startStage(n, endless); },
         ground() { return GROUND_Y; },
         vh() { return VH; },
+        vw() { return VW; },
+        px() { return PLAYER_X; },
+        runCycle() { return { fps: RUN_FPS, w: RUN_CYCLE.w, total: RUN_CYCLE.total, frames: RUN_FRAMES }; },
+        runFrameAt(p) { return runFrameAt(p); },
+        hit() { if (S.scene === 'playing' && !player.dead) hitObstacle({}); },
         tuning() { return { HIT_H, SLIDE_HIT_H, TOP_GAP, SLIDE_TIME, SLIDE_HOLD_MAX, SLIDE_MIN, FAST_DROP_V, JUMP_BUFFER, PLAYER_H }; },
         objs() { return objects; },
         clearObjs() { objects.length = 0; foods.length = 0; },

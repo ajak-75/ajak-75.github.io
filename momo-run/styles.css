@@ -1,4 +1,4 @@
-/* MOMO ADVENTURE RUN — styles v24 (v49 시인성 확대: HUD --hu ×1.16 · 타이틀/결과 카드 확대 · 가로 16:9)
+/* MOMO ADVENTURE RUN — styles v25 (v50: 전체화면 버튼·Fullscreen API · 세로 확대 · 세이프에어리어 · 가로 16:9)
    모든 크기는 --s 로 환산한다. game.js 의 resize()가 화면에 맞춰 --s 를 넣어 준다.
    (844×390 ≈ 1.055 · 1280×720 = 1.30 · 세로 ≈ 0.60)  상단 HUD는 --hu = --s × 1.16 을 쓴다 */
 
@@ -60,12 +60,19 @@ html, body {
   touch-action: none;
 }
 
+/* ── 전체화면(Fullscreen API) — 인앱 브라우저 주소창 없이 화면 끝까지 꽉 채운다 ── */
+html:fullscreen, html:-webkit-full-screen { background: #0e0a16; }
+html:fullscreen body, html:-webkit-full-screen body { width: 100vw; height: 100vh; height: 100dvh; }
+html:fullscreen .app, html:-webkit-full-screen .app { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; }
+html:fullscreen .stage-wrap, html:-webkit-full-screen .stage-wrap { width: 100vw; height: 100vh; height: 100dvh; }
+
 /* ── HUD (가로형 · 얇고 세련되게 1~2줄) ─────────────────── */
 .hud {
   position: absolute;
   inset: 0;
   pointer-events: none;
   padding: calc(8 * var(--hu) * 1px) calc(12 * var(--hu) * 1px) 0;
+  padding: max(calc(8 * var(--hu) * 1px), env(safe-area-inset-top, 0px)) max(calc(12 * var(--hu) * 1px), env(safe-area-inset-right, 0px)) 0 max(calc(12 * var(--hu) * 1px), env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: calc(4 * var(--hu) * 1px);
@@ -140,6 +147,11 @@ html, body {
 .round-btn .ico-off { display: none; }
 .round-btn.muted .ico-on { display: none; }
 .round-btn.muted .ico-off { display: block; }
+/* 전체화면 토글 [⛶] — 전체화면일 때는 안쪽으로 오므리는 아이콘 */
+.round-btn .ico-fs-exit { display: none; }
+.round-btn.fs-on .ico-fs-enter { display: none; }
+.round-btn.fs-on .ico-fs-exit { display: block; }
+.round-btn.fs-on { background: rgba(255, 93, 155, .5); border-color: rgba(255, 255, 255, .8); }
 .lang-btn { font-size: calc(9 * var(--hu) * 1px); font-weight: 900; letter-spacing: .02em; }
 
 /* 목표 거리 진행 바 — 한 줄: 칩 + 바 + 거리 */
@@ -340,6 +352,7 @@ html, body {
   justify-content: space-between;
   align-items: flex-end;
   padding: 0 calc(18 * var(--s) * 1px) calc(12 * var(--s) * 1px);
+  padding: 0 max(calc(18 * var(--s) * 1px), env(safe-area-inset-right, 0px)) calc(12 * var(--s) * 1px + env(safe-area-inset-bottom, 0px)) max(calc(18 * var(--s) * 1px), env(safe-area-inset-left, 0px));
   pointer-events: none;
   opacity: 0;
   transition: opacity .25s ease;
@@ -401,7 +414,7 @@ html, body {
   padding: calc(14 * var(--s) * 1px) calc(12 * var(--s) * 1px) calc(22 * var(--s) * 1px);
   background:
     linear-gradient(180deg, rgba(10, 26, 52, .30) 0%, rgba(12, 22, 44, .02) 34%, rgba(10, 8, 22, .06) 58%, rgba(8, 6, 18, .62) 100%),
-    url("./assets/bg3/stage1.webp?v=10") center 42% / cover no-repeat,
+    url("./assets/bg3/stage1.webp?v=11") center 42% / cover no-repeat,
     linear-gradient(180deg, #8fd0f4, #2a1b3d);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -888,7 +901,7 @@ html, body {
     padding: calc(78px + env(safe-area-inset-top, 0px)) 18px calc(78px + env(safe-area-inset-bottom, 0px));
     background:
       linear-gradient(180deg, rgba(8, 20, 44, .58) 0%, rgba(12, 22, 44, .26) 30%, rgba(8, 8, 20, .62) 100%),
-      url("./assets/bg3/stage1.webp?v=10") 55% center / cover no-repeat,
+      url("./assets/bg3/stage1.webp?v=11") 55% center / cover no-repeat,
       linear-gradient(180deg, #8fd0f4, #2a1b3d);
   }
   /* 상단 슬림 배너 — "가로로 돌리면 더 시원해요! 📱↻" */
@@ -947,6 +960,7 @@ html, body {
   .result-card { grid-template-columns: 1fr; }
   .shop-scroll { grid-template-columns: 1fr; }
   .hud-top { flex-wrap: wrap; }
+  .hud-right { margin-left: auto; }
   .hud-center { order: 3; flex-basis: 100%; }
   @keyframes pbNudgeOff { from { opacity: 1; } to { opacity: 1; } }
 }
