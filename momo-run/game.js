@@ -1,4 +1,4 @@
-/* MOMO ADVENTURE RUN — game.js v48 (가로형 16:9 · 쿠키런 공식 횡스크롤 러너 · 새 3D 모모 3프레임 러닝 사이클)
+/* MOMO ADVENTURE RUN — game.js v49 (가로 16:9 · 쿠키런 공식 횡스크롤 러너 · 새 3D 모모 4프레임 양다리 교차 러닝 사이클)
    ─────────────────────────────────────────────────────────────
    가상 좌표: 가로 1280 고정(VW), 높이는 화면 비율에 따라 늘어난다(VH) — 16:9면 720.
    배경은 새 16:9 배경 5장(bg3)을 좌우 미러 타일로 심리스 수평 스크롤한다.
@@ -64,14 +64,17 @@
   const MISSION_ALL_COIN = 20;      // 세 개 모두 완료하면 추가 보너스
   const OPEN_DIST = 5500;           // 첫 10초 손맛 구간(단위) — 리듬 있는 간식 줄
 
-  const ASSET_V = '9';              // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
-  /* 새 3D 모모 — 오른쪽을 향한 3/4~측면. 달리기 3프레임이 공통 480 캔버스(발밑선=바닥)에 같은 스케일로 들어 있다 */
+  const ASSET_V = '10';             // 이미지 교체 시 올린다 — 폰 캐시에 옛 그림이 남지 않게
+  /* 새 3D 모모 — 오른쪽을 향한 3/4~측면. 달리기 4프레임(0 → 1 → alt → 2)이 공통 480 캔버스(발밑선=바닥)에 같은 스케일로 들어 있다
+     · run-alt = 반대쪽 앞발이 앞으로 나오고 반대쪽 뒷다리가 뒤로 뻗은 교차 스트라이드 (얼굴·후디·털·각도는 run-0과 동일) */
   const RUN_FRAMES = [
     'assets/sprites/momo-run-0.webp?v=' + ASSET_V,
     'assets/sprites/momo-run-1.webp?v=' + ASSET_V,
+    'assets/sprites/momo-run-alt.webp?v=' + ASSET_V,
     'assets/sprites/momo-run-2.webp?v=' + ASSET_V
   ];
-  const RUN_FPS = 11;               // 기본 초당 프레임 — 속도(날개 신발·피버)에 비례해 빨라진다
+  const RUN_POSES = ['run0', 'run1', 'runAlt', 'run2'];   // POSE_FIT(액세서리 앵커) 키
+  const RUN_FPS = 14;               // 4프레임 기본 초당 프레임 — 한 사이클 ≈0.29초, 속도(날개 신발·피버)에 비례해 빨라진다
   const SPRITE_SRC = {
     run: RUN_FRAMES[1],             // 기존 단일 키 호환(상점 미리보기 등)
     runFrames: RUN_FRAMES,
@@ -85,7 +88,7 @@
 
   /* ── 크기·물리 ──────────────────────────────────────── */
   const M_PER_UNIT = 1 / 24;      // 24 단위 = 1m
-  const PLAYER_H = 150;           // 스프라이트 높이(단위) — 가로 16:9 화면 높이의 약 21%
+  const PLAYER_H = 170;           // 스프라이트 높이(단위) — v49 확대(×1.13)로 존재감 UP · 판정 상자(HIT_W/HIT_H)는 그대로
   const HIT_W = 62;
   const HIT_H = 113;              // 위 장애물 판정 높이 — TOP_GAP보다 반드시 커야 "서서는 못 지나간다"
   const SLIDE_HIT_H = 55;
@@ -108,11 +111,11 @@
   const CELEBRATE_SRC = 'assets/celebration/record.webp?v=2';
 
   /* ── 파워업 아이템 3종 ─────────────────────────────── */
-  /*   shoe   : 4.0초 속도 1.65배 + 황금/민트 잔상 + 무적 장애물 격파
+  /*   shoe   : 4.0초 속도 1.28배(부드러운 질주) + 발밑 황금/민트 파문 링 + 무적 장애물 격파
      magnet : 8.5초 주변 간식·코인 흡수
      shield : 1회 충돌 방어 (파란 보호막 버블 1종만!) */
   const POWER = {
-    shoe: { id: 'shoe', dur: 4.0, color: '#ffc531', soft: 'rgba(255,197,49,.38)', spd: 1.65 },
+    shoe: { id: 'shoe', dur: 4.0, color: '#ffc531', soft: 'rgba(255,197,49,.38)', spd: 1.28 },
     magnet: { id: 'magnet', dur: 8.5, color: '#ff6fae', soft: 'rgba(255,111,174,.34)' },
     shield: { id: 'shield', dur: 0, color: '#5fc8ff', soft: 'rgba(95,200,255,.34)' }   /* 1회 방어 */
   };
@@ -142,6 +145,8 @@
     run0:    { eyes: [0.725, 0.412], tilt: -0.050, span: 0.191, crown: [0.670, 0.235], ribbon: [0.585, 0.245], star: [0.700, 0.720], cape: [0.470, 0.500] },
     run1:    { eyes: [0.720, 0.393], tilt: -0.090, span: 0.190, crown: [0.670, 0.215], ribbon: [0.585, 0.228], star: [0.700, 0.700], cape: [0.465, 0.490] },
     run2:    { eyes: [0.764, 0.411], tilt: -0.139, span: 0.198, crown: [0.720, 0.255], ribbon: [0.605, 0.268], star: [0.755, 0.775], cape: [0.500, 0.520] },
+    /* run-alt: 머리·얼굴이 run-0과 같은 위치·같은 크기(얼굴 템플릿 일치 0.999)라 앵커도 run-0과 동일 */
+    runAlt:  { eyes: [0.725, 0.412], tilt: -0.050, span: 0.191, crown: [0.670, 0.235], ribbon: [0.585, 0.245], star: [0.700, 0.720], cape: [0.470, 0.500] },
     run:     { eyes: [0.725, 0.412], tilt: -0.050, span: 0.191, crown: [0.670, 0.235], ribbon: [0.585, 0.245], star: [0.700, 0.720], cape: [0.470, 0.500] },
     idle:    { eyes: [0.730, 0.383], tilt:  0.065, span: 0.200, crown: [0.680, 0.210], ribbon: [0.560, 0.225], star: [0.700, 0.740], cape: [0.495, 0.520] },
     jump:    { eyes: [0.705, 0.425], tilt: -0.048, span: 0.206, crown: [0.610, 0.280], ribbon: [0.520, 0.280], star: [0.720, 0.715], cape: [0.450, 0.560] },
@@ -467,8 +472,7 @@
   const player = {
     y: 0, vy: 0, jumps: 0, sliding: 0, hurt: 0, inv: 0, dead: false,
     slideHold: false, slideElapsed: 0,
-    squash: 1, runPhase: 0, runAnim: 0, runFrame: 0, dustT: 0, trailT: 0, trailT2: 0, sparkT: 0,
-    ghosts: []
+    squash: 1, runPhase: 0, runAnim: 0, runFrame: 0, dustT: 0
   };
 
   let objects = [];
@@ -507,8 +511,8 @@
     computeGround();
     const dy = GROUND_Y - prevGround;
     if (Math.abs(dy) > 0.5 && (S.scene === 'playing' || S.scene === 'paused')) shiftWorldY(dy);
-    // HUD/CSS 배율 — 844×390에서 ≈0.91 · 1280×720에서 1.3
-    const s = Math.max(0.6, Math.min(1.3, Math.min(rect.width / 930, rect.height / 430)));
+    // HUD/CSS 배율 — v49 전체 시인성 확대: 844×390에서 ≈1.055(기존 0.91의 ×1.16) · 1280×720에서 1.3
+    const s = Math.max(0.6, Math.min(1.3, Math.min(rect.width / 800, rect.height / 368)));
     document.documentElement.style.setProperty('--s', s.toFixed(4));
     updateRotateVeil();
   }
@@ -603,7 +607,6 @@
     player.y = 0; player.vy = 0; player.jumps = 0; player.sliding = 0;
     player.slideHold = false; player.slideElapsed = 0;
     player.hurt = 0; player.inv = 0; player.dead = false; player.squash = 1;
-    player.ghosts = []; player.trailT = 0; player.trailT2 = 0; player.sparkT = 0;
     jumpBuffer = 0;
 
     objects = []; foods = []; paws = []; gems = []; parts = []; pops = []; confetti = [];
@@ -1178,7 +1181,7 @@
   function makeFood(x, y, i) {
     const id = S.stage.food[(i + Math.floor(Math.random() * 3)) % S.stage.food.length];
     const img = IMG[itemSrc(id)];
-    return { x: x, y: y + (Math.random() - 0.5) * 6, id: id, img: img, size: 42, spin: Math.random() * 6.28, done: false };
+    return { x: x, y: y + (Math.random() - 0.5) * 6, id: id, img: img, size: 52, spin: Math.random() * 6.28, done: false };   // v49: 간식 크기 42 → 52 (×1.24)
   }
 
   /* ── 구간 진행 (배경 빛은 그대로 · 구간 보너스만) ─────────── */
@@ -1486,11 +1489,12 @@
     player.squash += (1 - player.squash) * Math.min(1, dt * 9);
     player.runPhase += dt * (6 + S.speed / 170);
 
-    /* 3프레임 러닝 사이클 — 속도에 비례: 기본 ≈ 11fps, 날개 신발·피버 때 더 빠르게 */
+    /* 4프레임 양다리 교차 러닝 사이클(0 → 1 → alt → 2) — 속도에 비례: 기본 ≈ 14fps, 날개 신발·피버 때 더 빠르게 */
     if (player.jumps === 0 && player.sliding <= 0 && !player.dead) {
       const spdRatio = Math.max(0.85, Math.min(1.8, S.speed / (S.stage.spd || 540)));
-      player.runAnim = (player.runAnim + dt * RUN_FPS * spdRatio) % 3;
-      player.runFrame = Math.floor(player.runAnim) % 3;
+      const nFrames = RUN_FRAMES.length;
+      player.runAnim = (player.runAnim + dt * RUN_FPS * spdRatio) % nFrames;
+      player.runFrame = Math.floor(player.runAnim) % nFrames;
     }
 
     if (player.jumps === 0 && player.sliding <= 0) {
@@ -1515,51 +1519,7 @@
       if (pp.kind === 'petal') pp.x += Math.sin(S.time * 1.6 + pp.y * 0.02) * 16 * dt;
     }
 
-    /* 날개 신발·피버 — 잔상(고스트)과 반짝이 */
-    if (S.power.shoe > 0 || S.feverTimer > 0) {
-      player.trailT -= dt;
-      if (player.trailT <= 0) {
-        player.trailT = 0.085;
-        player.ghosts.unshift({ y: player.y, vy: player.vy, jumps: player.jumps, sliding: player.sliding > 0, frame: player.runFrame, t: 0 });
-        if (player.ghosts.length > 4) player.ghosts.pop();
-      }
-      for (let i = player.ghosts.length - 1; i >= 0; i--) {
-        player.ghosts[i].t += dt;
-        if (player.ghosts[i].t > 0.27) player.ghosts.splice(i, 1);
-      }
-    }
-    if (S.power.shoe > 0) {
-      player.sparkT -= dt;
-      if (player.sparkT <= 0) {
-        player.sparkT = 0.022;
-        parts.push({
-          x: PLAYER_X - 24 - Math.random() * 44, y: GROUND_Y + player.y - 14 - Math.random() * 100,
-          vx: -280 - Math.random() * 240, vy: (Math.random() - 0.5) * 70,
-          life: 0.34, t: 0, r: 2.5 + Math.random() * 4,
-          color: Math.random() < 0.5 ? '#ffd23f' : '#5ff5d0', kind: 'spark'
-        });
-      }
-      player.trailT2 -= dt;
-      if (player.trailT2 <= 0) {
-        player.trailT2 = 0.025;
-        parts.push({
-          x: VW - Math.random() * 60, y: GROUND_Y - 30 - Math.random() * 150,
-          vx: -900 - Math.random() * 500, vy: 0,
-          life: 0.22, t: 0, r: 2.2 + Math.random() * 3,
-          color: Math.random() < 0.5 ? 'rgba(255,222,120,.85)' : 'rgba(120,255,220,.85)', kind: 'spark'
-        });
-      }
-    }
-    if (S.feverTimer > 0) {
-      player.trailT2 -= dt;
-      if (player.trailT2 <= 0) {
-        player.trailT2 = 0.04;
-        parts.push({
-          x: PLAYER_X - 22, y: GROUND_Y - 24 - Math.random() * 70 + player.y, vx: -200, vy: -12 + Math.random() * 26,
-          life: 0.45, t: 0, r: 3.5 + Math.random() * 4.5, color: 'rgba(255,214,90,.9)', kind: 'spark'
-        });
-      }
-    }
+    /* v49: 모모 뒤 잔상(고스트 실루엣)·꼬리 스파크 완전 삭제 — 날개 신발·피버는 발밑 파문 링 + 배경 스피드 라인으로만 표현 */
 
     while (S.nextSpawn < S.worldX + VW + 340) spawnPattern();
 
@@ -1628,7 +1588,7 @@
       }
       const pawBodyH = player.sliding > 0 ? SLIDE_HIT_H : HIT_H;
       const cyy = pBot - pawBodyH / 2;
-      if (Math.abs(sx - px) < 46 && Math.abs(pw.y - cyy) < pawBodyH / 2 + 26) {
+      if (Math.abs(sx - px) < 54 && Math.abs(pw.y - cyy) < pawBodyH / 2 + 30) {
         takePaw(pw, sx);
         paws.splice(i, 1);
       }
@@ -1652,7 +1612,7 @@
       }
       const bodyH = player.sliding > 0 ? SLIDE_HIT_H : HIT_H;
       const cy = pBot - bodyH / 2;
-      if (Math.abs(sx - px) < 52 && Math.abs(g.y - cy) < bodyH / 2 + 34) {
+      if (Math.abs(sx - px) < 58 && Math.abs(g.y - cy) < bodyH / 2 + 40) {
         takePower(g, sx);
         gems.splice(i, 1);
       }
@@ -1989,7 +1949,7 @@
     ctx.save();
     ctx.translate(shakeX, shakeY);
 
-    drawBackground();
+    drawBackground(shakeX, shakeY);
     drawGround();
     drawSectionFlash();
     if (S.scene === 'playing' || S.scene === 'paused' || S.scene === 'clear' || S.scene === 'over') {
@@ -2011,8 +1971,11 @@
   }
 
   /* 배경: 새 16:9 배경 5장을 좌우 페더(겹침) 접합 타일로 심리스 수평 스크롤 (낮/밤 색 필터 없음)
-     ─ 이미지 끝 10%를 시작 10%와 부드럽게 크로스페이드해 이음매를 감춘 타일을 한 번 만들어 둔다.
-       타일 폭 tw = 이미지 폭 - 겹침 L.  타일 첫 픽셀 = 이미지[L], 끝 픽셀 ≈ 이미지[L] → 이음매 연속 */
+     v49 — 세로 이음새 0px:
+       · 타일 생성: 소스 가장자리 1px을 잘라쓴다(크롭) + 겹침 19%를 코사인(0→1)으로 픽셀 보간(항상 불투명 alpha=255).
+         타일 첫 픽셀 = 이미지[1+L], 끝 픽셀 = 이미지[L] → 다음 타일 첫 픽셀 이미지[L+1]과 바로 이어진다.
+       · 타일 그리기: 캔버스 기기 픽셀 정수 좌표(Math.round)에 오른쪽 1px 겹침으로 그려
+         소수점 가장자리에서 drawImage가 안티앨리어싱되며 생기던 1px 밝은 세로 실금을 없앴다. */
   const TILES = {};
   function getBgTile(st) {
     const src = bgSrc(st);
@@ -2020,39 +1983,62 @@
     if (!img) return null;
     if (TILES[src] && TILES[src].img === img) return TILES[src];
     const iw = img.width, ih = img.height;
-    const L = Math.round(iw * 0.10);
-    const P = iw - L;
+    const crop = 1;                                   // 소스 가장자리 1px은 버린다
+    const S0 = crop, W = iw - crop * 2;
+    const L = Math.max(2, Math.round(W * 0.19));     // 19% 부드러운 코사인 크로스페이드
+    const P = W - L;                                  // 타일 폭(이미지 px)
     const c = document.createElement('canvas');
     c.width = P; c.height = ih;
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(img, -L, 0);
-    const N = 20;
-    for (let k = 0; k < N; k++) {
-      const sx = Math.round(k * L / N);
-      const sw = Math.round((k + 1) * L / N) - sx;
-      if (sw <= 0) continue;
-      g.globalAlpha = (k + 0.5) / N;
-      g.drawImage(img, sx, 0, sw, ih, P - L + sx, 0, sw, ih);
+    g.drawImage(img, S0 + L, 0, P, ih, 0, 0, P, ih);
+    if (L > 1) {
+      const base = g.getImageData(P - L, 0, L, ih);
+      const tmp = document.createElement('canvas');
+      tmp.width = L; tmp.height = ih;
+      const tg = tmp.getContext('2d');
+      tg.drawImage(img, S0, 0, L, ih, 0, 0, L, ih);
+      const over = tg.getImageData(0, 0, L, ih);
+      const bd = base.data, od = over.data;
+      for (let x = 0; x < L; x++) {
+        const t = (x + 0.5) / L;
+        const w = 0.5 - 0.5 * Math.cos(Math.PI * t);  // 0 → 1 코사인
+        const iw2 = 1 - w;
+        for (let y = 0; y < ih; y++) {
+          const i = (y * L + x) * 4;
+          bd[i]     = Math.round(bd[i]     * iw2 + od[i]     * w);
+          bd[i + 1] = Math.round(bd[i + 1] * iw2 + od[i + 1] * w);
+          bd[i + 2] = Math.round(bd[i + 2] * iw2 + od[i + 2] * w);
+          bd[i + 3] = 255;                             // 항상 불투명
+        }
+      }
+      g.putImageData(base, P - L, 0);
     }
-    g.globalAlpha = 1;
     TILES[src] = { img: img, canvas: c, tw: P, th: ih, iw: iw, ih: ih };
     return TILES[src];
   }
 
-  function drawBackground() {
+  function drawBackground(shakeX, shakeY) {
     const st = S.stage;
     const g = bgGeom(st);
     ctx.fillStyle = st.n === 3 ? '#0c1236' : '#c9e9fb';
     ctx.fillRect(0, 0, VW, VH);
     const tile = getBgTile(st);
     if (!tile) return;
-    const sc = g.bw / tile.iw;          // 논리 px / 이미지 px
+    const kd = canvas.width / VW;                 // 기기 px / 논리 px (dpr 반영)
+    const sc = g.bw / tile.iw;                    // 논리 px / 이미지 px
     const tw = tile.tw * sc, th = tile.th * sc;
+    const cw = canvas.width;
+    const dtw = Math.max(2, Math.round(tw * kd));
+    const dth = Math.round(th * kd) + 1;
+    const dtop = Math.round(g.top * kd);
     const sh = (((S.worldX * BG_PARALLAX) % tw) + tw) % tw;
-    for (let i = Math.floor(sh / tw); i * tw - sh < VW; i++) {
-      ctx.drawImage(tile.canvas, i * tw - sh, g.top, tw, th);
-    }
+    let dsh = Math.round(sh * kd) % dtw;
+    if (dsh < 0) dsh += dtw;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, Math.round((shakeX || 0) * kd), Math.round((shakeY || 0) * kd));
+    for (let x = -dsh; x < cw; x += dtw) ctx.drawImage(tile.canvas, x, dtop, dtw + 1, dth);
+    ctx.restore();
   }
 
   /* 바닥 레인 — 접지 그림자 + 빠르게 흐르는 속도 대시 (배경 밝기는 그대로) */
@@ -2106,10 +2092,10 @@
   }
 
   function drawTitleMomo() {
-    const f = Math.floor(S.time * 9) % 3;
+    const f = Math.floor(S.time * 9) % RUN_FRAMES.length;
     const img = IMG[SPRITE_SRC.runFrames[f]] || IMG[SPRITE_SRC.run];
     if (!img) return;
-    const pose = 'run' + f;
+    const pose = RUN_POSES[f] || 'run';
     const skin = currentSkin();
     const bob = Math.sin(player.runPhase) * 4;
     const x = VW * 0.5;
@@ -2142,54 +2128,12 @@
     return w;
   }
 
-  /* 잔상용 단색 실루엣 — 스프라이트의 모양 그대로 한 가지 색으로 칠한 판을 한 번만 만든다 */
-  const TINTED = {};
-  function tintedSprite(srcKey, color) {
-    const key = srcKey + '|' + color;
-    if (TINTED[key]) return TINTED[key];
-    const img = IMG[srcKey];
-    if (!img) return null;
-    const c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'source-in';
-    g.fillStyle = color;
-    g.fillRect(0, 0, c.width, c.height);
-    TINTED[key] = c;
-    return c;
-  }
-
-  function drawGhosts(baseY) {
-    if (!player.ghosts.length) return;
-    const shoeOn = S.power.shoe > 0;
-    const GOLD = '#ffb92e', MINT = '#22e6c4';
-    for (let i = player.ghosts.length - 1; i >= 0; i--) {
-      const gh = player.ghosts[i];
-      let srcKey = SPRITE_SRC.runFrames[gh.frame || 0], gh0 = PLAYER_H, grot = 0;
-      if (gh.sliding) { srcKey = SPRITE_SRC.slide; gh0 = PLAYER_H; grot = 0.02; }
-      else if (gh.jumps >= 2) { srcKey = SPRITE_SRC.djump; gh0 = PLAYER_H; grot = -0.05; }
-      else if (gh.jumps === 1) { srcKey = SPRITE_SRC.jump; gh0 = PLAYER_H; grot = gh.vy < 0 ? -0.05 : 0.05; }
-      const age = gh.t;
-      const k = 1 - age / 0.27;
-      if (k <= 0) continue;
-      const gx = PLAYER_X - age * S.speed * 0.95;
-      const gy = GROUND_Y + gh.y;
-      const mint = shoeOn && (i % 2 === 1);
-      const sil = tintedSprite(srcKey, mint ? MINT : GOLD);
-      if (!sil) continue;
-      ctx.save();
-      drawSprite(sil, gx, gy, gh0, { rotate: grot, alpha: (shoeOn ? 0.58 : 0.42) * k });
-      ctx.restore();
-    }
-  }
-
   function drawPlayer() {
     const p = player;
     const inAir = p.jumps > 0 || p.y < 0;
     const runIdx = p.runFrame || 0;
     let img = IMG[SPRITE_SRC.runFrames[runIdx]] || IMG[SPRITE_SRC.run];
-    let pose = 'run' + runIdx;
+    let pose = RUN_POSES[runIdx] || 'run';
     let h = PLAYER_H;
     let rot = 0;
     let sy = p.squash;
@@ -2224,44 +2168,25 @@
     ctx.globalAlpha = 0.34 * shrink + 0.1;
     ctx.fillStyle = '#1a0f24';
     ctx.beginPath();
-    ctx.ellipse(PLAYER_X, GROUND_Y + 5, 44 * shrink, 7.5 * shrink, 0, 0, Math.PI * 2);
+    ctx.ellipse(PLAYER_X, GROUND_Y + 5, 50 * shrink, 8.5 * shrink, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    /* 잔상 — 날개 신발(황금/민트) · 피버(황금) */
-    if (!p.dead && S.scene !== 'clear') drawGhosts(bottom);
-
-    /* 날개 신발 — 발밑 민트·골드 파문 */
-    if (S.power.shoe > 0 && !p.dead) {
+    /* v49: 잔상(고스트) 삭제 — 날개 신발·피버는 모모 본체를 선명하게 두고 발밑 얇은 파문 링으로만 표현 */
+    if ((S.power.shoe > 0 || S.feverTimer > 0) && !p.dead) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const rr = 52 + Math.sin(S.time * 18) * 5;
-      ctx.strokeStyle = 'rgba(120,255,220,' + (0.5 + Math.sin(S.time * 18) * 0.2) + ')';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(PLAYER_X, GROUND_Y + 4, rr * 1.45, 11, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,210,80,0.5)';
-      ctx.beginPath(); ctx.ellipse(PLAYER_X, GROUND_Y + 4, rr * 1.9, 15, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-    }
-
-    /* 발밑 발광 — 피버(황금) / 날개 신발(민트+골드) */
-    if (S.feverTimer > 0 || S.power.shoe > 0) {
-      const cy = bottom - h * 0.5;
-      const rad = h * 1.0;
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const rg = ctx.createRadialGradient(PLAYER_X, cy, 6, PLAYER_X, cy, rad);
-      if (S.power.shoe > 0) {
-        const pulse = 0.75 + Math.sin(S.time * 16) * 0.2;
-        rg.addColorStop(0, 'rgba(255,214,90,' + (0.42 * pulse) + ')');
-        rg.addColorStop(0.55, 'rgba(95,245,208,' + (0.22 * pulse) + ')');
-        rg.addColorStop(1, 'rgba(95,245,208,0)');
-      } else {
-        rg.addColorStop(0, 'rgba(255,214,90,.42)');
-        rg.addColorStop(1, 'rgba(255,214,90,0)');
-      }
-      ctx.fillStyle = rg;
-      ctx.fillRect(PLAYER_X - rad, cy - rad, rad * 2, rad * 2);
+      const shoeOn = S.power.shoe > 0;
+      /* 링이 바깥으로 잔잔히 퍼지는 파문 2겹 (얇게) — 민트/골드 */
+      const ph = (S.time * 1.9) % 1;            // 0→1 퍼짐 위상
+      const rr = 46 + ph * 26;
+      const fade = (1 - ph) * (shoeOn ? 0.62 : 0.5);
+      ctx.lineWidth = shoeOn ? 3 : 2.4;
+      ctx.strokeStyle = shoeOn ? 'rgba(120,255,220,' + fade.toFixed(3) + ')' : 'rgba(255,214,90,' + fade.toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(PLAYER_X, GROUND_Y + 4, rr * 1.5, 10 + ph * 4, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(255,210,80,' + (fade * 0.8).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(PLAYER_X, GROUND_Y + 4, (rr + 14) * 1.7, 13 + ph * 5, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
@@ -2675,7 +2600,7 @@
       if (sx < -70 || sx > VW + 90) continue;
       const bob = Math.sin(S.time * 7 + p.spin) * 3;
       const y = p.y + bob;
-      const r = 16;
+      const r = 20;                 // v49: 발바닥 코인 16 → 20 (×1.25)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const rg = ctx.createRadialGradient(sx, y, 1, sx, y, r * 2.6);
@@ -2720,13 +2645,13 @@
       const def = POWER[g.kind];
       const bob = Math.sin(S.time * 2.6 + g.spin) * 5;
       const y = g.y + bob;
-      const r = 28 * (1 + Math.sin(S.time * 5 + i) * 0.04);
+      const r = 34 * (1 + Math.sin(S.time * 5 + i) * 0.04);   // v49: 아이템 배지 28 → 34 (×1.21)
 
       ctx.save();
       ctx.globalAlpha = 0.18;
       ctx.fillStyle = '#1a0f24';
       ctx.beginPath();
-      ctx.ellipse(sx, GROUND_Y + 4, 22, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx, GROUND_Y + 4, 26, 6, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -2980,10 +2905,20 @@
     if (S.bannerTimer <= 0) return;
     const t = S.bannerTimer;
     const a = t > 2.0 ? (2.4 - t) / 0.4 : Math.min(1, t / 0.5);
+    /* v49: 상단 HUD(미션 칩·파워 줄)와 픽셀도 겹치지 않도록 — HUD 실제 아랫선을 재서 그 아래로 내린다 */
+    let yBase = VH * 0.25 + 58;
+    if (els.wrap && els.missionRow) {
+      const wr = els.wrap.getBoundingClientRect();
+      const mr = els.missionRow.parentElement.getBoundingClientRect();
+      if (wr.height > 0 && mr.height > 0) {
+        const hudBot = (mr.bottom - wr.top) * (VH / wr.height);   // HUD 아랫선(논리 px)
+        yBase = Math.max(yBase, hudBot + 10 + 56 + 22 + 16);      // 10 여백 + STAGE 기준선(56) + 글자 높이(22) + 슬라이드인(16)
+      }
+    }
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, a));
     ctx.textAlign = 'center';
-    ctx.translate(VW / 2, VH * 0.25 - (1 - Math.min(1, (2.4 - t) * 4)) * 16);
+    ctx.translate(VW / 2, yBase - (1 - Math.min(1, (2.4 - t) * 4)) * 16);
     ctx.font = '900 22px "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.92)';
     ctx.lineWidth = 5;
