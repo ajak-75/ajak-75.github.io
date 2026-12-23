@@ -13,8 +13,8 @@ window.AJAK_STUDIO_APPS = [
     id: 'ajak',
     name: 'Ajak',
     status: 'building',
-    icon: './apps/ajak.png?v=5',
-    icon2x: './apps/ajak-512.png?v=5',
+    icon: './apps/ajak.png?v=6',
+    icon2x: './apps/ajak-512.png?v=6',
     iconBg: 'transparent'
   },
 
