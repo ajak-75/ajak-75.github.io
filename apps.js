@@ -24,8 +24,8 @@ window.AJAK_STUDIO_APPS = [
     status: 'live',
     category: 'K-Culture · Community',
     url: 'https://ajak-75.github.io/KOMI-Diary/',
-    icon: './apps/komi-diary.png?v=2',
-    icon2x: './apps/komi-diary-512.png?v=2',
+    icon: './apps/komi-diary.png?v=3',
+    icon2x: './apps/komi-diary-512.png?v=3',
     iconBg: 'transparent',
     desc: {
       ko: '전 세계 케미(Kemi)들이 모이는 K-컬처 팬덤 다이어리 · 모모 샵 · K-스타 케미 궁합 · 16개국어와 전 세계 언어를 자동 번역합니다.',
