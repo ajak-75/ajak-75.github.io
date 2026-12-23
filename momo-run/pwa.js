@@ -6,6 +6,13 @@
   var https = location.protocol === 'https:';
   var local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!https && !local) return;
+  /* 새 서비스 워커가 켜지면(예전 캐시 정리 후) 한 번만 새로 읽어, 예전 캐시에 남은 그림이 섞이지 않게 한다 */
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadController) return;
+    hadController = false;
+    location.reload();
+  });
   window.addEventListener('load', function () {
     navigator.serviceWorker
       .register('./sw.js', { scope: './', updateViaCache: 'none' })
