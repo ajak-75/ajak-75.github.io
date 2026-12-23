@@ -148,7 +148,7 @@ except Exception as e:  # icons optional
 
 d.line([(88, 500), (W - 88, 500)], fill=(232, 232, 232), width=2)
 text((88, 528), "ajak-75.github.io", f_small, fill=(110, 110, 110))
-right = "4 apps live"
+right = "3 apps live"
 rw = d.textlength(right, font=f_small)
 text((W - 88 - rw, 528), right, f_small, fill=(140, 140, 140))
 
