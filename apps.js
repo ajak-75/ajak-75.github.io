@@ -23,7 +23,7 @@ window.AJAK_STUDIO_APPS = [
     name: 'KOMI-Diary',
     status: 'live',
     category: 'K-Culture · Community',
-    url: 'https://ajak-75.github.io/KOMI-Diary/',
+    url: 'https://komi.ajakstudio.com/',
     icon: './apps/komi-diary.png?v=3',
     icon2x: './apps/komi-diary-512.png?v=3',
     iconBg: 'transparent',
