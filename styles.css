@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("./fonts/cormorant-garamond-700.woff2") format("woff2");
+}
 /* Ajak Studio — 순백색 스튜디오 갤러리 톤
    Palette: #FFFFFF bg · #ECEDEF hairline · #0E0E10 ink · #5F6368 secondary · #9AA0A6 tertiary */
 
@@ -79,9 +86,10 @@ h1, h2, h3, p, dl, dd, dt { margin: 0; }
 }
 .brand-mark { width: 30px; height: 30px; border-radius: 9px; }
 .brand-name {
-  font-size: 16px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 23px; font-weight: 700; letter-spacing: -.01em; line-height: 1; white-space: nowrap;
 }
-.brand-name em { font-style: normal; font-weight: 400; color: var(--ink-2); }
+.brand-name em { font-style: normal; font-weight: 700; color: var(--ink); }
 
 .nav { display: flex; align-items: center; gap: 22px; }
 .nav-link {
