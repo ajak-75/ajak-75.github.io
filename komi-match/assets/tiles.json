@@ -1,0 +1,59 @@
+{
+ "version": 8,
+ "note": "v8 jewel jelly square water-droplet tiles: 6 vivid base + 4 royal lacquer special 384px RGBA WEBP; tile-gold is the bumblebee-hoodie Komi (flower-crown replaced, user-approved)",
+ "base": [
+  {
+   "id": "blue",
+   "file": "tile-blue.webp",
+   "color": "#1A5EE8"
+  },
+  {
+   "id": "pink",
+   "file": "tile-pink.webp",
+   "color": "#E91E79"
+  },
+  {
+   "id": "mint",
+   "file": "tile-mint.webp",
+   "color": "#00A89B"
+  },
+  {
+   "id": "purple",
+   "file": "tile-purple.webp",
+   "color": "#6E2EE0"
+  },
+  {
+   "id": "green",
+   "file": "tile-green.webp",
+   "color": "#43B82A"
+  },
+  {
+   "id": "gold",
+   "file": "tile-gold.webp",
+   "color": "#F59E0B",
+   "note": "bumblebee-hoodie Komi (v8)"
+  }
+ ],
+ "special": [
+  {
+   "id": "special-couple",
+   "file": "tile-special-couple.webp",
+   "kind": "bomb3"
+  },
+  {
+   "id": "special-rainbow",
+   "file": "tile-special-rainbow.webp",
+   "kind": "rainbow"
+  },
+  {
+   "id": "special-line-h",
+   "file": "tile-special-line-h.webp",
+   "kind": "lineH"
+  },
+  {
+   "id": "special-line-v",
+   "file": "tile-special-line-v.webp",
+   "kind": "lineV"
+  }
+ ]
+}
