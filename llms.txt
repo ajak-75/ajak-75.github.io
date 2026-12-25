@@ -1,0 +1,24 @@
+# Ajak Studio — Showcase
+
+> Ajak Showcase is the live shelf of Ajak Studio: the apps and games that are open to play right now — KOMI-Diary, KOMI & MOMO POP and KOMI & MOMO BUBBLE SHOOTER. Every one of them runs in the browser with nothing to install.
+
+- Showcase: https://ajak-75.github.io/
+- Official hub: https://ajakstudio.com/
+- Contact: ajakstudio.lab@gmail.com
+- X (Twitter): https://x.com/KCulture75
+
+## Live apps and games
+
+- [KOMI-Diary](https://komi.ajakstudio.com/) — KOMI's K-Culture Diary: a global community diary where Kemi share K-culture and everyday life — K-food, K-place, K-beauty — with Kemi matching, live translation, dancheong stickers and the MOMO Shop.
+- [KOMI & MOMO POP](https://ajak-75.github.io/komi-pop/) — one-stroke link-and-pop puzzle: connect three or more matching Komi & Momo glass beads to pop them, seven or more for a golden bomb; 20 rounds plus a 60-second endless mode.
+- [KOMI & MOMO BUBBLE SHOOTER](https://ajak-75.github.io/komi-momo-bubble-merge/) — aim-and-shoot bubble puzzle: shoot bubbles to match three or more of the same color, using wall bounces and bubble swaps across 20 stages with coins, bombs and rainbow rewards.
+
+## Studio
+
+- [Ajak Studio](https://ajakstudio.com/) — the official site: live apps and games, MOMO Shop, channels and contact.
+- MOMO Shop on Gumroad: https://kulture75.gumroad.com
+
+## Optional
+
+- Sitemap: https://ajak-75.github.io/sitemap.xml
+- Robots: https://ajak-75.github.io/robots.txt

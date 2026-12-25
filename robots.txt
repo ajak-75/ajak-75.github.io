@@ -1,4 +1,28 @@
+# Ajak Studio — Showcase — https://ajak-75.github.io
+# Open to search engines and AI answer engines.
+
 User-agent: *
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Yeti
 Allow: /
 
 Sitemap: https://ajak-75.github.io/sitemap.xml
