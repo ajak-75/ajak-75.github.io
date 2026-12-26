@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <title>ABI 미리보기</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #f4f2ee; }
+      iframe { border: 0; width: 100%; height: 100%; display: block; }
+      .empty { font-family: -apple-system, 'Noto Sans KR', sans-serif; padding: 28px; color: #655c53; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <iframe id="page" title="생성된 광고페이지 미리보기"></iframe>
+    <script>
+      (function () {
+        var raw = null;
+        try { raw = window.localStorage.getItem('abiceo.preview.html.v1'); } catch (e) {}
+        var html = '';
+        try { html = raw ? (JSON.parse(raw).html || '') : ''; } catch (e) {}
+        if (!html) {
+          document.body.innerHTML =
+            '<p class="empty">아직 만든 광고페이지가 없습니다.<br>ABI 체험판에서 가게 소개를 먼저 만들어 주세요.</p>';
+          return;
+        }
+        document.getElementById('page').setAttribute('srcdoc', html);
+      })();
+    </script>
+  </body>
+</html>
