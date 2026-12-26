@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" translate="no" class="notranslate">
   <head>
     <meta charset="utf-8" />
+    <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <title>ABI 미리보기</title>
@@ -19,12 +20,32 @@
         try { raw = window.localStorage.getItem('abiceo.preview.html.v1'); } catch (e) {}
         var html = '';
         try { html = raw ? (JSON.parse(raw).html || '') : ''; } catch (e) {}
+        // 생성된 광고페이지(iframe srcdoc)에도 자동 번역 금지 표시를 붙인다.
+        function lockTranslate(doc) {
+          doc = doc.replace(/<html\b([^>]*)>/i, function (whole, attrs) {
+            if (!/\btranslate=/i.test(attrs)) attrs += ' translate="no"';
+            if (/\bclass="[^"]*"/i.test(attrs)) {
+              if (!/\bnotranslate\b/i.test(attrs)) attrs = attrs.replace(/\bclass="([^"]*)"/i, 'class="$1 notranslate"');
+            } else if (/\bclass='[^']*'/i.test(attrs)) {
+              if (!/\bnotranslate\b/i.test(attrs)) attrs = attrs.replace(/\bclass='([^']*)'/i, "class='$1 notranslate'");
+            } else if (!/\bclass=/i.test(attrs)) {
+              attrs += ' class="notranslate"';
+            }
+            return '<html' + attrs + '>';
+          });
+          if (!/name=["']google["'][^>]*content=["']notranslate["']/i.test(doc)) {
+            doc = doc.replace(/<head\b[^>]*>/i, function (head) {
+              return head + '\n    <meta name="google" content="notranslate" />';
+            });
+          }
+          return doc;
+        }
         if (!html) {
           document.body.innerHTML =
-            '<p class="empty">아직 만든 광고페이지가 없습니다.<br>ABI 체험판에서 가게 소개를 먼저 만들어 주세요.</p>';
+            '<p class="empty">아직 만든 광고페이지가 없습니다.<br>ABI 체험판에서 광고페이지를 먼저 만들어 주세요.</p>';
           return;
         }
-        document.getElementById('page').setAttribute('srcdoc', html);
+        document.getElementById('page').setAttribute('srcdoc', lockTranslate(html));
       })();
     </script>
   </body>
