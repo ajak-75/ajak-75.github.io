@@ -127,6 +127,33 @@ window.AJAK_STUDIO_APPS = [
     }
   },
   {
+    id: 'komi-match',
+    name: 'KOMI & MOMO MATCH',
+    status: 'live',
+    category: 'Game · Match 3',
+    url: 'https://ajak-75.github.io/komi-match/',
+    icon: './apps/komi-match.png?v=1',
+    icon2x: './apps/komi-match-512.png?v=1',
+    iconBg: 'transparent',
+    desc: {
+      ko: '코미와 모모의 네모 보석 타일을 밀거나 두 번 탭해 바꿔 3개 이상 맞추는 매치 3 퍼즐. 10개 스테이지와 60초 타임어택, 5가지 색 타일에 4개 일렬 → 단청꽃 줄폭탄, 5개 일렬 → 왕관 코미(같은 색 모두 제거), ㄱ·ㄴ·T자 → 왕관 커플(3×3 폭발) 특수 타일이 터져요. 설치 없이 브라우저에서 바로, 최고 기록은 기기에 저장됩니다.',
+      en: 'A match-3 puzzle where you slide or double-tap Komi and Momo’s square jewel tiles to line up three or more. Ten stages plus a 60-second time attack, five tile colours, and special tiles: four in a row makes a Dancheong flower line bomb, five in a row a Crown Komi that clears every tile of that colour, and an L or T shape a Crown Couple with a 3×3 blast. No install — it runs in the browser, and your best record stays on your device.',
+      ja: 'コミとモモの四角い宝石タイルをスライドまたはダブルタップで入れ替え、3つ以上そろえるマッチ3パズル。10ステージと60秒タイムアタック、5色のタイルに、4つ並べば丹青花のライン爆弾、5つ並べばクラウン・コミ（同色をすべて消す）、L字・T字ならクラウン・カップル（3×3爆発）の特殊タイルが生まれます。インストール不要でブラウザですぐ遊べ、ベスト記録は端末に保存されます。',
+      zh: '滑动或双击交换科米与莫莫的方形宝石方块，三个以上同色连成一线即可消除的消消乐。10个关卡加60秒限时挑战，五种颜色方块，还有特殊方块：四个连成一线变成丹青花行炸弹，五个连成一线变成皇冠科米（清除同色全部方块），L形或T形则是皇冠情侣（3×3爆炸）。免安装，浏览器打开即玩，最高纪录保存在设备上。',
+      'zh-tw': '滑動或雙擊交換科米與莫莫的方形寶石方塊，三個以上同色連成一線即可消除的消消樂。10個關卡加60秒限時挑戰，五種顏色方塊，還有特殊方塊：四個連成一線變成丹青花直線炸彈，五個連成一線變成皇冠科米（清除同色全部方塊），L形或T形則是皇冠情侶（3×3爆炸）。免安裝，瀏覽器打開即玩，最高紀錄保存在裝置上。',
+      es: 'Un puzle de combinar tres: desliza o toca dos veces las fichas cuadradas de joya de Komi y Momo para alinear tres o más iguales. Diez niveles y un ataque contra reloj de 60 segundos, cinco colores de ficha y fichas especiales: cuatro en línea crean una bomba de línea flor Dancheong, cinco en línea una Komi coronada que quita todas las de ese color, y una forma en L o T una Pareja Coronada con explosión de 3×3. Sin instalar, en el navegador, y tu récord queda en tu dispositivo.',
+      fr: 'Un puzzle match-3 : faites glisser ou tapez deux fois les tuiles carrées en joyau de Komi et Momo pour aligner trois exemplaires ou plus. Dix niveaux et une attaque chrono de 60 secondes, cinq couleurs de tuile et des tuiles spéciales : quatre alignées créent une bombe ligne fleur Dancheong, cinq alignées une Komi couronnée qui efface toutes celles de sa couleur, et une forme en L ou T un Couple Couronné avec explosion 3×3. Sans installation, dans le navigateur, et votre record reste sur votre appareil.',
+      de: 'Ein Match-3-Puzzle: Schiebe oder tippe die quadratischen Juwelen-Steine von Komi und Momo doppelt, um drei oder mehr gleiche anzuordnen. Zehn Level plus ein 60-Sekunden-Zeitangriff, fünf Steinfarben und Spezialsteine: Vier in einer Reihe ergeben eine Dancheong-Blumen-Linienbombe, fünf eine gekrönte Komi, die alle Steine dieser Farbe räumt, und eine L- oder T-Form ein gekröntes Paar mit 3×3-Explosion. Ohne Installation im Browser, dein Rekord bleibt auf dem Gerät.',
+      pt: 'Um quebra-cabeça de combinar três: deslize ou toque duas vezes nas peças quadradas de joia da Komi e do Momo para alinhar três ou mais iguais. Dez fases e um desafio contra o relógio de 60 segundos, cinco cores de peça e peças especiais: quatro em linha criam uma bomba de linha flor Dancheong, cinco em linha uma Komi coroada que limpa todas daquela cor, e um formato em L ou T um Casal Coroado com explosão 3×3. Sem instalar, no navegador, e o seu recorde fica no aparelho.',
+      it: 'Un puzzle match-3: fai scorrere o tocca due volte le tessere quadrate di gemma di Komi e Momo per allineare tre o più uguali. Dieci livelli e un attacco a tempo di 60 secondi, cinque colori di tessera e tessere speciali: quattro in fila creano una bomba di linea fiore Dancheong, cinque in fila una Komi incoronata che elimina tutte quelle del colore, e una forma a L o T una Coppia Incoronata con esplosione 3×3. Senza installare, nel browser, e il record resta sul tuo dispositivo.',
+      ru: 'Головоломка «три в ряд»: сдвигайте или дважды коснитесь квадратных кристальных фишек Коми и Момо, чтобы составить три или больше одинаковых. Десять этапов и 60-секундный режим на время, пять цветов фишек и особые фишки: четыре в ряд дают цветочную линейную бомбу Данчхон, пять в ряд — Корону Коми, убирающую все фишки этого цвета, а форма буквой Г или Т — Коронованную пару со взрывом 3×3. Без установки, в браузере, рекорд хранится на устройстве.',
+      id: 'Puzzle match-3: geser atau ketuk dua kali ubin permata persegi Komi dan Momo untuk menyusun tiga atau lebih yang sama. Sepuluh tahap plus serangan waktu 60 detik, lima warna ubin, dan ubin khusus: empat sebaris menjadi bom garis bunga Dancheong, lima sebaris menjadi Komi bermahkota yang menghapus semua warna itu, dan bentuk L atau T menjadi Pasangan Bermahkota dengan ledakan 3×3. Tanpa instal, langsung di browser, rekor tersimpan di perangkat.',
+      vi: 'Game ghép ba: trượt hoặc chạm hai lần viên ngọc vuông của Komi và Momo để xếp ba viên cùng loại trở lên. Mười màn và chế độ tính giờ 60 giây, năm màu ô và ô đặc biệt: bốn viên thẳng hàng tạo bom hàng hoa Dancheong, năm viên tạo Komi vương miện xóa tất cả ô cùng màu, còn hình chữ L hoặc T tạo Cặp đôi vương miện nổ 3×3. Không cần cài, chơi ngay trên trình duyệt, kỷ lục lưu trên thiết bị.',
+      th: 'เกมแมตช์ 3 เลื่อนหรือแตะสองครั้งที่แผ่นอัญมณีสี่เหลี่ยมของโคมิและโมโม่เพื่อเรียงให้ครบสามขึ้นไป มี 10 ด่านและโหมดจับเวลา 60 วินาที ห้าสี และแผ่นพิเศษ: เรียงสี่จะได้ระเบิดแถวดอกดันชอง เรียงห้าจะได้โคมิสวมมงกุฎล้างสีเดียวกันทั้งหมด ส่วนรูปตัว L หรือ T จะได้คู่สวมมงกุฎระเบิด 3×3 ไม่ต้องติดตั้ง เล่นในเบราว์เซอร์ได้เลย สถิติเก็บไว้ในเครื่อง',
+      ar: 'لغز مطابقة الثلاثة: حرّك أو انقر مرتين على بلاطات الجواهر المربعة لكومي ومومو لتجمع ثلاث بلاطات متشابهة أو أكثر. عشرة مراحل وسباق زمني ٦٠ ثانية، وخمسة ألوان، وبلاطات خاصة: أربع في صف تصنع قنبلة خط زهرة الدانتشونغ، وخمس في صف تصنع كومي المتوَّجة التي تمسح كل بلاطات اللون، وشكل L أو T يصنع الزوجين المتوَّجين مع انفجار ٣×٣. بلا تثبيت، في المتصفح، وأفضل نتيجة تبقى على جهازك.'
+    }
+  },
+  {
     id: 'snap-rate',
     name: 'SnapRate',
     status: 'building',

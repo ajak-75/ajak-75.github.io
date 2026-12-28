@@ -22,7 +22,7 @@
 
   var APPS = window.AJAK_STUDIO_APPS || [];
   var BUILTIN = window.AJAK_STUDIO_I18N || {};
-  var CACHE_VER = '7';                      /* v7: 라이브 3개 · MOMO ADVENTURE RUN 제작 중 전환(문구 사전 갱신) */
+  var CACHE_VER = '8';                      /* v8: 라이브 4개 — KOMI & MOMO MATCH 공개(문구·소개 캐시 갱신) */
   var SOON_SLOTS = 0;                       /* 쇼케이스 끝에 놓는 '준비 중' 카드 수 — 이제 제작 중 앱 카드 5장이 그 자리를 대신한다 */
 
   var LANGS = [

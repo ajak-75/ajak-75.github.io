@@ -1,6 +1,6 @@
 {
- "version": 8,
- "note": "v8 jewel jelly square water-droplet tiles: 6 vivid base + 4 royal lacquer special 384px RGBA WEBP; tile-gold is the bumblebee-hoodie Komi (flower-crown replaced, user-approved)",
+ "version": 9,
+ "note": "v9 (2026-12-28): special-couple tile replaced with the hanbok couple (ikseongwan+blue gonryongpo Momo & jokduri+pink hanbok Komi, same characters as the v3 hanbok app icon), horizontally centered inside the ruby jewel jelly droplet at 100% character size (crop window shifted 21px left, no scaling); other 9 tiles unchanged from v8",
  "base": [
   {
    "id": "blue",
@@ -38,7 +38,8 @@
   {
    "id": "special-couple",
    "file": "tile-special-couple.webp",
-   "kind": "bomb3"
+   "kind": "bomb3",
+   "note": "hanbok couple (v9) — centered, 100% size"
   },
   {
    "id": "special-rainbow",

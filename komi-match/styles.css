@@ -151,12 +151,24 @@ button:focus-visible {
 .brand {
   grid-column: 1 / 2;
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-3);
   letter-spacing: .02em;
   white-space: nowrap;
   text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+}
+/* v10: 타이틀 상단 브랜드 옆 작은 3D 앱 아이콘 포인트 (레이아웃 높이 변화 0) */
+.brand-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: block;
+  flex: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .55));
 }
 .topbar .brand { grid-column: 1 / 3; }
 .topbar .icon-btn { grid-column: 3 / 4; }
@@ -541,34 +553,10 @@ button:focus-visible {
               0 0 40px 10px rgba(255, 196, 224, .42), 0 0 62px 16px rgba(255, 232, 176, .40),
               0 0 86px 24px rgba(170, 214, 255, .22), 0 18px 38px rgba(0, 0, 0, .55);
 }
-.board.shake-1 { animation: boardHit1 .34s cubic-bezier(.2, .85, .3, 1); }
-.board.shake-2 { animation: boardHit2 .38s cubic-bezier(.2, .85, .3, 1); }
-.board.shake-3 { animation: boardHit3 .42s cubic-bezier(.2, .85, .3, 1); }
-/* v3.1 묵직한 타격 반동: 1.028→1.0 순간 스케일 펀치 + 등급별 5px / 7px / 9px 쉐이크 */
-@keyframes boardHit1 {
-  0% { transform: translate(0, 0) scale(1.028); }
-  16% { transform: translate(-5px, 2px) rotate(-.4deg) scale(1.02); }
-  36% { transform: translate(4px, -2px) rotate(.28deg) scale(1.008); }
-  58% { transform: translate(-2.4px, 1.2px) rotate(-.12deg) scale(1.002); }
-  78% { transform: translate(1.3px, -.6px) scale(1); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-@keyframes boardHit2 {
-  0% { transform: translate(0, 0) scale(1.028); }
-  14% { transform: translate(-7px, 3px) rotate(-.55deg) scale(1.02); }
-  32% { transform: translate(5.5px, -2.8px) rotate(.4deg) scale(1.008); }
-  52% { transform: translate(-3.4px, 1.8px) rotate(-.2deg) scale(1.002); }
-  72% { transform: translate(1.8px, -.9px) scale(1); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-@keyframes boardHit3 {
-  0% { transform: translate(0, 0) scale(1.028); }
-  13% { transform: translate(-9px, 4px) rotate(-.7deg) scale(1.022); }
-  30% { transform: translate(7px, -3.6px) rotate(.5deg) scale(1.01); }
-  50% { transform: translate(-4.4px, 2.2px) rotate(-.25deg) scale(1.003); }
-  70% { transform: translate(2.4px, -1.2px) scale(1); }
-  100% { transform: translate(0, 0) scale(1); }
-}
+/* v10: 보드 반동(boardHit1/2/3)은 game.js SHAKE_KF + WAAPI(boardEl.animate)로 이동.
+   .board.shake-1/2/3 클래스는 상태 표시(QA·디버그)용 마커만 남기고 CSS 애니메이션은 두지 않는다
+   → 클래스 토글을 위한 void offsetWidth 강제 동기 리플로우와 CSS/WAAPI 이중 애니메이션이 모두 사라진다. */
+.board.shake-1, .board.shake-2, .board.shake-3 { animation: none; }
 
 .slots, .tiles { position: absolute; inset: 0; }
 /* v4: 어둠 속 음각 슬롯 — 유리 타일이 꽂혀 있는 보석함 홈 */
@@ -592,6 +580,8 @@ button:focus-visible {
 }
 .tile.nt { transition: none !important; }
 .tile.drop { transition: transform .2s var(--spring); }
+/* v10: 낙하 WAAPI 애니메이션 중에는 CSS transition 을 끊어 이중 애니메이션을 막는다 */
+.tile.anim { transition: none !important; }
 .tile.enter img { animation: enterImg .36s var(--spring) both; animation-delay: var(--d, 0ms); }
 @keyframes enterImg {
   0% { transform: scale(.62) rotate(-5deg); opacity: 0; }
@@ -645,7 +635,8 @@ button:focus-visible {
 
 .tile.pop { z-index: 6; pointer-events: none; }
 /* v5: filter(brightness/saturate/drop-shadow) 애니메이션 전면 제거 — transform·opacity 만(GPU 합성) */
-.tile.pop img { animation: popImg .22s var(--ease-out) forwards; will-change: transform, opacity; }
+/* v10: pop 0.22s→0.18s — POP_MS(180)와 일치시켜 애니메이션 끝과 동시에 타일 제거·낙하 시작(빈 프레임 0) */
+.tile.pop img { animation: popImg .18s var(--ease-out) forwards; will-change: transform, opacity; }
 @keyframes popImg {
   0% { transform: scale(1); opacity: 1; }
   35% { transform: scale(1.22); opacity: 1; }
@@ -660,7 +651,7 @@ button:focus-visible {
   pointer-events: none;
   background: radial-gradient(circle at 50% 50%, rgba(255, 251, 240, .95) 0%, rgba(255, 238, 204, .62) 38%, rgba(255, 255, 255, .18) 66%, rgba(255, 255, 255, 0) 82%);
   opacity: 0;
-  animation: popFlash .22s var(--ease-out) forwards;
+  animation: popFlash .18s var(--ease-out) forwards;
   will-change: opacity;
 }
 @keyframes popFlash {

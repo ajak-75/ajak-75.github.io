@@ -1,7 +1,7 @@
 /* Ajak Studio — sw.js
    셸(HTML·CSS·JS·아이콘)을 캐시해 두고, 문서는 네트워크 우선(실패 시 캐시)으로 연다.
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v76';
+const VER = 'ajak-studio-v77';
 const SHELL = [
   './',
   './index.html',
@@ -29,7 +29,9 @@ const SHELL = [
   './apps/snap-rate.png?v=2',
   './apps/snap-rate-512.png?v=2',
   './apps/kiddo-gallery.png?v=3',
-  './apps/kiddo-gallery-512.png?v=3'
+  './apps/kiddo-gallery-512.png?v=3',
+  './apps/komi-match.png?v=1',
+  './apps/komi-match-512.png?v=1'
 ];
 
 self.addEventListener('install', (e) => {

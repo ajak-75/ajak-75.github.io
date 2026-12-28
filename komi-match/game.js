@@ -27,7 +27,9 @@
   // v9 조합 B 5색: 파랑·핑크·민트(빨간베레)·보라·꿀벌골드 — 골프 모모(4)는 휴면(이미지 파일은 보존)
   // 보드 생성·낙하·셔플·목표는 이 5색만 사용한다 (randInt(5) 금지 — 4가 섞이고 5가 빠진다)
   var ACTIVE_COLORS = [0, 1, 2, 3, 5];
-  var SWAP_MS = 140, POP_MS = 215, DROP_MS = 205;
+  // v10: pop 215→180ms (CSS popImg/popFlash .18s 와 일치) · DROP_MS 200ms (--spring) — pop 종료와 동시에 낙하 시작(빈 프레임 0)
+  var SWAP_MS = 140, POP_MS = 180, DROP_MS = 200;
+  var DROP_EASE = 'cubic-bezier(.34, 1.32, .64, 1)';   // = styles.css --spring
 
   // 0 파란후드 모모 · 1 핑크리본 코미 · 2 빨간베레 모모 · 3 보라선글라스 코미 · 4 골프 모모(휴면) · 5 꿀벌후드 코미
   var IMG = [
@@ -76,6 +78,8 @@
 
   var prefersReduced = false;
   try { prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { prefersReduced = false; }
+  // v10: 낙하를 WAAPI(el.animate)로 모든 타일(기존+신규) 동시 출발 → 2중 rAF 빈 틈·타일 간 출발 시차 제거
+  var CAN_WAAPI = !prefersReduced && typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
 
   // ─────────────────────────────────────────── v3.1 haptic (navigator.vibrate 안전 래퍼)
   // 미지원 기기·prefers-reduced-motion 에서는 조용히 스킵. 소리(음소거)와 분리되어 소리를 꺼도 진동은 살아 있다.
@@ -450,7 +454,10 @@
     fxKick();
   }
   // v3: 방사형 유리 금(crack) — 히트스톱 순간 타일 위로 흰 금이 번쩍 갈라진다
-  function addCrack(x, y, size, hold) {
+  // v10: 금 모양 4종을 미리 스프라이트 캔버스로 구워두고(회전·반전으로 8가지 느낌) 깨질 때는 골라서 drawImage 만
+  //      → 깨지는 순간 프레임의 캔버스 생성·선 20여 가닥 × 2패스 드로잉 비용 제거
+  var crackSet = null, crackSetSize = 0;
+  function makeCrackLines(size) {
     var lines = [];
     var n = 5 + (Math.random() < 0.55 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0);
     var a0 = rand(0, Math.PI * 2);
@@ -476,7 +483,55 @@
           [bx + Math.cos(ba) * bl, by + Math.sin(ba) * bl]]);
       }
     }
-    fx.cracks.push({ x: x, y: y, size: size, lines: lines, t0: performance.now(), flash: Math.max(0, hold || 0), dur: Math.max(0, hold || 0) + 300 });
+    return lines;
+  }
+  function ensureCrackSprites(size) {
+    if (crackSet && Math.abs(crackSetSize - size) < 0.01) return crackSet;
+    crackSet = [];
+    crackSetSize = size;
+    try {
+      var lwO = Math.max(3.2, size * 0.125), lwI = Math.max(1.7, size * 0.055);
+      fx.crackLw = [lwO, lwI];
+      var half = Math.ceil(size * 1.10) + 6;
+      var cdpr = Math.min(2, window.devicePixelRatio || 1);
+      for (var v = 0; v < 4; v++) {
+        var lines = makeCrackLines(size);
+        var cv = document.createElement('canvas');
+        cv.width = cv.height = Math.ceil(half * 2 * cdpr);
+        var c2 = cv.getContext('2d');
+        c2.setTransform(cdpr, 0, 0, cdpr, 0, 0);
+        c2.translate(half, half);
+        c2.lineCap = 'round'; c2.lineJoin = 'round';
+        c2.globalCompositeOperation = 'lighter';
+        for (var pass = 0; pass < 2; pass++) {
+          c2.strokeStyle = pass === 0 ? 'rgba(255,248,230,0.56)' : 'rgba(255,255,255,1)';
+          c2.lineWidth = pass === 0 ? lwO : lwI;
+          for (var li = 0; li < lines.length; li++) {
+            var pts = lines[li];
+            c2.beginPath();
+            c2.moveTo(pts[0][0], pts[0][1]);
+            for (var lj = 1; lj < pts.length; lj++) c2.lineTo(pts[lj][0], pts[lj][1]);
+            c2.stroke();
+          }
+        }
+        c2.fillStyle = 'rgba(255,255,255,1)';
+        c2.beginPath(); c2.arc(0, 0, Math.max(2.1, size * 0.072), 0, Math.PI * 2); c2.fill();
+        crackSet.push({ cv: cv, half: half });
+      }
+    } catch (e) { crackSet = []; }
+    return crackSet;
+  }
+  function warmFxSprites() {
+    try { getFlashSprite(); if (metrics && metrics.size) ensureCrackSprites(metrics.size * 0.96); } catch (e) { }
+  }
+  function addCrack(x, y, size, hold) {
+    var set = ensureCrackSprites(size);
+    var v = set.length ? set[Math.floor(Math.random() * set.length)] : null;
+    fx.cracks.push({
+      x: x, y: y, size: size, lines: null, t0: performance.now(), flash: Math.max(0, hold || 0), dur: Math.max(0, hold || 0) + 300,
+      sprite: v ? v.cv : null, half: v ? v.half : 0,
+      rot: (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() < 0.5 ? 0.35 : 0), flip: Math.random() < 0.5
+    });
     fxKick();
   }
   function addBeam(item, ctr) {
@@ -496,12 +551,9 @@
     if (typeof p.px === 'number') {
       var dx = p.x - p.px, dy = p.y - p.py;
       if (dx * dx + dy * dy > 0.4) {
+        // v10: 매 프레임 createLinearGradient 대신 단색 잔상 (같은 꼬리, 그라디언트 할당 0)
         ctx.globalCompositeOperation = 'lighter';
-        var tg = ctx.createLinearGradient(p.px, p.py, p.x, p.y);
-        tg.addColorStop(0, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0)');
-        tg.addColorStop(0.55, 'rgba(' + Math.min(255, c[0] + 60) + ',' + Math.min(255, c[1] + 60) + ',' + Math.min(255, c[2] + 60) + ',' + (0.30 * fade).toFixed(3) + ')');
-        tg.addColorStop(1, 'rgba(255,248,232,' + (0.66 * fade).toFixed(3) + ')');
-        ctx.strokeStyle = tg;
+        ctx.strokeStyle = 'rgba(255,246,228,' + (0.34 * fade).toFixed(3) + ')';
         ctx.lineCap = 'round';
         ctx.lineWidth = w * 0.66;
         ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
@@ -542,6 +594,43 @@
     ctx.restore();
   }
   // v4: 크리스탈 플래시 — 순백+프리즘 코어 방사형 섬광 (더 넓고 맑게, 150ms 페이드). 어두운 옻칠 위에서 찬란하게 폭발
+  // v10: 크리스탈 플래시 스프라이트 — 헤일로·프리즘 코어·순백 코어(라디얼 그라디언트 3층)를 첫 사용 시 한 번만 256px 캔버스에 굽고
+  //      매 프레임·매 플래시는 drawImage 한 번(가산 합성)으로 대체 → 첫 프레임 그라디언트 생성·큰 영역 재채색 비용 절감
+  var flashSprite = null, flashSpriteBuilt = false;
+  function getFlashSprite() {
+    if (flashSpriteBuilt) return flashSprite;
+    flashSpriteBuilt = true;
+    try {
+      var S = 256, cv = document.createElement('canvas');
+      cv.width = cv.height = S;
+      var c = cv.getContext('2d');
+      var cx = S / 2, cy = S / 2, haloR = S / 2, R = haloR / 1.72;
+      c.globalCompositeOperation = 'lighter';
+      var halo = c.createRadialGradient(cx, cy, 0, cx, cy, haloR);
+      halo.addColorStop(0, 'rgba(255,250,236,0.84)');
+      halo.addColorStop(0.30, 'rgba(255,236,190,0.50)');
+      halo.addColorStop(0.56, 'rgba(255,214,150,0.20)');
+      halo.addColorStop(0.80, 'rgba(255,190,160,0.07)');
+      halo.addColorStop(1, 'rgba(255,190,150,0)');
+      c.fillStyle = halo; c.beginPath(); c.arc(cx, cy, haloR, 0, Math.PI * 2); c.fill();
+      var pc = c.createRadialGradient(cx, cy, 0, cx, cy, R);
+      pc.addColorStop(0, 'rgba(255,255,255,0.86)');
+      pc.addColorStop(0.30, 'rgba(255,253,246,0.76)');
+      pc.addColorStop(0.52, 'rgba(255,232,198,0.38)');
+      pc.addColorStop(0.70, 'rgba(255,168,214,0.22)');
+      pc.addColorStop(0.86, 'rgba(150,214,255,0.16)');
+      pc.addColorStop(1, 'rgba(170,150,255,0)');
+      c.fillStyle = pc; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+      c.globalCompositeOperation = 'source-over';
+      var core = c.createRadialGradient(cx, cy, 0, cx, cy, R * 0.52);
+      core.addColorStop(0, 'rgba(255,255,255,0.88)');
+      core.addColorStop(0.5, 'rgba(255,253,246,0.66)');
+      core.addColorStop(1, 'rgba(255,244,214,0)');
+      c.fillStyle = core; c.beginPath(); c.arc(cx, cy, R * 0.52, 0, Math.PI * 2); c.fill();
+      flashSprite = cv;
+    } catch (e) { flashSprite = null; }
+    return flashSprite;
+  }
   function drawFlash(ctx, f, ts) {
     var k = (ts - f.t0) / f.dur;
     if (k < 0 || k >= 1) return false;
@@ -549,37 +638,16 @@
     var R = f.r * (1.24 + 0.66 * k) * f.pw;
     ctx.save();
     ctx.translate(f.x, f.y);
-    // ① 샴페인 골드 헤일로 — 가산 합성으로 어둠을 뚫고 넓게 번지는 빛 (v5: 알파를 살짝 부드럽게)
     ctx.globalCompositeOperation = 'lighter';
-    var halo = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.72);
-    halo.addColorStop(0, 'rgba(255,250,236,' + (0.84 * fade).toFixed(3) + ')');
-    halo.addColorStop(0.30, 'rgba(255,236,190,' + (0.50 * fade).toFixed(3) + ')');
-    halo.addColorStop(0.56, 'rgba(255,214,150,' + (0.20 * fade).toFixed(3) + ')');
-    halo.addColorStop(0.80, 'rgba(255,190,160,' + (0.07 * fade).toFixed(3) + ')');
-    halo.addColorStop(1, 'rgba(255,190,150,0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath(); ctx.arc(0, 0, R * 1.72, 0, Math.PI * 2); ctx.fill();
-    // ② 프리즘 코어 — 순백 중심에서 핑크·시안·라벤더 색분산으로 퍼지는 방사형 코어
-    var pc = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-    pc.addColorStop(0, 'rgba(255,255,255,' + (0.86 * fade).toFixed(3) + ')');
-    pc.addColorStop(0.30, 'rgba(255,253,246,' + (0.76 * fade).toFixed(3) + ')');
-    pc.addColorStop(0.52, 'rgba(255,232,198,' + (0.38 * fade).toFixed(3) + ')');
-    pc.addColorStop(0.70, 'rgba(255,168,214,' + (0.22 * fade).toFixed(3) + ')');
-    pc.addColorStop(0.86, 'rgba(150,214,255,' + (0.16 * fade).toFixed(3) + ')');
-    pc.addColorStop(1, 'rgba(170,150,255,0)');
-    ctx.fillStyle = pc;
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
-    // ③ 순백 코어 (source-over 로 한 겹 더 — 중심을 순백으로 눌러준다)
-    ctx.globalCompositeOperation = 'source-over';
-    var core = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.52);
-    core.addColorStop(0, 'rgba(255,255,255,' + (0.88 * fade).toFixed(3) + ')');
-    core.addColorStop(0.5, 'rgba(255,253,246,' + (0.66 * fade).toFixed(3) + ')');
-    core.addColorStop(1, 'rgba(255,244,214,0)');
-    ctx.fillStyle = core;
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.52, 0, Math.PI * 2); ctx.fill();
+    var spr = getFlashSprite();
+    if (spr) {
+      var haloR = R * 1.72;
+      ctx.globalAlpha = fade;
+      ctx.drawImage(spr, -haloR, -haloR, haloR * 2, haloR * 2);
+      ctx.globalAlpha = 1;
+    }
     // ④ 방사형 광선 — 4갈래 긴 십자 + 대각 + 8갈래 짧은 프리즘 광선 (글로우 → 순백 코어)
     ctx.lineCap = 'round';
-    ctx.globalCompositeOperation = 'lighter';
     var L = R * (1.30 + 0.46 * k);
     var rays = [];
     for (var ri = 0; ri < 8; ri++) {
@@ -620,15 +688,15 @@
     ctx.fill();
     ctx.restore();
   }
-  // v3: 유리 금 — 히트스톱 순간 1.0 → 이후 190ms 동안 부드럽게 사라짐
+  // v3: 유리 금 — 히트스톱 순간 1.0 → 이후 190ms 동안 부드럽게 사라짐 (v10: 스프라이트 drawImage)
   function drawCrack(ctx, cr, ts) {
     var el = ts - cr.t0;
     if (el >= cr.dur) return false;
     var a = el <= cr.flash ? 1 : Math.max(0, 1 - (el - cr.flash) / (cr.dur - cr.flash));
-    ctx.save();
-    ctx.translate(cr.x, cr.y);
-    // 중심 유리 파열 플래시 (v4: 어두운 옻칠 위에서 학하게 벗어나도록 강화)
+    // 중심 유리 파열 플래시 (초기 26ms 한 번만)
     if (el <= cr.flash + 26) {
+      ctx.save();
+      ctx.translate(cr.x, cr.y);
       var fk = 1 - Math.min(1, el / (cr.flash + 26));
       var rg = ctx.createRadialGradient(0, 0, 0, 0, 0, cr.size * 0.72);
       rg.addColorStop(0, 'rgba(255,255,255,' + (0.54 * fk).toFixed(3) + ')');
@@ -636,29 +704,20 @@
       rg.addColorStop(1, 'rgba(255,248,225,0)');
       ctx.fillStyle = rg;
       ctx.beginPath(); ctx.arc(0, 0, cr.size * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // v4: 가산 합성으로 유리 금이 어둠 속에서 빛줄기처럼 빛난다
-    ctx.globalCompositeOperation = 'lighter';
-    // v3.1: 유리 금 선 두께 보강 (바깥 글로우 → 안쪽 선명한 금)
-    var lwOuter = Math.max(3.2, cr.size * 0.125), lwInner = Math.max(1.7, cr.size * 0.055);
-    fx.crackLw = [lwOuter, lwInner];
-    for (var pass = 0; pass < 2; pass++) {
-      ctx.strokeStyle = pass === 0 ? 'rgba(255,248,230,' + (0.56 * a).toFixed(3) + ')' : 'rgba(255,255,255,' + (1 * a).toFixed(3) + ')';
-      ctx.lineWidth = pass === 0 ? lwOuter : lwInner;
-      for (var i = 0; i < cr.lines.length; i++) {
-        var pts = cr.lines[i];
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (var j = 1; j < pts.length; j++) ctx.lineTo(pts[j][0], pts[j][1]);
-        ctx.stroke();
-      }
+    if (cr.sprite) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a;
+      ctx.translate(cr.x, cr.y);
+      if (cr.rot) ctx.rotate(cr.rot);
+      if (cr.flip) ctx.scale(-1, 1);
+      ctx.drawImage(cr.sprite, -cr.half, -cr.half, cr.half * 2, cr.half * 2);
+      ctx.restore();
+      return true;
     }
-    // 쨍 — 중심점
-    ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(0, 0, Math.max(2.1, cr.size * 0.072), 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    return true;
+    return true;   // 스프라이트 생성 실패 시 중심 섬광만
   }
   function drawSpark(ctx, p, life) {
     var fade = Math.min(1, life * 1.9);
@@ -818,16 +877,45 @@
   function clearFx() { fx.parts.length = 0; fx.beams.length = 0; fx.rings.length = 0; fx.cracks.length = 0; fx.flashes.length = 0; if (fx.ctx) fx.ctx.clearRect(0, 0, fx.W, fx.H); }
 
   // ─────────────────────────────────────────── tiles & board rendering
-  function makeTile(color, special) {
-    var tile = { id: tileSeq++, color: (special === 'rainbow' ? -1 : color), special: special || null, el: null, r: 0, c: 0, _bornT: 0, _shufT: 0 };
-    var el = document.createElement('div');
+  // v10: 타일 DOM 노드 풀 — 깨진 타일의 div/img 를 버리지 않고 재사용(새 <img> 생성·디코드 히치 0)
+  var tilePool = [];
+  var TILE_POOL_MAX = 56;
+  function acquireTileEl() {
+    var el = tilePool.length ? tilePool.pop() : null;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'tile';
+      var img = document.createElement('img');
+      img.alt = '';
+      img.draggable = false;
+      el.appendChild(img);
+      return el;
+    }
     el.className = 'tile';
-    var img = document.createElement('img');
-    img.alt = '';
-    img.draggable = false;
-    img.src = srcFor(tile);
-    el.appendChild(img);
-    tile.el = el;
+    el.style.cssText = '';
+    var im = el.firstChild;
+    if (im && im.style) im.style.cssText = '';
+    return el;
+  }
+  function recycleTileEl(el) {
+    if (!el) return;
+    if (el.parentNode) el.parentNode.removeChild(el);
+    el.className = 'tile';
+    el.style.cssText = '';
+    if (tilePool.length < TILE_POOL_MAX) tilePool.push(el);
+  }
+  function recycleBoardEls() {
+    var kids = tilesEl.children;
+    for (var i = kids.length - 1; i >= 0; i--) recycleTileEl(kids[i]);
+  }
+  function setTileImg(tile) {
+    var src = srcFor(tile);
+    var img = tile.el.firstChild;
+    if (img && img.getAttribute('src') !== src) img.src = src;
+  }
+  function makeTile(color, special) {
+    var tile = { id: tileSeq++, color: (special === 'rainbow' ? -1 : color), special: special || null, el: acquireTileEl(), r: 0, c: 0, _bornT: 0, _shufT: 0 };
+    setTileImg(tile);
     return tile;
   }
 
@@ -880,7 +968,8 @@
         for (var k = 0; k < nts.length; k++) nts[k].classList.remove('nt');
       });
     }
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    // v10: fx 캔버스는 가벼움 우선 — dpr 상한 2→1.5 (글루 파티클·플래시는 충분히 선명하고 필레이트 44% 절감)
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
     fxCanvas.width = Math.round(W * dpr);
     fxCanvas.height = Math.round(W * dpr);
     fx.ctx = fxCanvas.getContext('2d');
@@ -895,7 +984,7 @@
   }
 
   function buildBoard() {
-    tilesEl.innerHTML = '';
+    recycleBoardEls();
     clearFx();
     board = [];
     for (var r = 0; r < ROWS; r++) {
@@ -1094,39 +1183,65 @@
   }
   function goalsSatisfied() { return game.goals.length > 0 && game.goals.every(function (g) { return g.got >= g.need; }); }
 
+  // v10: HUD 증분 갱신 — 매 clear 마다 목표 칩 innerHTML/img 를 재생성하지 않고(레이아웃·디코드 스래싱 제거)
+  // 같은 구성(스테이지·목표 색/개수)이면 기존 노드의 숫자·클래스만 바꾼다.
+  var hudSig = '', hudGoalRefs = [], hudCache = {};
+  function setTxt(el, s) { if (el && el.textContent !== s) el.textContent = s; }
   function updateHUD() {
     if (!game || !game.mode) return;
     if (game.mode === 'stage') {
-      playTitleEl.textContent = t('stageOf', { n: game.stage, total: 10 });
-      hudGoalLabel.textContent = t('goal');
-      hudScoreLabel.textContent = t('score');
-      hudScoreEl.textContent = fmt(game.score);
-      goalsEl.innerHTML = '';
-      for (var i = 0; i < game.goals.length; i++) {
-        var g = game.goals[i];
-        var done = g.got >= g.need;
-        var chip = document.createElement('div');
-        chip.className = 'goal' + (done ? ' is-done' : '');
-        var img = document.createElement('img');
-        img.src = (g.color === 'flower') ? IMG_LINE_H : IMG[g.color];
-        img.alt = (g.color === 'flower') ? t('flowerGoal') : T_.tileNames[g.color];
-        var num = document.createElement('span');
-        num.className = 'goal-num';
-        num.innerHTML = '<b>' + Math.min(g.got, g.need) + '</b><span>/' + g.need + '</span>';
-        chip.appendChild(img); chip.appendChild(num);
-        if (done) { var ck = document.createElement('span'); ck.className = 'goal-check'; ck.innerHTML = ICONS.check; chip.appendChild(ck); }
-        goalsEl.appendChild(chip);
+      setTxt(playTitleEl, t('stageOf', { n: game.stage, total: 10 }));
+      setTxt(hudGoalLabel, t('goal'));
+      setTxt(hudScoreLabel, t('score'));
+      setTxt(hudScoreEl, fmt(game.score));
+      var sig = game.stage + '|' + game.goals.map(function (g) { return g.color + ':' + g.need; }).join(',');
+      if (sig !== hudSig) {
+        hudSig = sig;
+        goalsEl.innerHTML = '';
+        hudGoalRefs = [];
+        for (var i = 0; i < game.goals.length; i++) {
+          var gc = game.goals[i];
+          var chip = document.createElement('div');
+          chip.className = 'goal';
+          var img = document.createElement('img');
+          img.src = (gc.color === 'flower') ? IMG_LINE_H : IMG[gc.color];
+          img.alt = (gc.color === 'flower') ? t('flowerGoal') : T_.tileNames[gc.color];
+          var num = document.createElement('span');
+          num.className = 'goal-num';
+          var numB = document.createElement('b');
+          var numS = document.createElement('span');
+          numS.textContent = '/' + gc.need;
+          num.appendChild(numB); num.appendChild(numS);
+          var ck = document.createElement('span');
+          ck.className = 'goal-check'; ck.innerHTML = ICONS.check;
+          chip.appendChild(img); chip.appendChild(num); chip.appendChild(ck);
+          goalsEl.appendChild(chip);
+          hudGoalRefs.push({ chip: chip, b: numB, ck: ck });
+        }
       }
-      hudBigEl.textContent = String(game.moves);
-      hudBigLabel.textContent = t('movesLeft');
-      hudCountEl.classList.toggle('is-low', game.moves <= 5);
+      for (var j = 0; j < game.goals.length && j < hudGoalRefs.length; j++) {
+        var g = game.goals[j], ref = hudGoalRefs[j];
+        var done = g.got >= g.need;
+        setTxt(ref.b, String(Math.min(g.got, g.need)));
+        if (ref.chip.classList.contains('is-done') !== done) ref.chip.classList.toggle('is-done', done);
+        if (ref.ck) ref.ck.style.display = done ? '' : 'none';
+      }
+      setTxt(hudBigEl, String(game.moves));
+      setTxt(hudBigLabel, t('movesLeft'));
+      var low = game.moves <= 5;
+      if (hudCountEl.classList.contains('is-low') !== low) hudCountEl.classList.toggle('is-low', low);
     } else {
-      playTitleEl.textContent = t('timeAttack');
-      hudGoalLabel.textContent = t('score');
-      hudScoreLabel.textContent = t('best');
-      hudScoreEl.textContent = fmt(Math.max(bestTime, game.score));
-      goalsEl.innerHTML = '<b class="hud-score-big">' + fmt(game.score) + '</b>';
-      hudBigLabel.textContent = t('seconds');
+      setTxt(playTitleEl, t('timeAttack'));
+      setTxt(hudGoalLabel, t('score'));
+      setTxt(hudScoreLabel, t('best'));
+      setTxt(hudScoreEl, fmt(Math.max(bestTime, game.score)));
+      var tSig = 'time:' + game.score;
+      if (hudSig !== tSig) {
+        hudSig = tSig;
+        goalsEl.innerHTML = '<b class="hud-score-big">' + fmt(game.score) + '</b>';
+        hudGoalRefs = [];
+      }
+      setTxt(hudBigLabel, t('seconds'));
       updateHUDTime();
     }
   }
@@ -1152,6 +1267,8 @@
   function showCombo(n) {
     var lvl = n >= 4 ? 4 : n;
     comboEl.setAttribute('data-lvl', String(lvl));
+    // v10: innerHTML 재할당으로 .combo-stage/.combo-spark 가 매번 새 노드 → 애니메이션은 자동으로 처음부터.
+    //      void comboEl.offsetWidth (강제 싱크 리플로우) 제거.
     comboEl.innerHTML =
       '<span class="combo-stage">' +
         '<span class="combo-text combo-word" data-text="COMBO">COMBO</span> ' +
@@ -1160,7 +1277,6 @@
         '<i class="combo-spark cs4"></i><i class="combo-spark cs5"></i><i class="combo-spark cs6"></i>' +
       '</span>';
     comboEl.classList.remove('show');
-    void comboEl.offsetWidth;
     comboEl.classList.add('show');
     clearTimeout(comboHideT);
     comboHideT = setTimeout(function () { comboEl.classList.remove('show'); }, 900);
@@ -1186,13 +1302,46 @@
   }
   // v3.1 묵직한 타격 반동: 등급별 5px(기본) → 7px(COMBO 2/4매치) → 9px(COMBO 3+/특수) + 1.028→1.0 스케일 펀치
   // (실제 모션은 styles.css 의 boardHit1/2/3 키프레임)
+  // v10: 보드 반동을 WAAPI(el.animate)로 — 보드 class 는 QA/상태 표시용으로만 쓰고
+  //      void boardEl.offsetWidth 강제 리플로우를 제거한다(키프레임은 아래 SHAKE_KF, CSS @keyframes boardHit* 대체).
+  var SHAKE_KF = {
+    1: [
+      { transform: 'translate(0,0) scale(1.028)' },
+      { transform: 'translate(-5px,2px) rotate(-.4deg) scale(1.02)', offset: .16 },
+      { transform: 'translate(4px,-2px) rotate(.28deg) scale(1.008)', offset: .36 },
+      { transform: 'translate(-2.4px,1.2px) rotate(-.12deg) scale(1.002)', offset: .58 },
+      { transform: 'translate(1.3px,-.6px) scale(1)', offset: .78 },
+      { transform: 'translate(0,0) scale(1)' }
+    ],
+    2: [
+      { transform: 'translate(0,0) scale(1.028)' },
+      { transform: 'translate(-7px,3px) rotate(-.55deg) scale(1.02)', offset: .14 },
+      { transform: 'translate(5.5px,-2.8px) rotate(.4deg) scale(1.008)', offset: .32 },
+      { transform: 'translate(-3.4px,1.8px) rotate(-.2deg) scale(1.002)', offset: .52 },
+      { transform: 'translate(1.8px,-.9px) scale(1)', offset: .72 },
+      { transform: 'translate(0,0) scale(1)' }
+    ],
+    3: [
+      { transform: 'translate(0,0) scale(1.028)' },
+      { transform: 'translate(-9px,4px) rotate(-.7deg) scale(1.022)', offset: .13 },
+      { transform: 'translate(7px,-3.6px) rotate(.5deg) scale(1.01)', offset: .30 },
+      { transform: 'translate(-4.4px,2.2px) rotate(-.25deg) scale(1.003)', offset: .50 },
+      { transform: 'translate(2.4px,-1.2px) scale(1)', offset: .70 },
+      { transform: 'translate(0,0) scale(1)' }
+    ]
+  };
+  var SHAKE_MS = { 1: 340, 2: 380, 3: 420 };
+  var boardShakeAnim = null;
   function shakeBoard(level) {
     if (prefersReduced) return;
     var lv = Math.max(1, Math.min(3, level || 1));
     lastShakeLvl = lv;
-    boardEl.classList.remove('shake', 'shake-1', 'shake-2', 'shake-3');
-    void boardEl.offsetWidth;
+    boardEl.classList.remove('shake-1', 'shake-2', 'shake-3');
     boardEl.classList.add('shake-' + lv);
+    if (CAN_WAAPI) {
+      if (boardShakeAnim) { try { boardShakeAnim.cancel(); } catch (e0) { } }
+      try { boardShakeAnim = boardEl.animate(SHAKE_KF[lv], { duration: SHAKE_MS[lv], easing: 'cubic-bezier(.2,.85,.3,1)' }); } catch (e1) { boardShakeAnim = null; }
+    }
     clearTimeout(shakeT);
     shakeT = setTimeout(function () { boardEl.classList.remove('shake-1', 'shake-2', 'shake-3'); }, 480);
   }
@@ -1201,10 +1350,9 @@
   function upgradeTile(tile, kind, color) {
     tile.special = kind;
     tile.color = (kind === 'rainbow') ? -1 : color;
-    var img = tile.el.querySelector('img');
-    img.src = srcFor(tile);
+    setTileImg(tile);
     tile.el.classList.remove('born');
-    void tile.el.offsetWidth;
+    // v10: void offsetWidth 강제 리플로우 제거 — born 애니메이션은 클래스가 없던 상태에서 다시 붙으므로 새로 시작된다.
     tile.el.classList.add('born');
     clearTimeout(tile._bornT);
     tile._bornT = setTimeout(function () { tile.el.classList.remove('born'); }, 560);
@@ -1303,14 +1451,16 @@
     await sleep(POP_MS);
     for (var d = 0; d < items.length; d++) {
       var el = items[d].tile.el;
-      if (el && el.parentNode) el.parentNode.removeChild(el);
+      recycleTileEl(el);   // v10: DOM 에서 떼어내 풀에 보관 → 다음 리파일에서 새 <img> 생성·디코드 없이 재사용
     }
   }
 
+  // v10: 낙하·리파일 — WAAPI 로 기존 타일 + 새 타일을 같은 프레임에 동시 출발(2중 rAF 빈 틈·시차 제거),
+  //      animation.finished 로 정확히 끝난 시점에 다음 연쇄로 넘어간다(setTimeout 드리프트·전환 꼬리 잘림 0).
   function dropAndRefill() {
     return new Promise(function (resolve) {
       var m = metrics, step = m.size + m.gap;
-      var pending = [];
+      var list = [];
       for (var c = 0; c < COLS; c++) {
         var write = ROWS - 1;
         for (var r = ROWS - 1; r >= 0; r--) {
@@ -1319,9 +1469,7 @@
             if (write !== r) {
               board[write][c] = tt; board[r][c] = null;
               tt.r = write; tt.c = c;
-              tt.el.classList.remove('nt');
-              tt.el.classList.add('drop');
-              tt.el.style.transform = 'translate3d(' + (m.pad + c * step) + 'px,' + (m.pad + write * step) + 'px,0)';
+              list.push({ el: tt.el, fx: m.pad + c * step, fy: m.pad + r * step, tx: m.pad + c * step, ty: m.pad + write * step });
             }
             write--;
           }
@@ -1334,26 +1482,43 @@
           nt.el.classList.add('nt');
           nt.el.style.transform = 'translate3d(' + (m.pad + c * step) + 'px,' + (m.pad + (r2 - newCount) * step) + 'px,0)';
           tilesEl.appendChild(nt.el);
-          pending.push({ t: nt, r: r2, c: c });
+          list.push({ el: nt.el, fx: m.pad + c * step, fy: m.pad + (r2 - newCount) * step, tx: m.pad + c * step, ty: m.pad + r2 * step });
         }
       }
-      if (pending.length) {
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            for (var i = 0; i < pending.length; i++) {
-              var p = pending[i];
-              p.t.el.classList.remove('nt');
-              p.t.el.classList.add('drop');
-              p.t.el.style.transform = 'translate3d(' + (m.pad + p.c * step) + 'px,' + (m.pad + p.r * step) + 'px,0)';
-            }
-          });
-        });
+      var anims = [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        var fromT = 'translate3d(' + it.fx + 'px,' + it.fy + 'px,0)';
+        var toT = 'translate3d(' + it.tx + 'px,' + it.ty + 'px,0)';
+        it.el.classList.remove('nt');
+        if (CAN_WAAPI) {
+          it.el.classList.add('anim');   // transition: none — CSS transition 과 이중 애니메이션 방지
+          it.el.style.transform = toT;
+          try {
+            anims.push(it.el.animate([{ transform: fromT }, { transform: toT }], { duration: DROP_MS, easing: DROP_EASE }));
+          } catch (e0) { it.el.classList.remove('anim'); it.el.classList.add('drop'); it.el.style.transform = toT; }
+        } else {
+          it.el.style.transform = toT;
+          it.el.classList.add('drop');
+        }
       }
-      setTimeout(function () {
-        var ds = tilesEl.querySelectorAll('.tile.drop');
-        for (var k = 0; k < ds.length; k++) ds[k].classList.remove('drop');
+      var finished = false;
+      function done() {
+        if (finished) return;
+        finished = true;
+        for (var k = 0; k < list.length; k++) list[k].el.classList.remove('anim', 'drop', 'nt');
         resolve();
-      }, DROP_MS + 28);
+      }
+      if (CAN_WAAPI && anims.length) {
+        var left = anims.length;
+        var one = function () { if (--left <= 0) done(); };
+        for (var a = 0; a < anims.length; a++) {
+          if (anims[a].finished && anims[a].finished.then) anims[a].finished.then(one, one); else one();
+        }
+        setTimeout(done, DROP_MS + 140);   // 안전장치 (탭 비활성·백그라운드에서 finished 지연 시)
+      } else {
+        setTimeout(done, DROP_MS + (prefersReduced ? 1 : 28));
+      }
     });
   }
 
@@ -1635,13 +1800,12 @@
     clearHint();
     for (i = 0; i < tiles.length; i++) {
       var x = tiles[i];
-      var img = x.el.querySelector('img');
+      var img = x.el.firstChild;
       var src = IMG[x.color];
       if (img.getAttribute('src') !== src) img.src = src;
       x.el.classList.remove('is-hint');
       x.el.classList.remove('shuffle');
-      void x.el.offsetWidth;
-      x.el.classList.add('shuffle');
+      x.el.classList.add('shuffle');   // v10: void offsetWidth 강제 리플로우 제거 (노드당 1회씩 49회 레이아웃 방지)
       clearTimeout(x._shufT);
       x._shufT = setTimeout(function () { x.el.classList.remove('shuffle'); }, 540);
     }
@@ -1939,6 +2103,7 @@
     showScreen('play');
     applyMetrics();
     buildBoard();
+    warmFxSprites();   // v10: 플래시·유리 금 스프라이트를 스테이지 시작 시 미리 구워둠(첫 매치 프레임 비용 0)
     game.running = true;
     updateHUD();
     scheduleHint();
@@ -1956,6 +2121,7 @@
     showScreen('play');
     applyMetrics();
     buildBoard();
+    warmFxSprites();
     game.running = true;
     game.timerLast = performance.now();
     game.timerId = setInterval(tickTime, 100);
@@ -2282,10 +2448,15 @@
     applyMetrics();
     showScreen('title');
     updateTitle();
-    // 타일 이미지 미리 읽기 (전환 끊김 방지)
+    // 타일 이미지 미리 읽기 + 디코드 준비 (전환 끊김 방지) — v10: decode() 까지 예열해 리파일 시 메인 스레드 디코드 히치 제거
     var preload = [IMG_RAINBOW, IMG_COUPLE, IMG_LINE_H, IMG_LINE_V].concat(IMG);
-    for (var i = 0; i < preload.length; i++) { var im = new Image(); im.src = preload[i]; }
+    for (var i = 0; i < preload.length; i++) {
+      var im = new Image();
+      im.src = preload[i];
+      if (im.decode) { try { im.decode().catch(function () { }); } catch (e0) { } }
+    }
     window.__KMM_QA = QA;
+    warmFxSprites();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
