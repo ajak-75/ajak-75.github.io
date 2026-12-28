@@ -3,8 +3,9 @@
    v79: /komi-match/ 하위 .html/.css/.js 도 네트워크 우선(실패 시 캐시) — 새 버전(예: ?v=12)이
         첫 새로고침에 바로 반영되도록. 나머지 정적 자산은 기존 stale-while-revalidate 그대로.
    v80: komi-match v13 (?v=13) — 비취·진주 가체 왕비 코미 클로즈업 타일 + .is-rainbow 금빛 숨쉬기 테두리.
+   v81: komi-match v14 (?v=14) — 오색 색동한복 + 오색 화관 코미(흑자 옻칠 바탕) 타일.
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v80';
+const VER = 'ajak-studio-v81';
 const SHELL = [
   './',
   './index.html',
