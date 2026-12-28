@@ -1126,3 +1126,26 @@ button:focus-visible {
   .legend { margin-top: var(--s3); }
   .tagline { margin-top: var(--s2); }
 }
+
+/* v11: 320×568 같은 아주 작은 폰(폭 340 이하 또는 높이 660 이하) — 타이틀 한 화면에 잘림·겹침 0
+   360×800 · 390×844 는 위 기본/740 블록 그대로 유지된다. */
+@media (max-width: 340px), (max-height: 660px) {
+  .screen {
+    padding-top: calc(var(--s1) + env(safe-area-inset-top));
+    padding-bottom: calc(var(--s1) + env(safe-area-inset-bottom));
+  }
+  .title-top { font-size: 18px; }
+  .title-main { font-size: 46px; margin-top: 2px; }
+  .tagline { margin-top: var(--s1); font-size: 12.5px; line-height: 1.45; }
+  .showcase { grid-template-columns: repeat(3, 44px); gap: 6px; margin-top: var(--s2); }
+  .sh-tile { width: 44px; height: 44px; }
+  .legend { margin-top: var(--s2); gap: 1px; }
+  .legend li { font-size: 11.5px; line-height: 1.5; gap: 6px; }
+  .legend img { width: 18px; height: 18px; }
+  .record { margin-top: var(--s1); min-height: 16px; font-size: 11.5px; line-height: 1.5; }
+  .title-actions { padding-top: var(--s1); gap: var(--s1); }
+  .btn { min-height: 48px; font-size: 16px; }
+  .btn--secondary { min-height: 46px; font-size: 15px; }
+  .btn--text { min-height: 44px; }
+  .title-foot { margin-top: 2px; font-size: 10.5px; }
+}
