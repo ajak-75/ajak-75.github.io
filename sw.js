@@ -1,7 +1,9 @@
 /* Ajak Studio — sw.js
    셸(HTML·CSS·JS·아이콘)을 캐시해 두고, 문서는 네트워크 우선(실패 시 캐시)으로 연다.
+   v79: /komi-match/ 하위 .html/.css/.js 도 네트워크 우선(실패 시 캐시) — 새 버전(예: ?v=12)이
+        첫 새로고침에 바로 반영되도록. 나머지 정적 자산은 기존 stale-while-revalidate 그대로.
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v78';
+const VER = 'ajak-studio-v79';
 const SHELL = [
   './',
   './index.html',
@@ -34,6 +36,9 @@ const SHELL = [
   './apps/komi-match-512.png?v=1'
 ];
 
+/* v79: KOMI & MOMO MATCH 하위의 문서·스타일·스크립트 = 네트워크 우선 대상 */
+const KOMI_NETWORK_FIRST = /^\/komi-match\/.+\.(?:html|css|js)$/i;
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VER)
@@ -57,15 +62,43 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;   /* 번역 API 등 외부 요청은 그대로 통과 */
 
+  const isKomi = url.pathname.indexOf('/komi-match/') === 0;
+
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      /* v79: komi-match 문서는 HTTP 캐시(max-age)까지 건너뛰고 재검증(no-cache)해서 새 버전 HTML 을 바로 받는다 */
+      fetch(req, isKomi ? { cache: 'no-cache' } : undefined)
         .then((res) => {
           const copy = res.clone();
           caches.open(VER).then((c) => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+        .catch(() =>
+          caches.match(req).then((hit) =>
+            hit ||
+            (isKomi ? caches.match('./komi-match/') : null) ||
+            caches.match('./index.html')
+          )
+        )
+    );
+    return;
+  }
+
+  /* v79: /komi-match/ 하위 .html/.css/.js — 네트워크 우선(HTTP 캐시 재검증 no-cache), 실패(오프라인) 시에만 캐시 폴백.
+     성공 응답은 VER 캐시에 저장해 오프라인에서도 계속 열린다. */
+  if (KOMI_NETWORK_FIRST.test(url.pathname)) {
+    e.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(VER).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true }))
+        )
     );
     return;
   }

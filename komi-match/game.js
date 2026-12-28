@@ -40,7 +40,7 @@
     'assets/tile-green.webp',
     'assets/tile-gold.webp'
   ];
-  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=11';   // v11: hanbok crown Komi tile cache-bust
+  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=12';   // v12: gache queen Komi tile cache-bust
   var IMG_COUPLE = 'assets/tile-special-couple.webp';
   var IMG_LINE_H = 'assets/tile-special-line-h.webp';
   var IMG_LINE_V = 'assets/tile-special-line-v.webp';
