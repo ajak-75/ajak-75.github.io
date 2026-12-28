@@ -40,7 +40,7 @@
     'assets/tile-green.webp',
     'assets/tile-gold.webp'
   ];
-  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=12';   // v12: gache queen Komi tile cache-bust
+  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=13';   // v12: gache queen Komi tile cache-bust
   var IMG_COUPLE = 'assets/tile-special-couple.webp';
   var IMG_LINE_H = 'assets/tile-special-line-h.webp';
   var IMG_LINE_V = 'assets/tile-special-line-v.webp';
@@ -891,7 +891,8 @@
       el.appendChild(img);
       return el;
     }
-    el.className = 'tile';
+    el.className = 'tile';   // v13: is-rainbow 포함 모든 상태 클래스 초기화
+    el.classList.remove('is-rainbow');
     el.style.cssText = '';
     var im = el.firstChild;
     if (im && im.style) im.style.cssText = '';
@@ -900,7 +901,8 @@
   function recycleTileEl(el) {
     if (!el) return;
     if (el.parentNode) el.parentNode.removeChild(el);
-    el.className = 'tile';
+    el.className = 'tile';   // v13: is-rainbow(금빛 테두리) 포함 상태 클래스를 풀 반납 시 반드시 제거
+    el.classList.remove('is-rainbow');
     el.style.cssText = '';
     if (tilePool.length < TILE_POOL_MAX) tilePool.push(el);
   }
@@ -912,6 +914,9 @@
     var src = srcFor(tile);
     var img = tile.el.firstChild;
     if (img && img.getAttribute('src') !== src) img.src = src;
+    // v13: 5매치 레인보우(비취·진주 가체 왕비 코미) 타일에만 금빛 숨쉬기 테두리(.is-rainbow) —
+    // 승격(upgradeTile) 때 붙고, 타일이 풀에 반납(recycleTileEl → el.className='tile')·재사용(acquireTileEl → className='tile')되면 항상 사라진다.
+    if (tile.el) tile.el.classList.toggle('is-rainbow', tile.special === 'rainbow');
   }
   function makeTile(color, special) {
     var tile = { id: tileSeq++, color: (special === 'rainbow' ? -1 : color), special: special || null, el: acquireTileEl(), r: 0, c: 0, _bornT: 0, _shufT: 0 };

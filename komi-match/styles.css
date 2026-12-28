@@ -704,6 +704,33 @@ button:focus-visible {
   100% { transform: scale(1) rotate(0); }
 }
 
+/* ───────── v13: 5매치 레인보우 타일(비취·진주 가체 왕비 코미) 금빛 숨쉬기 테두리 ─────────
+   ::before 를 타일 스태킹 컨텍스트 안 z-index:-1 로 둬서 img(왕비 얼굴) 뒤에서 바깥으로만 비친다.
+   ::after 는 .is-sel·.is-hint·.pop·.born 몫이라 건드리지 않는다.
+   애니메이션은 opacity 만(2.1s, GPU 합성) — filter·box-shadow 애니메이션 0, 레이아웃 변화 0. */
+.tile.is-rainbow::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 22%;
+  pointer-events: none;
+  z-index: -1;
+  box-shadow: 0 0 0 1.5px rgba(247, 225, 168, .88), 0 0 12px 2px rgba(240, 210, 130, .58), 0 0 24px 5px rgba(236, 196, 108, .20);
+  opacity: .6;
+  will-change: opacity;
+  animation: rainbowAura 2.1s ease-in-out infinite;
+}
+@keyframes rainbowAura {
+  0%, 100% { opacity: .38; }
+  50% { opacity: .92; }
+}
+/* 깨짐·선택·힌트·승격·섞기 때는 img 가 변형되거나 ::after 링이 주인공 → 금빛 테두리는 잠시 숨김 */
+.tile.is-rainbow.pop::before,
+.tile.is-rainbow.is-sel::before,
+.tile.is-rainbow.is-hint::before,
+.tile.is-rainbow.born::before,
+.tile.is-rainbow.shuffle::before { display: none; }
+
 .fx {
   position: absolute;
   inset: 0;
@@ -1126,6 +1153,7 @@ button:focus-visible {
   .tile { transition-duration: .01ms !important; }
   .tile img { transition-duration: .01ms !important; }
   .tile.is-hint img, .tile.is-hint::after, .hud-count.is-low b { animation: none !important; }
+  .tile.is-rainbow::before { animation: none !important; opacity: .62; }   /* v13: 숨쉬기 정지 — 은은한 정적 금빛 링만 */
   .board.shake-1, .board.shake-2, .board.shake-3 { animation: none !important; }
   .modal, .modal-card { animation-duration: .01ms !important; }
   .combo.show .combo-stage { animation-duration: .5s !important; }

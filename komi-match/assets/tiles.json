@@ -1,6 +1,6 @@
 {
- "version": 11,
- "note": "v9 (2026-12-28): special-couple tile replaced with the hanbok couple (ikseongwan+blue gonryongpo Momo & jokduri+pink hanbok Komi, same characters as the v3 hanbok app icon), horizontally centered inside the ruby jewel jelly droplet at 100% character size (crop window shifted 21px left, no scaling); other 9 tiles unchanged from v8 | v10 (2026-12-28): special-rainbow tile replaced with the approved hanbok crown Komi (384x384 RGBA, superellipse mask) ; other 9 tiles unchanged from v9 | v11 (2026-12-28): special-rainbow tile replaced with the approved gache queen Komi (jokduri+pink hanbok -> gache wig with golden phoenix hairpin & red queen hanbok; 384x384 RGBA, superellipse mask, preview downloads/komi-match-rainbow-gache-preview.png); other 9 tiles unchanged from v10",
+ "version": 12,
+ "note": "v9 (2026-12-28): special-couple tile replaced with the hanbok couple (ikseongwan+blue gonryongpo Momo & jokduri+pink hanbok Komi, same characters as the v3 hanbok app icon), horizontally centered inside the ruby jewel jelly droplet at 100% character size (crop window shifted 21px left, no scaling); other 9 tiles unchanged from v8 | v10 (2026-12-28): special-rainbow tile replaced with the approved hanbok crown Komi (384x384 RGBA, superellipse mask) ; other 9 tiles unchanged from v9 | v11 (2026-12-28): special-rainbow tile replaced with the approved gache queen Komi (jokduri+pink hanbok -> gache wig with golden phoenix hairpin & red queen hanbok; 384x384 RGBA, superellipse mask, preview downloads/komi-match-rainbow-gache-preview.png); other 9 tiles unchanged from v10 | v12 (2026-12-28): special-rainbow tile replaced with the user-approved close-up jade/pearl gache Queen Komi (downloads/komi-queen-gache-closeup-v2-pearl.png, 1024x1024) cropped flush to the gold glass bevel rim (frame L=110.57 R=912.19 T=113.17 B=914.28, inset 1.5px -> 798.11px square, 384x384 RGBA, r=22% superellipse mask, zero black outer ring); other 9 tiles unchanged from v11",
  "base": [
   {
    "id": "blue",
@@ -45,7 +45,7 @@
    "id": "special-rainbow",
    "file": "tile-special-rainbow.webp",
    "kind": "rainbow",
-   "note": "gache queen Komi (v11)"
+   "note": "close-up jade/pearl gache queen Komi (v13 — flush gold-frame crop, no black rim)"
   },
   {
    "id": "special-line-h",
