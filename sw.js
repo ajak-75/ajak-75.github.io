@@ -4,8 +4,9 @@
         첫 새로고침에 바로 반영되도록. 나머지 정적 자산은 기존 stale-while-revalidate 그대로.
    v80: komi-match v13 (?v=13) — 비취·진주 가체 왕비 코미 클로즈업 타일 + .is-rainbow 금빛 숨쉬기 테두리.
    v81: komi-match v14 (?v=14) — 오색 색동한복 + 오색 화관 코미(흑자 옻칠 바탕) 타일.
+   v82: komi-match v15 (?v=15) — 타이틀 하단·결과 모달 홍보 링크 바 (Ajak Studio ↗ · MOMO Shop ↗).
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v81';
+const VER = 'ajak-studio-v82';
 const SHELL = [
   './',
   './index.html',

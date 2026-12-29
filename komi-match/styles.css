@@ -268,7 +268,7 @@ button:focus-visible {
 }
 
 .showcase {
-  margin-top: var(--s5);
+  margin-top: var(--s4);
   display: grid;
   grid-template-columns: repeat(3, 68px);
   gap: var(--s2);
@@ -305,7 +305,7 @@ button:focus-visible {
 
 .legend {
   list-style: none;
-  margin: var(--s4) 0 0;
+  margin: var(--s3) 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -330,7 +330,7 @@ button:focus-visible {
 }
 
 .record {
-  margin: var(--s3) 0 0;
+  margin: 10px 0 0;
   min-height: 20px;
   font-size: 12.5px;
   line-height: 1.6;
@@ -394,13 +394,57 @@ button:focus-visible {
 
 .title-foot {
   flex: none;
-  margin-top: var(--s2);
-  text-align: center;
-  font-size: 11.5px;
-  letter-spacing: .02em;
-  color: var(--ink-3);
-  opacity: .85;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
+  margin-top: var(--s1);
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* ───────── v15 홍보 링크 바 — 흑자 옻칠 + 샴페인 골드 필 (타이틀 하단 · 결과 모달 공용) ───────── */
+.promo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+.promo-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 206, 150, .62);
+  background: linear-gradient(180deg, rgba(48, 40, 30, .88) 0%, rgba(20, 17, 14, .88) 100%);
+  color: #F8F1E1;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 210, .16), 0 4px 12px rgba(0, 0, 0, .45), 0 0 14px -4px rgba(232, 200, 140, .38);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .7);
+  transition: transform .12s var(--ease-out), border-color .14s var(--ease-out);
+}
+/* 44px 터치 영역 — 레이아웃 높이를 키우지 않고 위아래로 히트 영역만 확장 */
+.promo-link::after {
+  content: "";
+  position: absolute;
+  inset: -5px -2px;
+}
+.promo-link:active { transform: scale(.97); border-color: var(--gold-3); }
+.promo-link:focus-visible { outline: 2.5px solid var(--gold-3); outline-offset: 2px; }
+.promo-arrow {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ───────────────────────── play screen ───────────────────────── */
@@ -1096,6 +1140,18 @@ button:focus-visible {
 .m-actions .btn { width: 100%; }
 .m-actions .btn--text { min-height: 44px; }
 
+/* v15: 결과 모달 하단 홍보 링크 한 줄 (스테이지 클리어 · 전체 클리어 · 타임어택 종료) */
+.m-promo {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--hairline);
+}
+.m-promo .promo-link {
+  min-height: 36px;
+  font-size: 13px;
+  background: rgba(34, 29, 25, .72);
+}
+
 /* stage select list */
 .m-list {
   display: grid;
@@ -1172,31 +1228,36 @@ button:focus-visible {
   .title-top { font-size: 24px; }
   .title-main { font-size: 62px; margin-top: 3px; }
   .tagline { margin-top: var(--s2); font-size: 15px; line-height: 1.55; }
-  .showcase { grid-template-columns: repeat(3, 62px); margin-top: var(--s3); }
+  .showcase { grid-template-columns: repeat(3, 62px); margin-top: 10px; }
   .sh-tile { width: 62px; height: 62px; }
-  .legend { margin-top: var(--s3); }
+  .legend { margin-top: 10px; }
   .legend li { font-size: 12.5px; line-height: 1.6; }
   .legend img { width: 22px; height: 22px; }
-  .record { margin-top: 10px; }
+  .record { margin-top: var(--s2); }
   .title-actions { padding-top: 10px; }
+  .title-foot { margin-top: 2px; }
+  .promo-link { min-height: 32px; padding: 0 12px; font-size: 12px; }
+  .promo-link::after { inset: -6px -2px; }
 }
 
 /* 701~740px: 주소창이 있는 전체 폭 기기(412×720 · 412×735 등) */
 @media (max-height: 740px) {
   .title-top { font-size: 23px; }
   .title-main { font-size: 58px; margin-top: 3px; }
-  .tagline { margin-top: 6px; font-size: 14.5px; line-height: 1.55; }
-  .showcase { grid-template-columns: repeat(3, 56px); margin-top: 10px; }
+  .tagline { margin-top: 4px; font-size: 14.5px; line-height: 1.55; }
+  .showcase { grid-template-columns: repeat(3, 56px); margin-top: 8px; }
   .sh-tile { width: 56px; height: 56px; }
-  .legend { margin-top: 10px; }
+  .legend { margin-top: 8px; }
   .legend li { font-size: 12px; line-height: 1.55; }
   .legend img { width: 20px; height: 20px; }
-  .record { margin-top: var(--s2); min-height: 18px; font-size: 12px; line-height: 1.5; }
-  .title-actions { padding-top: 10px; gap: 6px; }
+  .record { margin-top: 6px; min-height: 18px; font-size: 12px; line-height: 1.5; }
+  .title-actions { padding-top: 8px; gap: 6px; }
   .btn { min-height: 50px; font-size: 16.5px; }
   .btn--secondary { min-height: 46px; font-size: 15.5px; }
   .btn--text { min-height: 44px; }
-  .title-foot { margin-top: 6px; font-size: 11px; }
+  .title-foot { margin-top: 2px; }
+  .promo-link { min-height: 30px; padding: 0 12px; font-size: 12px; }
+  .promo-link::after { inset: -7px -2px; }
 }
 
 /* 661~700px: 주소창이 차지하는 360×680 · 360×700 · 384×685 · 390×700 · 412×700 */
@@ -1214,7 +1275,9 @@ button:focus-visible {
   .btn { min-height: 50px; font-size: 16px; }
   .btn--secondary { min-height: 48px; font-size: 15px; }
   .btn--text { min-height: 44px; }
-  .title-foot { margin-top: 2px; font-size: 10.5px; }
+  .title-foot { margin-top: 2px; }
+  .promo-link { min-height: 30px; padding: 0 12px; }
+  .promo-link::after { inset: -7px -2px; }
 }
 
 /* v11: 320×568 같은 아주 작은 폰(폭 340 이하 또는 높이 660 이하) — 타이틀 한 화면에 잘림·겹침 0
@@ -1227,15 +1290,17 @@ button:focus-visible {
   .title-top { font-size: 18px; }
   .title-main { font-size: 46px; margin-top: 2px; }
   .tagline { margin-top: var(--s1); font-size: 12.5px; line-height: 1.45; }
-  .showcase { grid-template-columns: repeat(3, 44px); gap: 6px; margin-top: var(--s2); }
-  .sh-tile { width: 44px; height: 44px; }
-  .legend { margin-top: var(--s2); gap: 1px; }
+  .showcase { grid-template-columns: repeat(3, 42px); gap: 6px; margin-top: 6px; }
+  .sh-tile { width: 42px; height: 42px; }
+  .legend { margin-top: 6px; gap: 1px; }
   .legend li { font-size: 11.5px; line-height: 1.5; gap: 6px; }
   .legend img { width: 18px; height: 18px; }
   .record { margin-top: var(--s1); min-height: 16px; font-size: 11.5px; line-height: 1.5; }
-  .title-actions { padding-top: var(--s1); gap: var(--s1); }
+  .title-actions { padding-top: 2px; gap: var(--s1); }
   .btn { min-height: 48px; font-size: 16px; }
   .btn--secondary { min-height: 46px; font-size: 15px; }
   .btn--text { min-height: 44px; }
-  .title-foot { margin-top: 2px; font-size: 10.5px; }
+  .title-foot { margin-top: 0; }
+  .promo-link { min-height: 30px; padding: 0 11px; font-size: 12px; }
+  .promo-link::after { inset: -7px -2px; }
 }

@@ -40,7 +40,7 @@
     'assets/tile-green.webp',
     'assets/tile-gold.webp'
   ];
-  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=14';   // v14: saekdong hanbok + hwagwan Komi tile cache-bust
+  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=15';   // v14: saekdong hanbok + hwagwan Komi tile cache-bust
   var IMG_COUPLE = 'assets/tile-special-couple.webp';
   var IMG_LINE_H = 'assets/tile-special-line-h.webp';
   var IMG_LINE_V = 'assets/tile-special-line-v.webp';
@@ -1977,6 +1977,12 @@
     return '<div class="m-stat"><b>' + esc(num) + '</b><span>' + esc(label) + '</span></div>';
   }
 
+  // v15: 결과 모달용 홍보 링크 한 줄 — 평문 <a href> 만 사용 (마이니앱 외부 링크 규칙), 게임 화면은 건드리지 않는다
+  var PROMO_HTML = '<div class="m-promo promo-row">' +
+    '<a class="promo-link" href="https://ajakstudio.com/" target="_blank" rel="noopener noreferrer">Ajak Studio <span class="promo-arrow" aria-hidden="true">↗</span></a>' +
+    '<a class="promo-link" href="https://komi.ajakstudio.com/" target="_blank" rel="noopener noreferrer">MOMO Shop <span class="promo-arrow" aria-hidden="true">↗</span></a>' +
+    '</div>';
+
   function showClearModal(n, newRec, movesLeft) {
     if (movesLeft === undefined || movesLeft === null) movesLeft = game.moves;
     var last = n >= 10;
@@ -1999,6 +2005,7 @@
         '<button class="btn btn--text" type="button" data-action="title">' + esc(t('toTitle')) + '</button>' +
         '</div>';
     }
+    html += PROMO_HTML;
     openModal(html);
   }
 
@@ -2023,7 +2030,7 @@
       '<div class="m-actions">' +
       '<button class="btn btn--primary" type="button" data-action="retry">' + esc(t('retry')) + '</button>' +
       '<button class="btn btn--text" type="button" data-action="title">' + esc(t('toTitle')) + '</button>' +
-      '</div>';
+      '</div>' + PROMO_HTML;
     openModal(html);
   }
 
