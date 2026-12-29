@@ -5,8 +5,10 @@
    v80: komi-match v13 (?v=13) — 비취·진주 가체 왕비 코미 클로즈업 타일 + .is-rainbow 금빛 숨쉬기 테두리.
    v81: komi-match v14 (?v=14) — 오색 색동한복 + 오색 화관 코미(흑자 옻칠 바탕) 타일.
    v82: komi-match v15 (?v=15) — 타이틀 하단·결과 모달 홍보 링크 바 (Ajak Studio ↗ · MOMO Shop ↗).
+   v83: komi.ajakstudio.com → Ajak (2A 검정 A 아이콘) · 잠긴 다이어리 → 단디 (베이지 D 아이콘).
+   v84: komi-match v16 (?v=16) — 홍보 링크 MOMO Shop → Ajak (Ajak Studio ↗ · Ajak ↗).
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v83';
+const VER = 'ajak-studio-v84';
 const SHELL = [
   './',
   './index.html',
