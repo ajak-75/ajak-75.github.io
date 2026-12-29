@@ -11,21 +11,21 @@
 window.AJAK_STUDIO_APPS = [
   {
     id: 'ajak',
-    name: 'Ajak',
+    name: '단디',
     status: 'building',
-    icon: './apps/ajak.png?v=6',
-    icon2x: './apps/ajak-512.png?v=6',
+    icon: './apps/dandi.png?v=dandi2',
+    icon2x: './apps/dandi-512.png?v=dandi2',
     iconBg: 'transparent'
   },
 
   {
     id: 'komi-diary',
-    name: 'KOMI-Diary',
+    name: 'Ajak',
     status: 'live',
     category: 'K-Culture · Community',
     url: 'https://komi.ajakstudio.com/',
-    icon: './apps/komi-diary.png?v=3',
-    icon2x: './apps/komi-diary-512.png?v=3',
+    icon: './apps/ajak-main.png?v=ajak2',
+    icon2x: './apps/ajak-main-512.png?v=ajak2',
     iconBg: 'transparent',
     desc: {
       ko: '전 세계 케미(Kemi)들이 모이는 K-컬처 팬덤 다이어리 · 모모 샵 · K-스타 케미 궁합 · 휴대폰 언어에 맞춰 자동으로 바뀌고, 어떤 언어로도 자동 번역됩니다.',

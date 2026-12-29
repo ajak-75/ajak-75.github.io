@@ -2,7 +2,7 @@
    쇼케이스 문구 사전. 접속한 기기 언어(navigator.languages[0] || navigator.language)로 app.js가 골라 쓴다.
    내장하지 않은 언어 코드(nl·pl·hi·tr·uk …)는 Google Translate 공개 API로 한 번 번역해
    localStorage('ajak_studio_i18n_{lang}')에 캐시한다. 번역이 실패하면 영어로 받쳐 둔다.
-   브랜드 'Ajak Studio' · 'Ajak' · 'KOMI-Diary' 는 어느 언어에서도 영문 그대로 둔다. */
+   브랜드 'Ajak Studio' · 'Ajak' · '단디' 는 어느 언어에서도 그대로 둔다. */
 window.AJAK_STUDIO_I18N = {
   ko: {
     eyebrow: '앱 쇼케이스',
@@ -29,7 +29,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · 웹 앱은 브라우저에서 바로 실행됩니다',
     footerTop: '맨 위로',
     metaTitle: 'Ajak Studio — 아이디어가 앱이 되는 스튜디오',
-    metaDesc: '생활 속 작은 불편을 앱으로 풀어내는 스튜디오. KOMI-Diary와 KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER, KOMI & MOMO MATCH를 설치 없이 바로 만나보세요.'
+    metaDesc: '생활 속 작은 불편을 앱으로 풀어내는 스튜디오. Ajak와 KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER, KOMI & MOMO MATCH를 설치 없이 바로 만나보세요.'
   },
   en: {
     eyebrow: 'APP SHOWCASE',
@@ -56,7 +56,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Web apps run right in your browser',
     footerTop: 'Back to top',
     metaTitle: 'Ajak Studio — where ideas become apps',
-    metaDesc: 'A studio that turns small everyday frictions into apps. Try KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER and KOMI & MOMO MATCH right away — no install needed.'
+    metaDesc: 'A studio that turns small everyday frictions into apps. Try Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER and KOMI & MOMO MATCH right away — no install needed.'
   },
   ja: {
     eyebrow: 'アプリショーケース',
@@ -83,7 +83,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · ウェブアプリはブラウザですぐ動きます',
     footerTop: 'ページ上部へ',
     metaTitle: 'Ajak Studio — アイデアがアプリになるスタジオ',
-    metaDesc: '暮らしの小さな不便をアプリにするスタジオ。KOMI-Diary、KOMI & MOMO POP、KOMI & MOMO BUBBLE SHOOTER、KOMI & MOMO MATCH をインストールなしですぐに試せます。'
+    metaDesc: '暮らしの小さな不便をアプリにするスタジオ。Ajak、KOMI & MOMO POP、KOMI & MOMO BUBBLE SHOOTER、KOMI & MOMO MATCH をインストールなしですぐに試せます。'
   },
   zh: {
     eyebrow: '应用展示',
@@ -110,7 +110,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · 网页应用都在浏览器中直接运行',
     footerTop: '回到顶部',
     metaTitle: 'Ajak Studio — 把想法变成应用的工作室',
-    metaDesc: '把生活中的小麻烦做成应用的工作室。无需安装，立即体验 KOMI-Diary、KOMI & MOMO POP、KOMI & MOMO BUBBLE SHOOTER 和 KOMI & MOMO MATCH。'
+    metaDesc: '把生活中的小麻烦做成应用的工作室。无需安装，立即体验 Ajak、KOMI & MOMO POP、KOMI & MOMO BUBBLE SHOOTER 和 KOMI & MOMO MATCH。'
   },
   'zh-tw': {
     eyebrow: '應用展示',
@@ -137,7 +137,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · 網頁應用都在瀏覽器中直接執行',
     footerTop: '回到頂部',
     metaTitle: 'Ajak Studio — 把想法變成應用的工作室',
-    metaDesc: '把生活中的小麻煩做成應用的工作室。無需安裝，立即體驗 KOMI-Diary、KOMI & MOMO POP、KOMI & MOMO BUBBLE SHOOTER 與 KOMI & MOMO MATCH。'
+    metaDesc: '把生活中的小麻煩做成應用的工作室。無需安裝，立即體驗 Ajak、KOMI & MOMO POP、KOMI & MOMO BUBBLE SHOOTER 與 KOMI & MOMO MATCH。'
   },
   es: {
     eyebrow: 'VITRINA DE APPS',
@@ -164,7 +164,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Las apps web funcionan en tu navegador',
     footerTop: 'Volver arriba',
     metaTitle: 'Ajak Studio — donde las ideas se vuelven apps',
-    metaDesc: 'Un estudio que convierte pequeños roces cotidianos en apps. Prueba KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER y KOMI & MOMO MATCH sin instalar nada.'
+    metaDesc: 'Un estudio que convierte pequeños roces cotidianos en apps. Prueba Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER y KOMI & MOMO MATCH sin instalar nada.'
   },
   fr: {
     eyebrow: 'VITRINE D’APPLIS',
@@ -191,7 +191,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Les applis web fonctionnent dans votre navigateur',
     footerTop: 'Haut de page',
     metaTitle: 'Ajak Studio — où les idées deviennent des applis',
-    metaDesc: 'Un studio qui transforme les petits tracas du quotidien en applis. Essayez KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER et KOMI & MOMO MATCH sans rien installer.'
+    metaDesc: 'Un studio qui transforme les petits tracas du quotidien en applis. Essayez Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER et KOMI & MOMO MATCH sans rien installer.'
   },
   de: {
     eyebrow: 'APP-SCHAUKASTEN',
@@ -218,7 +218,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Web-Apps laufen direkt im Browser',
     footerTop: 'Nach oben',
     metaTitle: 'Ajak Studio — wo Ideen zu Apps werden',
-    metaDesc: 'Ein Studio, das kleine Alltagsärgernisse zu Apps macht. Probiere KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER und KOMI & MOMO MATCH ohne Installation.'
+    metaDesc: 'Ein Studio, das kleine Alltagsärgernisse zu Apps macht. Probiere Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER und KOMI & MOMO MATCH ohne Installation.'
   },
   pt: {
     eyebrow: 'VITRINE DE APPS',
@@ -245,7 +245,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Os apps web rodam direto no navegador',
     footerTop: 'Voltar ao topo',
     metaTitle: 'Ajak Studio — onde ideias viram apps',
-    metaDesc: 'Um estúdio que transforma pequenos incômodos do dia a dia em apps. Experimente KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER e KOMI & MOMO MATCH sem instalar.'
+    metaDesc: 'Um estúdio que transforma pequenos incômodos do dia a dia em apps. Experimente Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER e KOMI & MOMO MATCH sem instalar.'
   },
   it: {
     eyebrow: 'VETRINA DI APP',
@@ -272,7 +272,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Le app web funzionano nel browser',
     footerTop: 'Torna su',
     metaTitle: 'Ajak Studio — dove le idee diventano app',
-    metaDesc: 'Uno studio che trasforma i piccoli fastidi quotidiani in app. Prova KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER e KOMI & MOMO MATCH senza installare.'
+    metaDesc: 'Uno studio che trasforma i piccoli fastidi quotidiani in app. Prova Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER e KOMI & MOMO MATCH senza installare.'
   },
   ru: {
     eyebrow: 'ВИТРИНА ПРИЛОЖЕНИЙ',
@@ -299,7 +299,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Веб-приложения работают прямо в браузере',
     footerTop: 'Наверх',
     metaTitle: 'Ajak Studio — где идеи становятся приложениями',
-    metaDesc: 'Студия, которая превращает мелкие бытовые неудобства в приложения. Попробуйте KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER и KOMI & MOMO MATCH без установки.'
+    metaDesc: 'Студия, которая превращает мелкие бытовые неудобства в приложения. Попробуйте Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER и KOMI & MOMO MATCH без установки.'
   },
   id: {
     eyebrow: 'GALERI APLIKASI',
@@ -326,7 +326,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Aplikasi web berjalan di browser',
     footerTop: 'Kembali ke atas',
     metaTitle: 'Ajak Studio — tempat ide menjadi aplikasi',
-    metaDesc: 'Studio yang mengubah hal kecil sehari-hari menjadi aplikasi. Coba KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER, dan KOMI & MOMO MATCH tanpa instal.'
+    metaDesc: 'Studio yang mengubah hal kecil sehari-hari menjadi aplikasi. Coba Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER, dan KOMI & MOMO MATCH tanpa instal.'
   },
   vi: {
     eyebrow: 'GIAN TRƯNG BÀY ỨNG DỤNG',
@@ -353,7 +353,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · Ứng dụng web chạy ngay trên trình duyệt',
     footerTop: 'Lên đầu trang',
     metaTitle: 'Ajak Studio — nơi ý tưởng thành ứng dụng',
-    metaDesc: 'Studio biến những bất tiện nhỏ hằng ngày thành ứng dụng. Dùng thử KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER và KOMI & MOMO MATCH ngay, không cần cài.'
+    metaDesc: 'Studio biến những bất tiện nhỏ hằng ngày thành ứng dụng. Dùng thử Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER và KOMI & MOMO MATCH ngay, không cần cài.'
   },
   th: {
     eyebrow: 'โชว์เคสแอป',
@@ -380,7 +380,7 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · เว็บแอปใช้งานได้ในเบราว์เซอร์',
     footerTop: 'กลับขึ้นด้านบน',
     metaTitle: 'Ajak Studio — ที่ที่ไอเดียกลายเป็นแอป',
-    metaDesc: 'สตูดิโอที่เปลี่ยนความยุ่งยากเล็ก ๆ ในชีวิตประจำวันให้เป็นแอป ลองใช้ KOMI-Diary, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER และ KOMI & MOMO MATCH ได้เลยโดยไม่ต้องติดตั้ง'
+    metaDesc: 'สตูดิโอที่เปลี่ยนความยุ่งยากเล็ก ๆ ในชีวิตประจำวันให้เป็นแอป ลองใช้ Ajak, KOMI & MOMO POP, KOMI & MOMO BUBBLE SHOOTER และ KOMI & MOMO MATCH ได้เลยโดยไม่ต้องติดตั้ง'
   },
   ar: {
     eyebrow: 'معرض التطبيقات',
@@ -407,6 +407,6 @@ window.AJAK_STUDIO_I18N = {
     footerNote: '© 2026 Ajak Studio · تطبيقات الويب تعمل مباشرة في المتصفح',
     footerTop: 'إلى الأعلى',
     metaTitle: 'Ajak Studio — حيث تتحول الأفكار إلى تطبيقات',
-    metaDesc: 'استوديو يحوّل المشكلات الصغيرة اليومية إلى تطبيقات. جرّب KOMI-Diary وKOMI & MOMO POP وKOMI & MOMO BUBBLE SHOOTER وKOMI & MOMO MATCH بلا تثبيت.'
+    metaDesc: 'استوديو يحوّل المشكلات الصغيرة اليومية إلى تطبيقات. جرّب Ajak وKOMI & MOMO POP وKOMI & MOMO BUBBLE SHOOTER وKOMI & MOMO MATCH بلا تثبيت.'
   }
 };

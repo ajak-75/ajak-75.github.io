@@ -6,7 +6,7 @@
    v81: komi-match v14 (?v=14) — 오색 색동한복 + 오색 화관 코미(흑자 옻칠 바탕) 타일.
    v82: komi-match v15 (?v=15) — 타이틀 하단·결과 모달 홍보 링크 바 (Ajak Studio ↗ · MOMO Shop ↗).
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v82';
+const VER = 'ajak-studio-v83';
 const SHELL = [
   './',
   './index.html',
@@ -19,8 +19,10 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
-  './apps/ajak.png?v=6',
-  './apps/komi-diary.png?v=3',
+  './apps/dandi.png?v=dandi2',
+  './apps/dandi-512.png?v=dandi2',
+  './apps/ajak-main.png?v=ajak2',
+  './apps/ajak-main-512.png?v=ajak2',
   './apps/komi-pop.png?v=6',
   './apps/komi-pop-512.png?v=6',
   './apps/k-sajoo.png?v=4',
