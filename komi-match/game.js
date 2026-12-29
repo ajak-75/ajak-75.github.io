@@ -1978,7 +1978,7 @@
   }
 
   // v15: 결과 모달용 홍보 링크 한 줄 — 평문 <a href> 만 사용 (마이니앱 외부 링크 규칙), 게임 화면은 건드리지 않는다
-  // v16: MOMO Shop → Ajak (komi.ajakstudio.com 그대로) 리브랜딩 통일
+  // v16: 홍보 링크 라벨을 Ajak 리브랜딩에 맞춰 통일 (URL은 komi.ajakstudio.com 그대로)
   var PROMO_HTML = '<div class="m-promo promo-row">' +
     '<a class="promo-link" href="https://ajakstudio.com/" target="_blank" rel="noopener noreferrer">Ajak Studio <span class="promo-arrow" aria-hidden="true">↗</span></a>' +
     '<a class="promo-link" href="https://komi.ajakstudio.com/" target="_blank" rel="noopener noreferrer">Ajak <span class="promo-arrow" aria-hidden="true">↗</span></a>' +
