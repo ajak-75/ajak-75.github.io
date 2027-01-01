@@ -40,7 +40,7 @@
     'assets/tile-green.webp',
     'assets/tile-gold.webp'
   ];
-  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=16';   // v14: saekdong hanbok + hwagwan Komi tile cache-bust (v16: cache-bust)
+  var IMG_RAINBOW = 'assets/tile-special-rainbow.webp?v=17';   // v14: saekdong hanbok + hwagwan Komi tile cache-bust (v16: cache-bust)
   var IMG_COUPLE = 'assets/tile-special-couple.webp';
   var IMG_LINE_H = 'assets/tile-special-line-h.webp';
   var IMG_LINE_V = 'assets/tile-special-line-v.webp';
@@ -114,6 +114,7 @@
   var modalEl, modalCard;
   var playTitleEl, hudGoalLabel, goalsEl, hudScoreLabel, hudScoreEl, hudBigEl, hudBigLabel, hudCountEl;
   var titleRecordEl, btnPlayLabel, btnMuteTitle, btnSound, btnHint, btnShuffle, btnBack, btnPlay, btnTime, btnStages;
+  var btnLang, btnLangCode;
   var modalOpen = false;
   var screenName = 'title';
 
@@ -1945,13 +1946,11 @@
   }
 
   function updateTitle() {
-    var parts = [];
-    if (bestStage > 0) parts.push(t('bestStageLabel') + ' ' + bestStage + ' / 10');
-    if (bestTime > 0) parts.push(t('bestTimeLabel') + ' ' + fmt(bestTime));
-    titleRecordEl.textContent = parts.length ? parts.join(' · ') : t('noRecord');
-    if (bestStage >= 10) btnPlayLabel.textContent = t('restartAll');
-    else if (bestStage > 0) btnPlayLabel.textContent = t('continueStage', { n: bestStage + 1 });
-    else btnPlayLabel.textContent = t('playStart');
+    // v17: 첫 화면은 한 줄 행동 + ▶ 플레이 버튼 하나 — 기록·진행 문구는 타이틀에 적지 않는다.
+    if (titleRecordEl) titleRecordEl.textContent = '';
+    if (btnPlayLabel) btnPlayLabel.textContent = t('play');
+    if (btnLangCode) btnLangCode.textContent = I18N.shortCode[LANG] || 'KO';
+    if (btnLang) btnLang.setAttribute('aria-label', t('lang'));
   }
 
   function openModal(html) {
@@ -2069,8 +2068,39 @@
     openModal(html);
   }
 
+  function showLangModal() {
+    Sound.click();
+    var html = '<div class="m-title" id="modal-title">' + esc(t('lang')) + '</div><div class="m-list lang-list">';
+    for (var i = 0; i < I18N.langs.length; i++) {
+      var code = I18N.langs[i];
+      html += '<button type="button" class="lang-btn' + (code === LANG ? ' is-on' : '') + '" data-action="lang" data-lang="' + code + '">' +
+        esc(I18N.native[code] || code) + ' <small>' + esc(I18N.shortCode[code] || code) + '</small></button>';
+    }
+    html += '</div><div class="m-actions"><button class="btn btn--text" type="button" data-action="close">' + esc(t('close')) + '</button></div>';
+    openModal(html);
+  }
+
+  function setLang(code) {
+    if (!I18N.dict[code]) return;
+    LANG = code;
+    T_ = I18N.get(LANG);
+    LOCALE = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', es: 'es-ES' }[LANG] || 'ko-KR';
+    try { nf = new Intl.NumberFormat(LOCALE); } catch (e0) { nf = null; }
+    try { localStorage.setItem(I18N.langKey || 'komiMatch.lang', LANG); } catch (e1) { /* storage unavailable */ }
+    if (T_.metaTitle) document.title = T_.metaTitle;
+    applyStaticI18n();
+    updateTitle();
+    updateSoundUI();
+    updateHUD();
+  }
+
   function modalAction(act, btn) {
     Sound.click();
+    if (act === 'lang') {
+      setLang(btn.getAttribute('data-lang'));
+      closeModal();
+      return;
+    }
     if (act === 'next') {
       var n = Math.min(10, game.stage + 1);
       startStage(n);
@@ -2398,6 +2428,8 @@
     hudCountEl = $('hud-count');
     titleRecordEl = $('title-record');
     btnPlayLabel = $('btn-play-label');
+    btnLang = $('btn-lang');
+    btnLangCode = $('btn-lang-code');
     btnMuteTitle = $('btn-mute-title');
     btnSound = $('btn-sound');
     btnHint = $('btn-hint');
@@ -2410,6 +2442,7 @@
 
   function bindEvents() {
     btnMuteTitle.addEventListener('click', toggleSound);
+    if (btnLang) btnLang.addEventListener('click', showLangModal);
     btnSound.addEventListener('click', toggleSound);
     btnPlay.addEventListener('click', function () {
       Sound.click();
@@ -2455,6 +2488,7 @@
   function init() {
     cacheDom();
     applyStaticI18n();
+    if (T_.metaTitle) document.title = T_.metaTitle;
     buildSlots();
     bindEvents();
     updateSoundUI();

@@ -1185,3 +1185,66 @@ window.KOMI_POP_I18N_V6 = {
     for (var k in X[code]) base[code][k] = X[code][k];
   }
 })();
+
+/* ------------------------------------------------------------------
+   v7 (v42) — 첫 화면 개편: 한 줄 행동 · 장르 · 팡 배지 · 도감·스테이지 칩 (12개 언어)
+   ------------------------------------------------------------------ */
+window.KOMI_POP_I18N_V7 = {
+  ko: {
+    menuPlay: '플레이', titleGenre: '이어 긋기', titlePromise: '같은 구슬 쭉 이어 그어요!',
+    titlePang: '팡!', titleDrawer: '도감 · 스테이지'
+  },
+  en: {
+    menuPlay: 'Play', titleGenre: 'LINE LINK', titlePromise: 'Link the same beads in one stroke!',
+    titlePang: 'POP!', titleDrawer: 'Album · Stages'
+  },
+  ja: {
+    menuPlay: 'プレイ', titleGenre: 'ひと筆つなぎ', titlePromise: '同じ玉をひと筆でつないで！',
+    titlePang: 'パン！', titleDrawer: '図鑑 · ステージ'
+  },
+  zh: {
+    menuPlay: '开始', titleGenre: '一笔连线', titlePromise: '把相同的珠子一笔连起来！',
+    titlePang: '砰！', titleDrawer: '图鉴 · 关卡'
+  },
+  'zh-tw': {
+    menuPlay: '開始', titleGenre: '一筆連線', titlePromise: '把相同的珠子一筆連起來！',
+    titlePang: '砰！', titleDrawer: '圖鑑 · 關卡'
+  },
+  es: {
+    menuPlay: 'Jugar', titleGenre: 'TRAZO Y UNIÓN', titlePromise: '¡Une las mismas canicas de un trazo!',
+    titlePang: '¡PUM!', titleDrawer: 'Álbum · Niveles'
+  },
+  fr: {
+    menuPlay: 'Jouer', titleGenre: 'TRAIT LIÉ', titlePromise: 'Reliez les mêmes billes d’un seul trait !',
+    titlePang: 'POP !', titleDrawer: 'Album · Niveaux'
+  },
+  de: {
+    menuPlay: 'Spielen', titleGenre: 'LINIE ZIEHEN', titlePromise: 'Verbinde gleiche Kugeln in einem Zug!',
+    titlePang: 'PLOPP!', titleDrawer: 'Album · Stufen'
+  },
+  pt: {
+    menuPlay: 'Jogar', titleGenre: 'LINHA LIGADA', titlePromise: 'Ligue as mesmas bolinhas num traço só!',
+    titlePang: 'PÁ!', titleDrawer: 'Álbum · Fases'
+  },
+  ru: {
+    menuPlay: 'Играть', titleGenre: 'ЛИНИЯ-СВЯЗЬ', titlePromise: 'Соедините одинаковые шарики одним штрихом!',
+    titlePang: 'ХЛОП!', titleDrawer: 'Коллекция · Раунды'
+  },
+  id: {
+    menuPlay: 'Main', titleGenre: 'GARIS SAMBUNG', titlePromise: 'Hubungkan kelereng yang sama sekali tarik!',
+    titlePang: 'POP!', titleDrawer: 'Koleksi · Ronde'
+  },
+  vi: {
+    menuPlay: 'Chơi', titleGenre: 'NỐI NÉT', titlePromise: 'Nối các viên cùng loại bằng một nét!',
+    titlePang: 'BỤP!', titleDrawer: 'Bộ sưu tập · Vòng'
+  }
+};
+
+(function () {
+  var base = window.KOMI_POP_I18N || {};
+  var X = window.KOMI_POP_I18N_V7 || {};
+  for (var code in X) {
+    if (!base[code]) continue;
+    for (var k in X[code]) base[code][k] = X[code][k];
+  }
+})();

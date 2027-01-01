@@ -6,7 +6,13 @@
   var DICT = {
     ko: {
       htmlLang: 'ko',
-      tagline: '같은 네모 캐릭터를 3개 이상 맞추면 팡.',
+      metaTitle: 'KOMI & MOMO MATCH — 네모 캐릭터 매치 3',
+      genre: '퍼즐',
+      tagline: '밀어서 3개 맞추면 팡!',
+      play: '플레이',
+      stageSelectShort: '스테이지',
+      pangBadge: '×3 팡!',
+      lang: '언어',
       legendLine: '4개 일렬 → 단청꽃 줄폭탄',
       legendRainbow: '5개 일렬 → 왕관 코미 (같은 색 모두)',
       legendCouple: 'ㄱ·ㄴ·T자 → 왕관 커플 (3×3 폭발)',
@@ -66,7 +72,13 @@
     },
     en: {
       htmlLang: 'en',
-      tagline: 'Slide the square characters to line up three or more.',
+      metaTitle: 'KOMI & MOMO MATCH — Square Character Match 3',
+      genre: 'Puzzle',
+      tagline: 'Slide three to match — pop!',
+      play: 'Play',
+      stageSelectShort: 'Stages',
+      pangBadge: '×3 Pop!',
+      lang: 'Language',
       legendLine: '4 in a row → Dancheong line blast',
       legendRainbow: '5 in a row → Crown Komi (clears one color)',
       legendCouple: 'L or T shape → Crown Couple (3×3 blast)',
@@ -126,7 +138,13 @@
     },
     ja: {
       htmlLang: 'ja',
-      tagline: '同じ四角いキャラクターを3つ以上そろえるとパン。',
+      metaTitle: 'KOMI & MOMO MATCH — 四角キャラクターのマッチ3',
+      genre: 'パズル',
+      tagline: 'スライドして3つそろえてパン！',
+      play: 'プレイ',
+      stageSelectShort: 'ステージ',
+      pangBadge: '×3 パン！',
+      lang: '言語',
       legendLine: '4つ並び → 丹青花ラインボム',
       legendRainbow: '5つ並び → 王冠コミ（同じ色を全部）',
       legendCouple: 'L字・T字 → 王冠カップル（3×3大爆発）',
@@ -186,7 +204,13 @@
     },
     zh: {
       htmlLang: 'zh-Hans',
-      tagline: '把相同的方块角色连成三个以上就会砰。',
+      metaTitle: 'KOMI & MOMO MATCH — 方块角色三消',
+      genre: '拼图',
+      tagline: '滑动三个同款就砰！',
+      play: '开始',
+      stageSelectShort: '关卡',
+      pangBadge: '×3 砰！',
+      lang: '语言',
       legendLine: '4连 → 丹青花行炸弹',
       legendRainbow: '5连 → 皇冠科米（消除同色全部）',
       legendCouple: 'L字·T字 → 皇冠情侣（3×3爆破）',
@@ -246,7 +270,13 @@
     },
     es: {
       htmlLang: 'es',
-      tagline: 'Desliza los personajes cuadrados y alinea tres o más.',
+      metaTitle: 'KOMI & MOMO MATCH — Puzle de personajes cuadrados',
+      genre: 'Puzle',
+      tagline: '¡Desliza y alinea tres para pop!',
+      play: 'Jugar',
+      stageSelectShort: 'Niveles',
+      pangBadge: '×3 ¡Pop!',
+      lang: 'Idioma',
       legendLine: '4 en línea → bomba de línea Dancheong',
       legendRainbow: '5 en línea → Komi coronada (borra un color)',
       legendCouple: 'Forma L o T → Pareja real (explosión 3×3)',
@@ -306,7 +336,13 @@
     }
   };
 
+  var LANG_KEY = 'komiMatch.lang';
+
   function detect() {
+    try {
+      var saved = localStorage.getItem(LANG_KEY);
+      if (saved && DICT[saved]) return saved;
+    } catch (e0) { /* storage unavailable */ }
     try {
       var q = new URLSearchParams(location.search).get('lang');
       if (q) {
@@ -332,6 +368,10 @@
 
   window.KMM_I18N = {
     dict: DICT,
+    langs: ['ko', 'en', 'ja', 'zh', 'es'],
+    native: { ko: '한국어', en: 'English', ja: '日本語', zh: '中文', es: 'Español' },
+    shortCode: { ko: 'KO', en: 'EN', ja: 'JA', zh: 'ZH', es: 'ES' },
+    langKey: LANG_KEY,
     detectLang: detect,
     get: function (lang) { return DICT[lang] || DICT.ko; }
   };

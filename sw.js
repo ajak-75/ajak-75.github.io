@@ -9,8 +9,9 @@
    v84: komi-match v16 (?v=16) — 홍보 링크 MOMO Shop → Ajak (Ajak Studio ↗ · Ajak ↗).
    v85: 루트 / 는 ajakstudio.com 공식 허브로 리다이렉트 — 하위 경로(/komi-pop/·/komi-match/ 등)는 그대로.
    v86: komi-pop v41 (?v=41 · styles v21) — 타이틀 하단 홍보 링크 바 (Ajak Studio ↗ · Ajak ↗), 캔버스 푸터 문구 제거.
+   v87: komi-match v17 (?v=17) · komi-pop v42 (?v=42 · styles v22) — 승인된 0.5초 첫 화면 개편(한 줄 행동+그림+시작 버튼 하나).
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v86';
+const VER = 'ajak-studio-v87';
 const SHELL = [
   './',
   './index.html',

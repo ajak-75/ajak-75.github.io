@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("fonts/BodoniModa.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* KOMI & MOMO POP v4 — 벨벳 로즈 캔버스 에디션
    HTML UI 없음: 화면 전체가 <canvas id="game"> 하나.
    브라우저·웹앱 습관 제거 — 선택 금지 · 당겨서 새로고침 금지 · 스크롤/줌/탭 강조 제거 · 전체 화면 고정. */
