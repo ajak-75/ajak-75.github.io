@@ -8,8 +8,9 @@
    v83: komi.ajakstudio.com → Ajak (2A 검정 A 아이콘) · 잠긴 다이어리 → 단디 (베이지 D 아이콘).
    v84: komi-match v16 (?v=16) — 홍보 링크 MOMO Shop → Ajak (Ajak Studio ↗ · Ajak ↗).
    v85: 루트 / 는 ajakstudio.com 공식 허브로 리다이렉트 — 하위 경로(/komi-pop/·/komi-match/ 등)는 그대로.
+   v86: komi-pop v41 (?v=41 · styles v21) — 타이틀 하단 홍보 링크 바 (Ajak Studio ↗ · Ajak ↗), 캔버스 푸터 문구 제거.
    번역 API 같은 외부 요청은 건드리지 않는다. */
-const VER = 'ajak-studio-v85';
+const VER = 'ajak-studio-v86';
 const SHELL = [
   './',
   './index.html',

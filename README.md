@@ -62,3 +62,7 @@ python3 -m http.server 8080   # 이 폴더에서
 아이콘 PNG에 알파(투명)가 있으면 `iconBg: 'transparent'`로 둔다. 카드에서는 흰 사각 타일·테두리 없이
 `filter: drop-shadow(...)`만 아이콘 윤곽을 따라가고, OG 커버(`tools/make-icons.py`)도 사각 그림자 대신
 alpha 실루엣 그림자를 쓴다.
+
+## 최근 변경
+
+- **komi-pop v41 (`?v=41` · styles `?v=21` · SW `komi-pop-v10`, 루트 `sw.js` `ajak-studio-v86`)** — 타이틀 하단 캔버스 문구(`AJAK STUDIO · KOMI & MOMO POP`)를 없애고, `KOMI & MOMO MATCH` 와 같은 실제 링크 두 개(`Ajak Studio ↗` → `https://ajakstudio.com/`, `Ajak ↗` → `https://komi.ajakstudio.com/`)를 `<nav class="promo-row" aria-label="Ajak 링크">` 로 얹었다. 타이틀(intro)에서만 보이고 플레이·일시정지·클리어·모달에서는 즉시 `hidden`. 44px 터치(`::after`), 320×568·360×680·390×844·412×720·1.25× 큰글씨 한 줄 확인.

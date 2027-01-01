@@ -883,6 +883,7 @@
     W = board.w; H = board.h;
     left = PAD; right = W - PAD; floorY = H - PAD;
     R = clamp(fitRadius(W, H), 15, 34);
+    readSafeBottom();
     buildBoard();
     if (ready) buildSprites();
     bakeBackgrounds();
@@ -2995,11 +2996,9 @@
       label: t('menuEndless'), size: 14
     });
 
-    /* ---- 푸터 ---- */
-    g.save();
-    g.globalAlpha = 0.5;
-    spaced(g, 'AJAK STUDIO  ·  KOMI & MOMO POP', 195, 796, '600 8.5px ' + FONT, '#FFE6D2', 2, 'center');
-    g.restore();
+    /* ---- 푸터 ----
+       정적 문구('AJAK STUDIO · KOMI & MOMO POP')는 없앴다 — 같은 자리에 HTML <nav class="promo-row">
+       링크 두 개(Ajak Studio ↗ · Ajak ↗)가 앉는다(syncPromo 가 캔버스 좌표를 따라 배치). */
   }
 
   /* =========================================================
@@ -4542,6 +4541,7 @@
         if (modal === 'album') drawAlbumModal(ctx, now);
         else if (modal === 'lang') drawLangModal(ctx, now);
       }
+      syncPromo();
       return;
     }
 
@@ -4560,6 +4560,42 @@
       else if (modal === 'album') drawAlbumModal(ctx, now);
       else if (modal === 'lang') drawLangModal(ctx, now);
     }
+    syncPromo();
+  }
+
+  /* =========================================================
+     22b. 타이틀 하단 홍보 링크(Ajak Studio ↗ · Ajak ↗)
+     실제 <a href> 두 개 — 캔버스 클릭 핸들러가 아니라 DOM 링크라 팝업 차단에 걸리지 않고
+     보조기술에도 그대로 노출된다. 타이틀(intro)에서만 보이고 플레이·클리어·실패·일시정지·
+     모달에서는 즉시 hidden. 위치는 캔버스 메뉴(설계 좌표 390×844 · uiTx)의 옛 푸터 자리.
+     ========================================================= */
+  var promoNav = document.getElementById('promo-row');
+  var promoOn = null;
+  var promoSafeB = 0;
+  var promoPos = '';
+  function readSafeBottom() {
+    try {
+      promoSafeB = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0;
+    } catch (e) { promoSafeB = 0; }
+  }
+  function syncPromo() {
+    if (!promoNav) return;
+    var show = state === 'intro' && modal === null;
+    if (!show) {
+      if (promoOn !== false) { promoNav.hidden = true; promoOn = false; }
+      return;
+    }
+    var cx = VW * 0.5;                          /* uiTx.ox + 195 * mu — 언제나 가로 가운데 */
+    var cy = uiTx.oy + 794 * uiTx.mu;           /* 옛 캔버스 푸터(y=796) 자리 */
+    var maxCy = VH - promoSafeB - 4 - 22;       /* 44px 터치 영역(위아래 22)이 안전영역 위로 */
+    if (cy > maxCy) cy = maxCy;
+    var pos = cx.toFixed(2) + ',' + cy.toFixed(2);
+    if (pos !== promoPos) {
+      promoPos = pos;
+      promoNav.style.left = cx.toFixed(2) + 'px';
+      promoNav.style.top = cy.toFixed(2) + 'px';
+    }
+    if (promoOn !== true) { promoNav.hidden = false; promoOn = true; }
   }
 
   function frame(ts) {
